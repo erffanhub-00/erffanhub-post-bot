@@ -451,7 +451,8 @@ test('security: callbacks outside private chat are ignored', async () => {
     data: 'cancel',
     message: { message_id: 6, chat: { id: ALICE, type: 'private' } },
   });
-  assert.deepEqual(api.calls, []);
+  // Only harmless toasts; no publish/cancel happened.
+  assert.ok(api.calls.every((c) => c.method === 'answerCallbackQuery'));
   assert.equal(draftOf(store, ALICE).text, 'متن پست');
 });
 

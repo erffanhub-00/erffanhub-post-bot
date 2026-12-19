@@ -619,7 +619,10 @@ export function createFlow({ api, store, now = Date.now }) {
     // Private chat with the bot only: taps on published channel
     // posts (or in groups) can never drive this flow.
     if (!userId || !chatId) return;
-    if (query.message.chat.type !== 'private' || chatId !== userId) return;
+    if (query.message.chat.type !== 'private' || chatId !== userId) {
+      await answer(query, 'این دکمه فقط برای نمایش است.');
+      return;
+    }
     const data = String(query.data || '');
 
     if (data === 'menu:ready' || data === 'menu:inline' || data === 'menu:sample') {
