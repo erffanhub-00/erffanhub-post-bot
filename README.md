@@ -82,6 +82,22 @@ each other instead of piling up, your answers are deleted once
 used, and after publishing only one «منتشر شد» message with a
 view-post button remains.
 
+## Message-builder website
+
+Prefer building in the browser? The
+[message builder](https://erffanhub-00.github.io/erffanhub-post-bot/)
+gives you the same button management: write the ready text, build
+rows freely (any number of buttons per row, each with its own color
+— green, blue, red, grey or glass — and type: link, callback, copy
+text or disabled badge), and watch the live Telegram preview in both
+forms: a normal message with buttons under it, or a Rich message
+with buttons inside the bubble. Then take the result wherever you
+want: a draft for this bot's in-text mode, Bot API JSON for
+`sendMessage` or `sendRichMessage`, ready JavaScript and Python
+snippets, and a fallback keyboard. Drafts and JSON import back into
+the editor, your work autosaves, and a share link carries the whole
+message. The site never asks for a token.
+
 ## Run your own copy
 
 1. Create a bot in @BotFather and switch on **Serverless** for it.
@@ -99,6 +115,8 @@ view-post button remains.
    permission.
 
 ## Project layout
+
+- `docs/index.html` — the message-builder website (static, no build step).
 
 - `tgcloud/handlers/` — thin wiring from the platform `sdk` into
   the bot logic.

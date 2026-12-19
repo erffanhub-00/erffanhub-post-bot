@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پیام‌ساز Erffan Hub — ساخت پیام تلگرام با دکمه‌های رنگی</title>
+<meta name="description" content="پیام تلگرام را با دکمه‌های رنگی و شیشه‌ای بساز، پیش‌نمایش زنده ببین و برای ربات خودت خروجی بگیر.">
+<style>
+:root{--bg:#0e1621;--panel:#17212b;--panel2:#1c2a38;--text:#f5f5f5;--muted:#8a9ba8;--accent:#2ea6ff;--green:#31b545;--blue:#2f7de1;--red:#e04b4b;--border:#263544}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+header{padding:20px 16px 8px;text-align:center}h1{font-size:1.5rem;margin:0}header p{color:var(--muted);margin:6px 0 0}
+main{max-width:1180px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+h2{font-size:1.05rem;margin:0 0 10px}h3{font-size:.95rem;margin:16px 0 6px}
+textarea,input,select{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:9px 11px;font:inherit;font-size:.92rem}
+textarea{min-height:150px;resize:vertical}label{font-size:.85rem;color:var(--muted);display:block;margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+button{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:8px 12px;font:inherit;font-size:.88rem;cursor:pointer}
+button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.danger{color:#ff8a8a}.small{padding:4px 8px;font-size:.8rem;border-radius:8px}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;background:transparent}.seg button.on{background:var(--accent);color:#fff}
+.check{display:flex;gap:8px;align-items:center;font-size:.88rem;color:var(--text);margin-top:12px}
+.check input{width:auto}
+.help{color:var(--muted);font-size:.83rem}.help code{background:var(--panel2);padding:1px 6px;border-radius:6px;direction:ltr;display:inline-block}
+.brow{border:1px dashed var(--border);border-radius:12px;padding:10px;margin:10px 0}
+.brow-head{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.83rem;margin-bottom:8px}
+.bcard{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;margin:8px 0}
+.bcard .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:520px){.bcard .grid{grid-template-columns:1fr}}
+.swatches{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.sw{border-radius:999px;padding:4px 12px;font-size:.8rem;border:2px solid transparent;color:#fff}
+.sw.green{background:var(--green)}.sw.blue{background:var(--blue)}.sw.red{background:var(--red)}
+.sw.grey{background:#5b6b7a}.sw.glass{background:rgba(255,255,255,.14);color:var(--text)}
+.sw.on{border-color:#fff}
+.bactions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.phone{background:#0b141c;border:1px solid var(--border);border-radius:16px;padding:18px 14px;min-height:220px}
+.bubble{background:#182533;border-radius:14px;padding:12px 14px;max-width:92%;white-space:pre-wrap;word-break:break-word}
+.bubble .time{display:block;text-align:left;color:var(--muted);font-size:.72rem;margin-top:6px}
+.tgbtns{display:grid;gap:6px;margin-top:8px;max-width:92%}
+.tgrow{display:flex;gap:6px}
+.tgbtn{flex:1;text-align:center;border-radius:10px;padding:9px 6px;font-size:.9rem;color:#fff;word-break:break-word}
+.tgbtn.green{background:var(--green)}.tgbtn.blue{background:var(--blue)}.tgbtn.red{background:var(--red)}
+.tgbtn.grey{background:#5b6b7a}.tgbtn.glass{background:rgba(255,255,255,.13);color:var(--text)}
+.tgbtn.dis{opacity:.55}
+.richbtns{margin-top:10px}
+pre{background:#0b141c;border:1px solid var(--border);border-radius:10px;padding:12px;overflow:auto;direction:ltr;text-align:left;font-size:.78rem;max-height:300px;white-space:pre-wrap;word-break:break-all}
+.export-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:var(--accent);color:#fff;padding:9px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+footer{text-align:center;color:var(--muted);padding:18px;font-size:.85rem}
+footer a{color:var(--accent)}
+.guide li{margin:4px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>📣 پیام‌ساز Erffan Hub</h1>
+<p>پیام تلگرامت را بساز، دکمه‌ها را ردیف‌ردیف بچین، پیش‌نمایش زنده ببین و برای ربات خودت خروجی بگیر.</p>
+</header>
+<main>
+<div>
+<section>
+<h2>۱. متن پیام</h2>
+<textarea id="text" placeholder="متن کامل و آماده پست را اینجا بنویس؛ عنوان، متن و هشتگ همه داخل خودش."></textarea>
+<p class="help">قالب‌بندی مجاز تلگرام: <code>&lt;b&gt;پررنگ&lt;/b&gt;</code> <code>&lt;i&gt;کج&lt;/i&gt;</code> <code>&lt;code&gt;کد&lt;/code&gt;</code> <code>&lt;u&gt;زیرخط&lt;/u&gt;</code> <code>&lt;s&gt;خط‌خورده&lt;/s&gt;</code> <code>&lt;a href="https://…"&gt;لینک&lt;/a&gt;</code> <code>&lt;tg-spoiler&gt;اسپویلر&lt;/tg-spoiler&gt;</code> — خط خالی یعنی پاراگراف جدید.</p>
+<label>جهت پیام</label>
+<div class="seg" id="dirSeg"><button data-v="rtl">راست‌به‌چپ</button><button data-v="ltr">چپ‌به‌راست</button></div>
+<label>چینش دکمه‌ها در حالت Rich</label>
+<div class="seg" id="alignSeg"><button data-v="right">راست</button><button data-v="center">وسط</button><button data-v="left">چپ</button></div>
+<label class="check"><input type="checkbox" id="skip"> skip_entity_detection — لینک و هشتگ داخل متن خودکار شناخته نشوند</label>
+</section>
+
+<section style="margin-top:16px">
+<h2>۲. دکمه‌ها — ردیف‌ردیف، هر چند تا خواستی</h2>
+<p class="help">هر ردیف هر تعداد دکمه می‌گیرد (سقف تلگرام در هر ردیف ۸ تا). رنگ هر دکمه جداست: سبز اقدام اصلی، آبی لینک دوم، خاکستری و شیشه‌ای خنثی، قرمز فقط هشدار واقعی.</p>
+<div id="rows"></div>
+<div class="row">
+<button id="addRow" class="primary">➕ ردیف جدید</button>
+<button id="clearAll" class="danger">🆕 پست جدید (پاک‌کردن همه)</button>
+</div>
+</section>
+</div>
+
+<div>
+<section>
+<h2>۳. پیش‌نمایش زنده</h2>
+<div class="seg" id="modeSeg">
+<button data-v="normal">پیام معمولی + دکمه زیرش</button>
+<button data-v="rich">Rich — دکمه داخل حباب</button>
+</div>
+<p class="help" id="modeHelp"></p>
+<div class="phone" id="preview"></div>
+</section>
+
+<section style="margin-top:16px">
+<h2>۴. خروجی — ببر توی رباتت</h2>
+<div id="exports"></div>
+<h3>وارد کردن</h3>
+<p class="help">پیش‌نویس ربات یا JSON خروجی را اینجا بچسبان تا دوباره در ویرایشگر باز شود. وضعیت فعلی هم خودکار ذخیره می‌شود و با دکمه «اشتراک‌گذاری» در لینک صفحه می‌نشیند.</p>
+<textarea id="importBox" style="min-height:80px" placeholder="پیش‌نویس یا JSON را اینجا بچسبان…"></textarea>
+<div class="row" style="margin-top:8px">
+<button id="importBtn">📥 وارد کن</button>
+<button id="shareBtn">🔗 لینک اشتراک‌گذاری</button>
+</div>
+</section>
+</div>
+
+<section style="grid-column:1/-1">
+<h2>📖 یاد بگیر چطور بسازی</h2>
+<ul class="guide">
+<li><b>پیام معمولی</b> همان فرم نهایی ربات پست‌ساز است: فونت و چیدمان مثل پست دستی، دکمه‌های رنگی یا شیشه‌ای زیر پیام، کامنت‌ها باز. برای کانال همین را پیشنهاد می‌کنیم.</li>
+<li><b>Rich داخل حباب</b> دکمه‌ها را داخل خود پیام می‌گذارد، ولی فونت و چیدمان کل پیام را عوض می‌کند؛ برای منو و پیام‌های ربات خوب است.</li>
+<li><b>ردیف‌ها:</b> اول تصمیم بگیر هر ردیف چند دکمه دارد؛ دکمه‌های یک ردیف کنار هم و ردیف‌ها زیر هم می‌نشینند. دکمه کمتر، پیام تمیزتر.</li>
+<li><b>نوع دکمه:</b> لینک برای بازکردن آدرس، callback برای وقتی رباتت باید واکنش نشان دهد، کپی متن برای کپی‌کردن یک متن، و نشان غیرفعال فقط نمایش است و کاری نمی‌کند.</li>
+<li><b>خروجی ربات پست‌ساز</b> را در <a href="https://t.me/erffanhub_post_bot">@erffanhub_post_bot</a> بفرست تا در کانال خودت منتشر شود. خروجی‌های JSON و کد برای ربات خودت است؛ توکنت را هیچ‌وقت اینجا وارد نکن، این سایت توکن نمی‌خواهد.</li>
+</ul>
+</section>
+</main>
+<footer>ساخته‌شده برای <a href="https://t.me/erffan_hub">Erffan Hub</a> · <a href="https://github.com/erffanhub-00/erffanhub-post-bot">کد منبع</a></footer>
+<div class="toast" id="toast">کپی شد ✅</div>
+
+<script>
+'use strict';
+/*PURE-START*/
+const COLORS={green:'success',blue:'primary',red:'danger',grey:undefined,glass:undefined};
+const COLOR_FA={green:'سبز',blue:'آبی',red:'قرمز',grey:'خاکستری',glass:'شیشه‌ای'};
+function buttonObject(b){
+  const o={text:b.text||'دکمه'};
+  if(b.type==='callback')o.callback_data=b.value||'action';
+  else if(b.type==='copy')o.copy_text={text:b.value||''};
+  else if(b.type==='disabled')o.disabled={};
+  else o.url=b.value||'https://example.com';
+  const style=COLORS[b.color]; if(style)o.style=style;
+  return o;
+}
+function inlineKeyboard(state){return{inline_keyboard:state.rows.filter(r=>r.length).map(r=>r.map(buttonObject))};}
+function sendMessageJson(state){
+  const o={chat_id:'@your_channel',text:state.text,link_preview_options:{is_disabled:true}};
+  if(/<(b|i|code|u|s|a|tg-spoiler)[\s>]/.test(state.text))o.parse_mode='HTML';
+  if(state.skip)o.skip_entity_detection=true;
+  const kb=inlineKeyboard(state);
+  if(kb.inline_keyboard.length)o.reply_markup=kb;
+  return o;
+}
+function richJson(state){
+  const blocks=state.text.split(/\n{2,}/).filter(Boolean).map(p=>({type:'paragraph',text:p}));
+  for(const row of state.rows.filter(r=>r.length))
+    blocks.push({type:'buttons',align:state.align,buttons:row.map(buttonObject)});
+  const o={chat_id:'@your_channel',rich_message:{is_rtl:state.dir==='rtl',blocks}};
+  if(state.skip)o.skip_entity_detection=true;
+  return o;
+}
+function botDraft(state){
+  const lines=[state.text.trim()];
+  for(const row of state.rows.filter(r=>r.length)){
+    const parts=row.filter(b=>b.type==='url').map(b=>{
+      const c=b.color==='glass'?'خاکستری':COLOR_FA[b.color];
+      return c+' | '+b.text+' | '+b.value;
+    });
+    if(parts.length)lines.push(parts.join(' + '));
+  }
+  return lines.join('\n');
+}
+function jsSnippet(state){
+  return `// npm i node-telegram-bot-api  —  توکن را از متغیر محیطی بخوان، هرگز در کد ننویس
+const TelegramBot = require('node-telegram-bot-api');
+const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: false });
+
+const payload = ${JSON.stringify(richJson(state),null,2)};
+
+bot.sendRichMessage(payload.chat_id, payload.rich_message)
+  .catch(() => bot.sendMessage(payload.chat_id, ${JSON.stringify(state.text)}, {
+    reply_markup: ${JSON.stringify(inlineKeyboard(state))}
+  }));`;
+}
+function pySnippet(state){
+  return `# pip install python-telegram-bot  —  توکن را از متغیر محیطی بخوان
+import os, json, urllib.request
+
+payload = ${JSON.stringify(richJson(state),null,2)}
+
+req = urllib.request.Request(
+    f"https://api.telegram.org/bot{os.environ['BOT_TOKEN']}/sendRichMessage",
+    data=json.dumps(payload).encode(),
+    headers={"Content-Type": "application/json"},
+)
+print(urllib.request.urlopen(req).read().decode())`;
+}
+function parseImport(input){
+  const s=String(input||'').trim(); if(!s)return null;
+  try{
+    const j=JSON.parse(s);
+    const rows=(j.reply_markup?.inline_keyboard||j.inline_keyboard||[]).map(r=>r.map(b=>({
+      text:b.text||'',type:b.callback_data?'callback':b.copy_text?'copy':b.disabled?'disabled':'url',
+      value:b.url||b.callback_data||b.copy_text?.text||'',
+      color:b.style==='success'?'green':b.style==='primary'?'blue':b.style==='danger'?'red':'glass'})));
+    const richRows=(j.rich_message?.blocks||[]).filter(b=>b.type==='buttons')
+      .map(b=>b.buttons.map(x=>({text:x.text||'',type:x.callback_data?'callback':x.copy_text?'copy':x.disabled?'disabled':'url',
+        value:x.url||x.callback_data||x.copy_text?.text||'',
+        color:x.style==='success'?'green':x.style==='primary'?'blue':x.style==='danger'?'red':'glass'})));
+    const text=j.text||(j.rich_message?.blocks||[]).filter(b=>b.type==='paragraph').map(b=>b.text).join('\n\n');
+    return{text:text||'',rows:rows.length?rows:richRows,dir:j.rich_message?(j.rich_message.is_rtl?'rtl':'ltr'):'rtl',
+      align:(j.rich_message?.blocks||[]).find(b=>b.type==='buttons')?.align||'right',
+      skip:!!j.skip_entity_detection,mode:j.rich_message?'rich':'normal'};
+  }catch(e){/* draft below */}
+  const fa={'سبز':'green','آبی':'blue','قرمز':'red','خاکستری':'grey'};
+  const textLines=[],rows=[];
+  for(const line of s.split('\n')){
+    const segs=line.split(' + ');
+    const parsed=segs.map(seg=>seg.trim().match(/^(سبز|آبی|قرمز|خاکستری)\s*\|\s*([^|]+?)\s*\|\s*(\S+)$/));
+    if(parsed.every(Boolean))rows.push(parsed.map(m=>({text:m[2],type:'url',value:m[3],color:fa[m[1]]})));
+    else textLines.push(line);
+  }
+  return{text:textLines.join('\n').trim(),rows,dir:'rtl',align:'right',skip:false,mode:'normal'};
+}
+/*PURE-END*/
+
+const DEFAULT={text:'🧰 یک ابزار خوب، اول باید ساده باشد\n\nابزار خوب آنی نیست که همه‌چیز دارد؛\nآنی است که کار اصلی را سریع و تمیز انجام می‌دهد.\n\n💬 تو کدام ابزار را فقط به خاطر سادگی‌اش نگه داشتی؟\nتوی کامنت‌ها بنویس.\n#Tools@erffan_hub',
+dir:'rtl',align:'right',skip:false,mode:'normal',
+rows:[[{text:'📣 کانال Erffan Hub',type:'url',value:'https://t.me/erffan_hub',color:'green'},
+       {text:'💻 گیت‌هاب من',type:'url',value:'https://github.com/erffanhub-00',color:'glass'}]]};
+let state=load();
+function load(){
+  try{
+    if(location.hash.length>1)return{...structuredClone(DEFAULT),...JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))))};
+    const saved=localStorage.getItem('post-builder');
+    if(saved)return{...structuredClone(DEFAULT),...JSON.parse(saved)};
+  }catch(e){}
+  return structuredClone(DEFAULT);
+}
+function save(){try{localStorage.setItem('post-builder',JSON.stringify(state));}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function renderText(t){
+  let h=esc(t);
+  h=h.replace(/&lt;(\/?)(b|i|code|u|s)&gt;/g,'<$1$2>');
+  h=h.replace(/&lt;a href=&quot;([^&]+)&quot;&gt;([\s\S]*?)&lt;\/a&gt;/g,'<a href="$1" target="_blank" rel="noopener">$2</a>');
+  h=h.replace(/&lt;a href="([^"]+)"&gt;([\s\S]*?)&lt;\/a&gt;/g,'<a href="$1" target="_blank" rel="noopener">$2</a>');
+  h=h.replace(/&lt;tg-spoiler&gt;([\s\S]*?)&lt;\/tg-spoiler&gt;/g,'<span style="background:#33475b;border-radius:4px;padding:0 4px">$1</span>');
+  h=h.replace(/(#[\w@]+)/g,'<span style="color:#6ab3f3">$1</span>');
+  return h;
+}
+function seg(id,key){
+  const el=$(id);
+  el.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('on',state[key]===b.dataset.v);
+    b.onclick=()=>{state[key]=b.dataset.v;render();};
+  });
+}
+function renderRows(){
+  const wrap=$('rows');wrap.innerHTML='';
+  state.rows.forEach((row,ri)=>{
+    const div=document.createElement('div');div.className='brow';
+    div.innerHTML=`<div class="brow-head"><span>ردیف ${ri+1} — ${row.length} دکمه</span>
+      <span><button class="small" data-a="up">⬆️</button> <button class="small" data-a="down">⬇️</button>
+      <button class="small danger" data-a="delrow">حذف ردیف</button></span></div>`;
+    div.querySelector('[data-a=delrow]').onclick=()=>{state.rows.splice(ri,1);render();};
+    div.querySelector('[data-a=up]').onclick=()=>{if(ri>0)[state.rows[ri-1],state.rows[ri]]=[state.rows[ri],state.rows[ri-1]];render();};
+    div.querySelector('[data-a=down]').onclick=()=>{if(ri<state.rows.length-1)[state.rows[ri+1],state.rows[ri]]=[state.rows[ri],state.rows[ri+1]];render();};
+    row.forEach((b,bi)=>{
+      const card=document.createElement('div');card.className='bcard';
+      card.innerHTML=`<div class="grid">
+        <input data-f="text" placeholder="متن دکمه" value="${esc(b.text)}">
+        <select data-f="type">
+          <option value="url">🔗 لینک</option><option value="callback">⚡ callback</option>
+          <option value="copy">📋 کپی متن</option><option value="disabled">🏷 نشان غیرفعال</option>
+        </select>
+        <input data-f="value" placeholder="${b.type==='url'?'https://…':b.type==='callback'?'callback_data':'متن برای کپی'}" value="${esc(b.value)}" style="direction:ltr;text-align:left">
+        <div class="bactions" style="margin:0">
+          <button class="small" data-a="left">⬅️</button><button class="small" data-a="right">➡️</button>
+          <button class="small" data-a="dup">⧉ تکثیر</button><button class="small danger" data-a="del">🗑 حذف</button>
+        </div></div>
+        <div class="swatches">${Object.keys(COLOR_FA).map(c=>`<button class="sw ${c} ${b.color===c?'on':''}" data-c="${c}">${COLOR_FA[c]}</button>`).join('')}</div>`;
+      card.querySelector('[data-f=type]').value=b.type;
+      card.querySelectorAll('[data-f]').forEach(inp=>{
+        inp.oninput=inp.onchange=()=>{b[inp.dataset.f]=inp.value;render(false);};
+      });
+      card.querySelectorAll('.sw').forEach(sw=>sw.onclick=()=>{b.color=sw.dataset.c;render();});
+      card.querySelector('[data-a=del]').onclick=()=>{row.splice(bi,1);render();};
+      card.querySelector('[data-a=dup]').onclick=()=>{if(row.length<8)row.splice(bi+1,0,{...b});render();};
+      card.querySelector('[data-a=left]').onclick=()=>{if(bi>0)[row[bi-1],row[bi]]=[row[bi],row[bi-1]];render();};
+      card.querySelector('[data-a=right]').onclick=()=>{if(bi<row.length-1)[row[bi+1],row[bi]]=[row[bi],row[bi+1]];render();};
+      div.appendChild(card);
+    });
+    const add=document.createElement('button');
+    add.textContent='➕ دکمه کنار این‌ها';
+    add.disabled=row.length>=8;
+    add.onclick=()=>{row.push({text:'دکمه جدید',type:'url',value:'https://example.com',color:'blue'});render();};
+    div.appendChild(add);
+    wrap.appendChild(div);
+  });
+}
+function btnHtml(b){
+  return `<div class="tgbtn ${b.color} ${b.type==='disabled'?'dis':''}">${esc(b.text||'دکمه')}</div>`;
+}
+function renderPreview(){
+  const rowsHtml=state.rows.filter(r=>r.length).map(r=>{
+    const justify=state.mode==='rich'?({right:'flex-end',center:'center',left:'flex-start'}[state.align]):'stretch';
+    return `<div class="tgrow" style="justify-content:${justify}">${r.map(btnHtml).join('')}</div>`;
+  }).join('');
+  const dir=state.dir;
+  $('preview').innerHTML=state.mode==='rich'
+    ? `<div class="bubble" dir="${dir}">${renderText(state.text)}<div class="tgbtns richbtns">${rowsHtml}</div><span class="time">Rich Message</span></div>`
+    : `<div class="bubble" dir="${dir}">${renderText(state.text)}<span class="time">پیام معمولی</span></div><div class="tgbtns">${rowsHtml}</div>`;
+  $('modeHelp').textContent=state.mode==='rich'
+    ? 'دکمه‌ها داخل حباب پیام‌اند؛ فونت و چیدمان پیام Rich می‌شود.'
+    : 'پیام معمولی تلگرام با دکمه‌های رنگی یا شیشه‌ای زیرش؛ فرم نهایی ربات پست‌ساز.';
+}
+const EXPORTS=[
+ ['پیش‌نویس ربات پست‌ساز','در @erffanhub_post_bot حالت «دکمه داخل متن» را بزن و همین را بفرست؛ در کانال خودت منتشر می‌شود. فقط دکمه‌های لینکی در این قالب می‌آیند.',s=>botDraft(s)],
+ ['JSON پیام معمولی (sendMessage)','برای ربات خودت: همین JSON را به متد sendMessage بفرست؛ chat_id را کانال خودت کن.',s=>JSON.stringify(sendMessageJson(s),null,2)],
+ ['JSON حالت Rich (sendRichMessage)','دکمه‌ها داخل حباب پیام؛ به متد sendRichMessage بفرست.',s=>JSON.stringify(richJson(s),null,2)],
+ ['کد JavaScript','نمونه آماده با fallback: اگر Rich رد شد، پیام معمولی با دکمه زیرش می‌رود.',s=>jsSnippet(s)],
+ ['کد Python','نمونه آماده ارسال Rich با کتابخانه استاندارد پایتون.',s=>pySnippet(s)],
+ ['Fallback JSON','اگر تلگرام فرم Rich را قبول نکرد، این کیبورد معمولی جای آن می‌نشیند.',s=>JSON.stringify(inlineKeyboard(s),null,2)],
+];
+function renderExports(){
+  const wrap=$('exports');wrap.innerHTML='';
+  for(const[title,help,fn]of EXPORTS){
+    const div=document.createElement('div');
+    div.innerHTML=`<div class="export-head"><h3>${title}</h3><button class="small">📋 کپی</button></div>
+      <p class="help">${help}</p><pre></pre>`;
+    const content=fn(state);
+    div.querySelector('pre').textContent=content;
+    div.querySelector('button').onclick=()=>copy(content);
+    wrap.appendChild(div);
+  }
+}
+function copy(t){
+  navigator.clipboard?.writeText(t).then(showToast).catch(showToast);
+}
+function showToast(){const t=$('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
+function render(rebuildRows=true){
+  $('text').value=state.text;$('skip').checked=state.skip;
+  seg('dirSeg','dir');seg('alignSeg','align');seg('modeSeg','mode');
+  if(rebuildRows)renderRows();
+  renderPreview();renderExports();save();
+}
+$('text').oninput=e=>{state.text=e.target.value;render(false);};
+$('skip').onchange=e=>{state.skip=e.target.checked;render(false);};
+$('addRow').onclick=()=>{state.rows.push([{text:'دکمه جدید',type:'url',value:'https://example.com',color:'green'}]);render();};
+$('clearAll').onclick=()=>{state={text:'',dir:'rtl',align:'right',skip:false,mode:'normal',rows:[]};render();};
+$('importBtn').onclick=()=>{
+  const parsed=parseImport($('importBox').value);
+  if(parsed){state={...state,...parsed};render();}
+};
+$('shareBtn').onclick=()=>{
+  const hash=btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  history.replaceState(null,'','#'+hash);
+  copy(location.href);
+};
+render();
+</script>
+</body>
+</html>
