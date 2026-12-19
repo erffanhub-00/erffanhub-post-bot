@@ -354,3 +354,26 @@ test('wizard cancel clears state and returns to the menu', async () => {
   await flow.handleCallback(callback(ALICE, 'wiz:cancel'));
   assert.equal(store.map.get(`user:${ALICE}:wizard`), '');
 });
+
+test('edit returns the full draft; resending replaces the preview', async () => {
+  const { api, store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
+  await flow.handleMessage(
+    message(ALICE, 'عنوان\nسبز | کانال | https://t.me/alice_channel\n#Tools@alice_channel'),
+  );
+  const first = draftOf(store, ALICE);
+  await flow.handleCallback(callback(ALICE, 'edit'));
+  const editMsg = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.match(editMsg.params.text, /<pre>عنوان/);
+  assert.match(editMsg.params.text, /سبز \| کانال/);
+  assert.equal(editMsg.params.parse_mode, 'HTML');
+  await flow.handleMessage(
+    message(ALICE, 'عنوان تازه\nسبز | کانال | https://t.me/alice_channel\n#Tools@alice_channel'),
+  );
+  const second = draftOf(store, ALICE);
+  assert.match(second.text, /عنوان تازه/);
+  assert.notEqual(second.previewId, first.previewId);
+  const deleted = api.calls.filter((c) => c.method === 'deleteMessage')
+    .map((c) => c.params.message_id);
+  assert.ok(deleted.includes(first.previewId));
+});

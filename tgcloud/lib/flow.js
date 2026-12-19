@@ -36,6 +36,7 @@ import {
   helpText,
   menuText,
   normalizeChannel,
+  draftSource,
   parseDraft,
   parsePlainButton,
 } from './pure.js';
@@ -146,7 +147,8 @@ export function createFlow({ api, store }) {
           inline_keyboard: [
             [
               { text: '✅ انتشار', callback_data: 'publish', style: 'success' },
-              { text: 'لغو', callback_data: 'cancel' },
+              { text: '✏️ ویرایش', callback_data: 'edit' },
+              { text: '✖️ لغو', callback_data: 'cancel' },
             ],
             [{ text: '📝 ساخت پست جدید', callback_data: 'menu:ready' }],
           ],
@@ -378,7 +380,8 @@ export function createFlow({ api, store }) {
           inline_keyboard: [
             [
               { text: '✅ انتشار', callback_data: 'publish', style: 'success' },
-              { text: 'لغو', callback_data: 'cancel' },
+              { text: '✏️ ویرایش', callback_data: 'edit' },
+              { text: '✖️ لغو', callback_data: 'cancel' },
             ],
             [{ text: '📝 ساخت پست جدید', callback_data: 'menu:ready' }],
           ],
@@ -685,6 +688,17 @@ export function createFlow({ api, store }) {
       await answer(query, 'پیش‌نویسی در کار نیست.');
       await deleteBestEffort(chatId, query.message.message_id);
       await showMenu(userId, chatId);
+      return;
+    }
+
+    if (data === 'edit') {
+      const source = draftSource(draft).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      await api.sendMessage({
+        chat_id: chatId,
+        text: `✏️ روی پیش‌نویس بزن تا کپی شود، ویرایشش کن و دوباره بفرست؛ پیش‌نمایش جدید جای قبلی می‌نشیند.\n\n<pre>${source}</pre>`,
+        parse_mode: 'HTML',
+      });
+      await answer(query, 'پیش‌نویس را ویرایش کن و دوباره بفرست ✏️');
       return;
     }
 

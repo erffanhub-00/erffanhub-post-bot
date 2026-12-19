@@ -189,7 +189,7 @@ export function parseDraft(input) {
   if (text.length > MAX_TEXT_LENGTH) {
     throw new DraftError('متن پست خیلی بلند است؛ کوتاهش کن و دوباره بفرست.');
   }
-  return { text, rows, blocks, interleaved };
+  return { text, rows, blocks, interleaved, source: String(input ?? '').trim() };
 }
 
 export function menuText(channel) {
@@ -233,6 +233,23 @@ export function helpText() {
     'سبز: اقدام اصلی پست. آبی: لینک دوم. خاکستری و شیشه‌ای: خنثی و کم‌اهمیت‌تر. قرمز: فقط هشدار واقعی.',
     'دکمه کمتر، پست تمیزتر. هر دکمه باید یک کار مشخص داشته باشد.',
     '',
-    'در هر دو حالت اول پیش‌نمایش دقیق را می‌بینی؛ تا «انتشار» را نزنی چیزی در کانال نمی‌رود. لغو همه‌چیز را پاک می‌کند.',
+    'در هر دو حالت اول پیش‌نمایش دقیق را می‌بینی؛ «انتشار» منتشر می‌کند، «ویرایش» پیش‌نویس کامل را برمی‌گرداند تا اصلاحش کنی و دوباره بفرستی (پیش‌نمایش جدید جای قبلی می‌نشیند) و «لغو» همه‌چیز را پاک می‌کند. تا «انتشار» را نزنی چیزی در کانال نمی‌رود.',
   ].join('\n');
+}
+
+// Full copyable draft for the edit button: the original source when
+// we have it, else rebuilt from text + button rows.
+export function draftSource(draft) {
+  if (draft.source) return draft.source;
+  const color = { success: 'سبز', primary: 'آبی', danger: 'قرمز' };
+  const lines = (draft.rows || []).map((row) =>
+    row
+      .map((b) => {
+        const value = b.url ?? (b.callback_data ? `callback:${b.callback_data}`
+          : b.copy_text ? `copy:${encodeURIComponent(b.copy_text.text)}` : 'disabled');
+        return `${color[b.style] || 'شیشه‌ای'} | ${b.text} | ${value}`;
+      })
+      .join(' + '),
+  );
+  return [draft.text, ...lines].filter(Boolean).join('\n');
 }
