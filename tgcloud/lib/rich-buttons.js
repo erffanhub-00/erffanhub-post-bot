@@ -65,7 +65,13 @@ export function richMessage(text, rows = [], { rtl = true, items = null } = {}) 
     }
     // A hashtag-only line is the post footer: Telegram renders it
     // small at the bottom-left, opposite the RTL body.
-    if (/^#[\w@]+$/.test(line)) return { type: 'paragraph', text: line, align: 'left' };
+    if (/^#[\w@]+$/.test(line)) {
+      return {
+        type: 'table',
+        is_compact: true,
+        cells: [[{ text: line, align: 'left', valign: 'middle' }]],
+      };
+    }
     return { type: 'paragraph', text: line };
   };
   const buttonBlock = (buttons) => ({

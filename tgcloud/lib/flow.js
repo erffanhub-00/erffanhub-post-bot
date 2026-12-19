@@ -33,7 +33,16 @@ export function createFlow({ api, store, cfg }) {
     }
   }
 
-  async function sendText(chatId, text, replyMarkup) {
+  function builderKeyboard() {
+    if (!cfg.builderUrl) return undefined;
+    return {
+      keyboard: [[{ text: '📣 ساخت پست', web_app: { url: cfg.builderUrl } }]],
+      resize_keyboard: true,
+      is_persistent: true,
+    };
+  }
+
+  async function sendText(chatId, text, replyMarkup = builderKeyboard()) {
     await clearNotice(chatId);
     try {
       const sent = await api.sendMessage({
@@ -74,6 +83,7 @@ export function createFlow({ api, store, cfg }) {
           inline_keyboard: [
             [
               { text: 'انتشار', callback_data: 'publish' },
+              { text: '✏️ ویرایش', callback_data: 'edit' },
               { text: 'لغو', callback_data: 'cancel' },
             ],
           ],
@@ -111,7 +121,7 @@ export function createFlow({ api, store, cfg }) {
       await deleteBestEffort(chatId, previous.controlId);
     }
     await clearNotice(chatId);
-    await store.setSetting(DRAFT_KEY, JSON.stringify({ ...draft, ...ids }));
+    await store.setSetting(DRAFT_KEY, JSON.stringify({ ...draft, ...ids, raw: input }));
     // The preview replaces the owner's draft message; a malformed
     // draft stays in the chat so it can be fixed and resent.
     await deleteBestEffort(chatId, sourceMessageId);
@@ -144,16 +154,7 @@ export function createFlow({ api, store, cfg }) {
     if (/^\/(start|help)(@\S+)?$/.test(text) || text.startsWith('/')) {
       // Reply-keyboard Web App button: only this launch type lets
       // the Mini App sendData back to the bot (inline cannot).
-      const markup = cfg.builderUrl
-        ? {
-            keyboard: [
-              [{ text: '📣 ساخت پست', web_app: { url: cfg.builderUrl } }],
-            ],
-            resize_keyboard: true,
-            is_persistent: true,
-          }
-        : undefined;
-      await sendText(chatId, helpText(), markup);
+      await sendText(chatId, helpText());
       return;
     }
     if (!text) {
@@ -190,10 +191,20 @@ export function createFlow({ api, store, cfg }) {
 
     if (query.data === 'cancel') {
       await clearDraft();
-      await clearNotice(chatId);
       await deleteBestEffort(chatId, draft.previewId);
       await deleteBestEffort(chatId, draft.controlId);
       await answer(query, 'لغو شد.');
+      await sendText(chatId, 'لغو شد. برای پست جدید دکمه‌ی پایین را بزن 👇');
+      return;
+    }
+
+    if (query.data === 'edit') {
+      await answer(query, 'متن را ویرایش کن و دوباره بفرست.');
+      await sendText(
+        chatId,
+        '✏️ همین متن را ویرایش کن و دوباره بفرست؛ پیش‌نمایش تازه ساخته می‌شود:\n\n' +
+          (draft.raw || draft.text),
+      );
       return;
     }
 
