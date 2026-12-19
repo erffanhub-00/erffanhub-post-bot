@@ -52,14 +52,10 @@ function checkRows(rows) {
 // heading, `---` is a divider, `> …` is a quote, and every other
 // line is its own paragraph, so short lines keep their breathing
 // room instead of collapsing into one dense block.
-export function richMessage(text, rows = [], { rtl = true } = {}) {
+export function richMessage(text, rows = [], { rtl = true, items = null } = {}) {
   checkRows(rows);
-  const lines = String(text)
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const paragraphs = lines.map((line, index) => {
-    if (index === 0) return { type: 'heading', size: 2, text: line };
+  const lineBlock = (line, isTitle) => {
+    if (isTitle) return { type: 'heading', size: 2, text: line };
     if (line === '---') return { type: 'divider' };
     if (line.startsWith('> ')) {
       return {
@@ -68,13 +64,34 @@ export function richMessage(text, rows = [], { rtl = true } = {}) {
       };
     }
     return { type: 'paragraph', text: line };
-  });
-  const buttonBlocks = rows.map((buttons) => ({
+  };
+  const buttonBlock = (buttons) => ({
     type: 'buttons',
     align: 'center',
     buttons,
-  }));
-  return { is_rtl: rtl, blocks: [...paragraphs, ...buttonBlocks] };
+  });
+  if (Array.isArray(items) && items.length) {
+    let titleUsed = false;
+    const blocks = [];
+    for (const item of items) {
+      if (item.type === 'buttons') {
+        for (const buttons of item.rows) blocks.push(buttonBlock(buttons));
+      } else {
+        blocks.push(lineBlock(item.text, !titleUsed));
+        titleUsed = true;
+      }
+    }
+    return { is_rtl: rtl, blocks };
+  }
+  const lines = String(text)
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const paragraphs = lines.map((line, index) => lineBlock(line, index === 0));
+  return {
+    is_rtl: rtl,
+    blocks: [...paragraphs, ...rows.map(buttonBlock)],
+  };
 }
 
 // The same rows as a classic inline keyboard, for the fallback.
@@ -106,12 +123,12 @@ const isNotModified = (error) =>
     'message is not modified',
   );
 
-export async function sendRich(api, chatId, text, rows) {
+export async function sendRich(api, chatId, text, rows, items = null) {
   if (typeof api.sendRichMessage === 'function') {
     try {
       return await api.sendRichMessage({
         chat_id: chatId,
-        rich_message: richMessage(text, rows),
+        rich_message: richMessage(text, rows, { items }),
       });
     } catch (error) {
       if (!shouldFallback(error)) throw error;

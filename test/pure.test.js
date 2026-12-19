@@ -77,3 +77,15 @@ test('title, divider, quote and spaced paragraphs render rich', () => {
     { type: 'paragraph', text: 'خط دوم' },
   ]);
 });
+
+test('a hashtag line after the buttons stays at the very bottom', () => {
+  const draft = parseDraft(
+    'عنوان\nسبز | سایت | https://example.com\n#Tools@erffan_hub',
+  );
+  const rich = richMessage(draft.text, draft.rows, { items: draft.items });
+  assert.deepEqual(
+    rich.blocks.map((b) => b.type),
+    ['heading', 'buttons', 'paragraph'],
+  );
+  assert.equal(rich.blocks[2].text, '#Tools@erffan_hub');
+});

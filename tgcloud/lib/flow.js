@@ -63,7 +63,7 @@ export function createFlow({ api, store, cfg }) {
   }
 
   async function showPreview(chatId, draft) {
-    const preview = await sendRich(api, chatId, draft.text, draft.rows);
+    const preview = await sendRich(api, chatId, draft.text, draft.rows, draft.items);
     let control;
     try {
       control = await api.sendMessage({
@@ -191,7 +191,7 @@ export function createFlow({ api, store, cfg }) {
     try {
       // Plain rich message to the channel: discussion/comments stay
       // open exactly as on a hand-written post.
-      published = await sendRich(api, cfg.channel, draft.text, draft.rows);
+      published = await sendRich(api, cfg.channel, draft.text, draft.rows, draft.items);
     } catch {
       await answer(
         query,

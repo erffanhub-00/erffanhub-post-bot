@@ -31,12 +31,15 @@ const LOOKS_LIKE_BUTTON =
 
 export class DraftError extends Error {}
 
-// Draft text → { text, rows }. Button lines become one colored URL
-// button each, in their own row, after the post text. Blank lines in
-// the text are preserved as paragraph breaks.
+// Draft text → { text, rows, items }. Button lines become one
+// colored URL button each, in their own row, exactly where they
+// were written — so a hashtag line after the buttons stays at the
+// very bottom of the message. text/rows are the flat form used by
+// the inline-keyboard fallback.
 export function parseDraft(input) {
   const textLines = [];
   const rows = [];
+  const items = [];
 
   for (const rawLine of String(input ?? '').replace(/\r\n?/g, '\n').split('\n')) {
     const line = rawLine.trim();
@@ -50,13 +53,16 @@ export function parseDraft(input) {
           `لینک دکمه «${text}» درست نیست؛ باید با http یا https شروع شود.`,
         );
       }
-      rows.push([urlButton(text, url, STYLES[color.toLowerCase()])]);
+      const row = [urlButton(text, url, STYLES[color.toLowerCase()])];
+      rows.push(row);
+      items.push({ type: 'buttons', rows: [row] });
     } else if (LOOKS_LIKE_BUTTON.test(line)) {
       throw new DraftError(
         'یک خط دکمه درست نوشته نشده. قالب درست این است:\nسبز | متن دکمه | https://example.com',
       );
     } else {
       textLines.push(rawLine.replace(/\s+$/, ''));
+      if (line) items.push({ type: 'text', text: line });
     }
   }
 
@@ -70,7 +76,7 @@ export function parseDraft(input) {
   if (text.length > MAX_TEXT_LENGTH) {
     throw new DraftError('متن پست خیلی بلند است؛ کوتاهش کن و دوباره بفرست.');
   }
-  return { text, rows };
+  return { text, rows, items };
 }
 
 export function helpText() {
@@ -82,7 +88,7 @@ export function helpText() {
     '',
     'رنگ‌ها: سبز، آبی، قرمز، خاکستری.',
     'بقیه‌ی خط‌ها متن پست می‌شوند و هر خط جدا با فاصله نمایش داده می‌شود.',
-    'هشتگ آخر پست با آیدی کانال: #Tools@erffan_hub',
+    'هشتگ را بعد از دکمه‌ها، آخر پیام بگذار: #Tools@erffan_hub',
     'خط اول عنوان بزرگ می‌شود؛ --- جداکننده و > نقل‌قول است.',
     'بعد از پیش‌نمایش، با دکمه‌ی «انتشار» در کانال منتشر می‌شود.',
   ].join('\n');
