@@ -85,8 +85,7 @@ test('a hashtag line after the buttons stays at the very bottom', () => {
   const rich = richMessage(draft.text, draft.rows, { items: draft.items });
   assert.deepEqual(
     rich.blocks.map((b) => b.type),
-    ['heading', 'buttons', 'table'],
+    ['heading', 'buttons', 'heading'],
   );
-  assert.equal(rich.blocks[2].cells[0][0].text, '#Tools@erffan_hub');
-  assert.equal(rich.blocks[2].cells[0][0].align, 'right');
+  assert.equal(rich.blocks[2].text, '\u200e#Tools@erffan_hub');
 });

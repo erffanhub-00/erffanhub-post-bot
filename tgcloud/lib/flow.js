@@ -139,6 +139,7 @@ export function createFlow({ api, store, cfg }) {
 
     if (/^\/(start|help)(@\S+)?$/.test(text) || text.startsWith('/')) {
       await sendText(chatId, helpText());
+      await deleteBestEffort(chatId, message.message_id);
       return;
     }
     if (!text) {

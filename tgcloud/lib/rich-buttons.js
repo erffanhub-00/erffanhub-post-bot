@@ -47,11 +47,10 @@ function checkRows(rows) {
   }
 }
 
-// Plain text + button rows → the `rich_message` object for
-// sendRichMessage / editMessageText. The first line is the title
-// heading, `---` is a divider, `> …` is a quote, and every other
-// line is its own paragraph, so short lines keep their breathing
-// room instead of collapsing into one dense block.
+// Draft → the `rich_message` object for sendRichMessage, in the
+// hand-written channel-post layout: normal-size title, grouped
+// lines with blank-line paragraphs, right-aligned colored buttons
+// where they were written, hashtag at the very bottom.
 export function richMessage(text, rows = [], { rtl = true, items = null } = {}) {
   checkRows(rows);
   const lineBlock = (line, isTitle) => {
@@ -60,17 +59,13 @@ export function richMessage(text, rows = [], { rtl = true, items = null } = {}) 
     if (line.startsWith('> ')) {
       return {
         type: 'blockquote',
-        blocks: [{ type: 'paragraph', text: line.slice(2).trim() }],
+        blocks: [{ type: 'heading', size: 6, text: line.slice(2).trim() }],
       };
     }
-    // A hashtag-only line is the post footer: Telegram renders it
-    // small at the bottom-left, opposite the RTL body.
+    // Hashtag-only line: a left-to-right mark pulls it to the
+    // bottom-left, opposite the RTL body, like a hand-written post.
     if (/^#[\w@]+$/.test(line)) {
-      return {
-        type: 'table',
-        is_compact: true,
-        cells: [[{ text: line, align: 'right', valign: 'middle' }]],
-      };
+      return { type: 'heading', size: 6, text: '\u200e' + line };
     }
     // Paragraphs render oversized next to the title; the smallest
     // heading matches the hand-written post's uniform text size.
