@@ -20,7 +20,7 @@ its own line, then one button per line:
 Simple, short body text.
 A blank line starts a new paragraph.
 
-#Tools
+#Tools@erffan_hub
 سبز | Main action | https://example.com
 آبی | Second link | https://github.com/erffanhub-00
 ```
@@ -34,9 +34,12 @@ Rules of the format:
   archive, red only for a real warning. Keep it to three buttons
   at most so the post stays clean.
 - No bare links inside the text; every link becomes a button.
-- The hashtag goes on its own line, never mixed into a Persian
-  sentence. Erffan Hub shelves: `#Learn` `#CheatSheet` `#Tools`
-  `#Help` `#Showcase`.
+- The hashtag goes on its own line with the channel id attached
+  (`#Tools@erffan_hub`), so it only searches inside the channel,
+  never mixed into a Persian sentence. Erffan Hub shelves:
+  `#Learn` `#CheatSheet` `#Tools` `#Help` `#Showcase`.
+- Every line renders as its own spaced paragraph, so short lines
+  keep their breathing room.
 - Every other line is post text. A malformed button line is a
   Persian error message, never silent post text — fix it and
   resend.

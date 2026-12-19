@@ -47,14 +47,16 @@ function checkRows(rows) {
   }
 }
 
-// Plain text (blank line = new paragraph) + button rows → the
-// `rich_message` object for sendRichMessage / editMessageText.
+// Plain text + button rows → the `rich_message` object for
+// sendRichMessage / editMessageText. Every line is its own
+// paragraph, so short lines keep their breathing room instead of
+// collapsing into one dense block.
 export function richMessage(text, rows = [], { rtl = true } = {}) {
   checkRows(rows);
   const paragraphs = String(text)
-    .split(/\n{2,}/)
+    .split(/\n+/)
     .filter((p) => p.trim())
-    .map((p) => ({ type: 'paragraph', text: p }));
+    .map((p) => ({ type: 'paragraph', text: p.trim() }));
   const buttonBlocks = rows.map((buttons) => ({
     type: 'buttons',
     align: 'center',

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { DraftError, parseDraft } from '../tgcloud/lib/pure.js';
+import { richMessage } from '../tgcloud/lib/rich-buttons.js';
 
 test('parses colored buttons, one per row, after the text', () => {
   const draft = parseDraft(
@@ -64,4 +65,12 @@ test('parses without a URL global, like the tgcloud runtime', () => {
 test('empty and over-long drafts are errors', () => {
   assert.throws(() => parseDraft('  \n\n '), DraftError);
   assert.throws(() => parseDraft('ا'.repeat(4001)), DraftError);
+});
+
+test('every line renders as its own spaced paragraph', () => {
+  const rich = richMessage('عنوان\nخط اول\n\nخط دوم', []);
+  assert.deepEqual(
+    rich.blocks.map((b) => b.text),
+    ['عنوان', 'خط اول', 'خط دوم'],
+  );
 });
