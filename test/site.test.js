@@ -29,8 +29,9 @@ test('site draft keeps button rows between text blocks', () => {
   assert.equal(parsed.interleaved, true);
   assert.deepEqual(
     parsed.blocks.map((b) => b.type),
-    ['paragraph', 'paragraph', 'buttons', 'paragraph'],
+    ['paragraph', 'paragraph', 'buttons', 'paragraph', 'paragraph'],
   );
+  assert.deepEqual(parsed.blocks.at(-1), { type: 'paragraph', text: '#Tools@erffan_hub', align: 'right' });
   assert.equal(parsed.rows[0][0].style, 'success');
   assert.equal(parsed.rows[0][1].copy_text.text, 'hello world');
 });
@@ -45,5 +46,6 @@ test('site is builder + publish only, no code exports', () => {
   assert.match(html, /انتشار در کانال من/);
   assert.match(html, /کپی پیش‌نویس و باز کردن ربات/);
   assert.match(html, /بلاک متن/);
-  assert.doesNotMatch(html, /Python|Fallback|خروجی کد|وارد کردن/);
+  assert.doesNotMatch(html, /Python|Fallback|خروجی|وارد کردن|کد منبع|نه کد/);
+  assert.match(html, /class="hashtag"|\.hashtag\{direction:ltr;text-align:left/);
 });

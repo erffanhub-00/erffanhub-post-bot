@@ -123,7 +123,21 @@ export function parseDraft(input) {
   const flushParagraph = () => {
     const text = paragraph.join('\n').trim();
     paragraph = [];
-    if (text) blocks.push({ type: 'paragraph', text });
+    if (!text) return;
+    // A trailing hashtag line becomes its own final paragraph,
+    // aligned to the visual bottom-left (in RTL rich messages
+    // align:'right' renders on the left).
+    const lines = text.split('\n');
+    if (lines.length > 1 && /^#[\w@]+$/.test(lines[lines.length - 1].trim())) {
+      const hashtag = lines.pop().trim();
+      const body = lines.join('\n').trim();
+      if (body) blocks.push({ type: 'paragraph', text: body });
+      blocks.push({ type: 'paragraph', text: hashtag, align: 'right' });
+    } else if (/^#[\w@]+$/.test(text)) {
+      blocks.push({ type: 'paragraph', text, align: 'right' });
+    } else {
+      blocks.push({ type: 'paragraph', text });
+    }
   };
 
   for (const rawLine of String(input ?? '').replace(/\r\n?/g, '\n').split('\n')) {

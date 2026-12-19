@@ -33,6 +33,7 @@ button.danger{color:#ff8a8a}.small{padding:4px 8px;font-size:.8rem;border-radius
 .bactions{display:flex;gap:6px;flex-wrap:wrap}
 .phone{background:#0b141c;border:1px solid var(--border);border-radius:16px;padding:18px 14px;min-height:220px}
 .bubble{background:#182533;border-radius:14px;padding:12px 14px;max-width:92%;white-space:pre-wrap;word-break:break-word}
+.hashtag{direction:ltr;text-align:left;color:#6ab3f3;margin-top:8px}
 .bubble .time{display:block;text-align:left;color:var(--muted);font-size:.72rem;margin-top:6px}
 .tgrow{display:flex;gap:6px;margin:8px 0}
 .tgbtn{flex:1;text-align:center;border-radius:10px;padding:9px 6px;font-size:.9rem;color:#fff;word-break:break-word}
@@ -79,7 +80,7 @@ footer a{color:var(--accent)}
 <section style="margin-top:16px">
 <h2>۳. انتشار در کانال من 🚀</h2>
 <div class="publish">
-<p style="margin:0"><b>همین و بس:</b> نه کد لازم است، نه توکن.</p>
+<p style="margin:0"><b>همین و بس:</b> بساز، بچسبان، منتشر کن.</p>
 <ol>
 <li>فقط بار اول: در ربات «کانال من» را بزن و کانالت را ثبت کن؛ بعد ربات را در کانالت ادمین کن (فقط اجازه ارسال پیام کافی است).</li>
 <li>دکمه سبز زیر را بزن: پیش‌نویس کپی و ربات باز می‌شود.</li>
@@ -97,12 +98,12 @@ footer a{color:var(--accent)}
 <ul class="guide">
 <li><b>بلاک‌ها:</b> اول ترتیب پیام را بچین: متن، ردیف دکمه، متن، ردیف دکمه… هر بلاک را با ⬆️⬇️ جابه‌جا و با حذف بردار. دکمه کمتر، پیام تمیزتر.</li>
 <li><b>دکمه وسط متن:</b> ردیف دکمه را بین دو بلاک متن بگذار؛ در کانال هم همان وسط پیام می‌نشیند. اگر همه دکمه‌ها آخر پیام باشند، پست پیام معمولی تلگرام می‌شود با دکمه‌های رنگی زیرش؛ مثل پست دستی.</li>
-<li><b>نوع دکمه:</b> لینک برای بازکردن آدرس، callback برای وقتی رباتت باید واکنش نشان دهد، کپی متن برای کپی‌کردن یک متن، و نشان غیرفعال فقط نمایش است.</li>
+<li><b>نوع دکمه:</b> لینک برای بازکردن آدرس، دکمه واکنشی برای وقتی رباتت باید کاری انجام دهد، کپی متن برای کپی‌کردن یک متن، و نشان غیرفعال فقط نمایش است.</li>
 <li><b>انتشار:</b> دکمه سبز پیش‌نویس را کپی و <a href="https://t.me/erffanhub_post_bot">@erffanhub_post_bot</a> را باز می‌کند؛ بچسبان، پیش‌نمایش ببین، منتشر کن. کارت همین‌جا خودکار ذخیره می‌شود و این سایت هیچ‌وقت توکن نمی‌خواهد.</li>
 </ul>
 </section>
 </main>
-<footer>ساخته‌شده برای <a href="https://t.me/erffan_hub">Erffan Hub</a> · <a href="https://github.com/erffanhub-00/erffanhub-post-bot">کد منبع</a></footer>
+<footer>نسخه جدید · ۲۰ دسامبر ۲۰۲۶ · ساخته‌شده برای <a href="https://t.me/erffan_hub">Erffan Hub</a> · <a href="https://github.com/erffanhub-00/erffanhub-post-bot">گیت‌هاب</a></footer>
 <div class="toast" id="toast">کپی شد ✅</div>
 
 <script>
@@ -141,7 +142,8 @@ const DEFAULT={blocks:[
  {type:'row',buttons:[
    {text:'📣 کانال Erffan Hub',type:'url',value:'https://t.me/erffan_hub',color:'green'},
    {text:'💻 گیت‌هاب من',type:'url',value:'https://github.com/erffanhub-00',color:'glass'}]},
- {type:'text',text:'💬 تو کدام ابزار را فقط به خاطر سادگی‌اش نگه داشتی؟\nتوی کامنت‌ها بنویس.\n#Tools@erffan_hub'},
+ {type:'text',text:'💬 تو کدام ابزار را فقط به خاطر سادگی‌اش نگه داشتی؟\nتوی کامنت‌ها بنویس.'},
+ {type:'text',text:'#Tools@erffan_hub'},
 ]};
 let state=load();
 function load(){
@@ -178,10 +180,10 @@ function renderBlocks(){
         card.innerHTML=`<div class="grid">
           <input data-f="text" placeholder="متن دکمه" value="${esc(b.text)}">
           <select data-f="type">
-            <option value="url">🔗 لینک</option><option value="callback">⚡ callback</option>
+            <option value="url">🔗 لینک</option><option value="callback">⚡ واکنشی</option>
             <option value="copy">📋 کپی متن</option><option value="disabled">🏷 نشان غیرفعال</option>
           </select>
-          <input data-f="value" placeholder="${b.type==='url'?'https://…':b.type==='callback'?'callback_data':'متن برای کپی'}" value="${esc(b.value)}" style="direction:ltr;text-align:left">
+          <input data-f="value" placeholder="${b.type==='url'?'https://…':b.type==='callback'?'مقدار دکمه':'متن برای کپی'}" value="${esc(b.value)}" style="direction:ltr;text-align:left">
           <div class="bactions">
             <button class="small" data-a="left">⬅️</button><button class="small" data-a="right">➡️</button>
             <button class="small" data-a="dup">⧉ تکثیر</button><button class="small danger" data-a="del">🗑 حذف</button>
@@ -215,7 +217,9 @@ function renderPreview(){
   const interleaved=isInterleaved(state);
   const parts=state.blocks.map(block=>{
     if(block.type==='text')return block.text.trim()
-      ?esc(block.text.trim()).replace(/(#[\w@]+)/g,'<span style="color:#6ab3f3">$1</span>'):'';
+      ?block.text.trim().split('\n').map(line=>/^#[\w@]+$/.test(line.trim())
+        ?`<div class="hashtag">${esc(line.trim())}</div>`
+        :esc(line).replace(/(#[\w@]+)/g,'<span style="color:#6ab3f3">$1</span>')).join('\n'):'';
     return block.buttons.length
       ?`<div class="tgrow">${block.buttons.map(btnHtml).join('')}</div>`:'';
   }).filter(Boolean);
