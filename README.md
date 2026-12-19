@@ -40,16 +40,6 @@ open.
 
 Send the whole draft in one message, one button per line:
 
-```text
-🧰 Post title
-
-Simple, short body text.
-A blank line starts a new paragraph.
-
-سبز | Main action | https://example.com
-آبی | Second link | https://github.com/erffanhub-00
-#Tools@erffan_hub
-```
 
 - A button line is `color | button text | link`. Colors: سبز
   (green), آبی (blue), قرمز (red), خاکستری (grey), شیشه‌ای
