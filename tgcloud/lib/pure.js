@@ -31,11 +31,9 @@ const LOOKS_LIKE_BUTTON =
 
 export class DraftError extends Error {}
 
-// Draft text → { text, rows, items }. Button lines become one
-// colored URL button each, in their own row, exactly where they
-// were written — so a hashtag line after the buttons stays at the
-// very bottom of the message. text/rows are the flat form used by
-// the inline-keyboard fallback.
+// Draft text → { text, rows }. The user chooses the button layout:
+// one button line is one row under the post, and buttons joined
+// with « + » on one line sit side by side in that row.
 export function parseDraft(input) {
   const textLines = [];
   const rows = [];
@@ -43,17 +41,19 @@ export function parseDraft(input) {
 
   for (const rawLine of String(input ?? '').replace(/\r\n?/g, '\n').split('\n')) {
     const line = rawLine.trim();
-    const match = line.match(BUTTON_LINE);
-    if (match) {
-      const [, color, label, url] = match;
-      const text = label.trim();
-      // No URL global in the tgcloud runtime: validate by shape.
-      if (!/^https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?$/.test(url)) {
-        throw new DraftError(
-          `لینک دکمه «${text}» درست نیست؛ باید با http یا https شروع شود.`,
-        );
-      }
-      const row = [urlButton(text, url, STYLES[color.toLowerCase()])];
+    const segments = line.split(' + ');
+    if (segments.every((segment) => BUTTON_LINE.test(segment.trim()))) {
+      const row = segments.map((segment) => {
+        const [, color, label, url] = segment.trim().match(BUTTON_LINE);
+        const text = label.trim();
+        // No URL global in the tgcloud runtime: validate by shape.
+        if (!/^https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?$/.test(url)) {
+          throw new DraftError(
+            `لینک دکمه «${text}» درست نیست؛ باید با http یا https شروع شود.`,
+          );
+        }
+        return urlButton(text, url, STYLES[color.toLowerCase()]);
+      });
       rows.push(row);
       items.push({ type: 'buttons', rows: [row] });
     } else if (LOOKS_LIKE_BUTTON.test(line)) {
@@ -87,7 +87,7 @@ export function parseDraft(input) {
 
 export function helpText() {
   return [
-    'سلام 👋 این ربات برای یک سبک خاص از پست‌های کانال است: متن تمیز با دکمه‌های رنگی داخل خود پیام.',
+    'سلام 👋 این ربات برای یک سبک خاص از پست‌های کانال است: متن تمیز با دکمه‌های رنگی زیر پست.',
     '',
     '۱. متن کامل پست را همین‌جا یکجا بفرست.',
     '۲. پیش‌نمایش دقیقش را می‌بینی.',
@@ -96,7 +96,9 @@ export function helpText() {
     'قالب پست:',
     '• خط اول عنوان است.',
     '• خط خالی یعنی پاراگراف جدید.',
-    '• هر دکمه یک خط جدا: سبز | متن دکمه | https://example.com',
+    '• هر خط دکمه یعنی یک ردیف زیر پست: سبز | متن دکمه | https://example.com',
+    '• دکمه‌ها را با + در یک خط بیاور تا کنار هم بنشینند:',
+    'سبز | کانال | https://t.me/erffan_hub + آبی | سایت | https://example.com',
     '• رنگ‌ها: سبز، آبی، قرمز، خاکستری.',
     '• هشتگ آخر پیام، بعد از دکمه‌ها: #Tools@erffan_hub',
     '• خط با > نقل‌قول می‌شود.',

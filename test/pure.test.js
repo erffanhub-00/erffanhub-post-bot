@@ -75,3 +75,14 @@ test('post text keeps its layout and hashtag last, buttons colored', () => {
   const keyboard = inlineKeyboard(draft.rows);
   assert.equal(keyboard.inline_keyboard[0][0].style, 'success');
 });
+
+test('buttons joined with + sit side by side in one row', () => {
+  const draft = parseDraft(
+    'عنوان\nسبز | کانال | https://t.me/erffan_hub + آبی | سایت | https://example.com\n#Tools@erffan_hub',
+  );
+  assert.equal(draft.rows.length, 1);
+  assert.deepEqual(
+    draft.rows[0].map((b) => b.style),
+    ['success', 'primary'],
+  );
+});

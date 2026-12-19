@@ -30,7 +30,9 @@ Rules of the format:
 
 - A button line is `color | button text | link`. Colors: سبز
   (green), آبی (blue), قرمز (red), خاکستری (grey) — the English
-  names work too.
+  names work too. You choose the layout: one button per line
+  stacks them, and buttons joined with ` + ` on one line sit
+  side by side in one row.
 - Green is the main action, blue the second link, grey neutral or
   archive, red only for a real warning. Keep it to three buttons
   at most so the post stays clean.
