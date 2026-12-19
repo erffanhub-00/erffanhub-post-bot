@@ -367,6 +367,10 @@ test('edit returns the full draft; resending replaces the preview', async () => 
   assert.match(editMsg.params.text, /<pre>عنوان/);
   assert.match(editMsg.params.text, /سبز \| کانال/);
   assert.equal(editMsg.params.parse_mode, 'HTML');
+  assert.equal(
+    editMsg.params.reply_markup.inline_keyboard[0][0].url,
+    'https://erffanhub-00.github.io/erffanhub-post-bot/',
+  );
   await flow.handleMessage(
     message(ALICE, 'عنوان تازه\nسبز | کانال | https://t.me/alice_channel\n#Tools@alice_channel'),
   );

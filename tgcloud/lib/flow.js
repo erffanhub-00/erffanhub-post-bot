@@ -714,8 +714,13 @@ export function createFlow({ api, store }) {
       const source = draftSource(draft).replace(/&/g, '&amp;').replace(/</g, '&lt;');
       await api.sendMessage({
         chat_id: chatId,
-        text: `✏️ روی پیش‌نویس بزن تا کپی شود، ویرایشش کن و دوباره بفرست؛ پیش‌نمایش جدید جای قبلی می‌نشیند.\n\n<pre>${source}</pre>`,
+        text: `✏️ در سایت ویرایشش کن؛ پیامت همان‌جا ذخیره است. بعد دوباره «کپی پیش‌نویس» را بزن و اینجا بچسبان؛ پیش‌نمایش جدید جای قبلی می‌نشیند.\n\nیا روی پیش‌نویس زیر بزن تا کپی شود و همین‌جا ویرایشش کنی:\n\n<pre>${source}</pre>`,
         parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '🌐 ویرایش در سایت', url: 'https://erffanhub-00.github.io/erffanhub-post-bot/' }],
+          ],
+        },
       });
       await answer(query, 'پیش‌نویس را ویرایش کن و دوباره بفرست ✏️');
       return;
