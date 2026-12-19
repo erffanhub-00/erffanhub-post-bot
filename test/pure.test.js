@@ -73,7 +73,7 @@ test('title, divider, quote and spaced paragraphs render rich', () => {
     { type: 'heading', size: 5, text: 'عنوان' },
     { type: 'heading', size: 6, text: 'خط اول' },
     { type: 'divider' },
-    { type: 'blockquote', blocks: [{ type: 'paragraph', text: 'نقل‌قول' }] },
+    { type: 'blockquote', blocks: [{ type: 'heading', size: 6, text: 'نقل‌قول' }] },
     { type: 'heading', size: 6, text: 'خط دوم' },
   ]);
 });
