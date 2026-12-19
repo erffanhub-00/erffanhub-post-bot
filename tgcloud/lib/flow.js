@@ -74,7 +74,7 @@ const COLOR_NAMES = {
   glass: 'شیشه‌ای',
 };
 
-export function createFlow({ api, store }) {
+export function createFlow({ api, store, now = Date.now }) {
   const key = (userId, name) => `user:${userId}:${name}`;
 
   async function deleteBestEffort(chatId, messageId) {
@@ -99,6 +99,38 @@ export function createFlow({ api, store }) {
     store.setSetting(key(userId, name), value ? JSON.stringify(value) : '');
   const getChannel = async (userId) =>
     (await store.getSetting(key(userId, 'channel'))) || null;
+
+  // Ownership: only a channel creator/administrator may publish
+  // there. Checked when the channel is set and again at publish,
+  // so the bot being admin in someone else's channel can never be
+  // used by a stranger (e.g. via a site-output channel line).
+  async function verifyChannelOwner(userId, channel) {
+    try {
+      const member = await api.getChatMember({
+        chat_id: channel,
+        user_id: userId,
+      });
+      return member?.status === 'creator' || member?.status === 'administrator';
+    } catch {
+      return false;
+    }
+  }
+  const ownerError = (channel) =>
+    `نمی‌توانم ${channel} را کانال تو ثبت کنم. فقط سازنده یا ادمین کانال می‌تواند در آن منتشر کند.\nربات را در کانال خودت ادمین کن (فقط اجازه «ارسال پیام») و مطمئن شو خودت هم ادمین همان کانالی، بعد دوباره بفرست.`;
+
+  // Simple per-user rate limit, stored with the user's state.
+  async function rateLimited(userId, kind, limit, windowMs) {
+    const rate = (await readJson(userId, 'rate')) || {};
+    const cutoff = now() - windowMs;
+    rate[kind] = (rate[kind] || []).filter((t) => t > cutoff);
+    if (rate[kind].length >= limit) {
+      await saveJson(userId, 'rate', rate);
+      return true;
+    }
+    rate[kind].push(now());
+    await saveJson(userId, 'rate', rate);
+    return false;
+  }
 
   // Help, warnings, menus and prompts share one slot per user: a
   // new notice replaces the previous one instead of piling up.
@@ -187,6 +219,10 @@ export function createFlow({ api, store }) {
   }
 
   async function handleInlineDraft(userId, chatId, input, sourceMessageId) {
+    if (await rateLimited(userId, 'drafts', 20, 60_000)) {
+      await sendText(userId, chatId, 'کمی صبر کن؛ پیش‌نویس‌های زیادی پشت سر هم فرستادی. یک دقیقه بعد دوباره بفرست.', MENU_KEYBOARD);
+      return;
+    }
     let draft;
     try {
       draft = parseDraft(input);
@@ -442,6 +478,10 @@ export function createFlow({ api, store }) {
         );
         return;
       }
+      if (!(await verifyChannelOwner(userId, channel))) {
+        await wizardError(userId, chatId, wizard, message, ownerError(channel));
+        return;
+      }
       await store.setSetting(key(userId, 'channel'), channel);
       await saveJson(userId, 'wizard', null);
       await deleteBestEffort(chatId, message.message_id);
@@ -531,6 +571,10 @@ export function createFlow({ api, store }) {
         await sendText(userId, chatId, 'آیدی کانال در خط اول درست نیست؛ مثلاً این‌طور باشد:\nکانال: @erffan_hub', MENU_KEYBOARD);
         return;
       }
+      if (!(await verifyChannelOwner(userId, channel))) {
+        await sendText(userId, chatId, ownerError(channel), MENU_KEYBOARD);
+        return; // message stays so it can be resent after fixing admin
+      }
       await store.setSetting(key(userId, 'channel'), channel);
       await saveJson(userId, 'wizard', null);
       const rest = message.text.slice(directive[0].length).trim();
@@ -572,7 +616,10 @@ export function createFlow({ api, store }) {
   async function handleCallback(query) {
     const userId = query?.from?.id;
     const chatId = query?.message?.chat?.id;
+    // Private chat with the bot only: taps on published channel
+    // posts (or in groups) can never drive this flow.
     if (!userId || !chatId) return;
+    if (query.message.chat.type !== 'private' || chatId !== userId) return;
     const data = String(query.data || '');
 
     if (data === 'menu:ready' || data === 'menu:inline' || data === 'menu:sample') {
@@ -711,7 +758,7 @@ export function createFlow({ api, store }) {
     }
 
     if (data === 'edit') {
-      const source = draftSource(draft).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const source = draftSource(draft).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       await api.sendMessage({
         chat_id: chatId,
         text: `✏️ در سایت ویرایشش کن؛ پیامت همان‌جا ذخیره است. بعد دوباره «کپی پیش‌نویس» را بزن و اینجا بچسبان؛ پیش‌نمایش جدید جای قبلی می‌نشیند.\n\nیا روی پیش‌نویس زیر بزن تا کپی شود و همین‌جا ویرایشش کنی:\n\n<pre>${source}</pre>`,
@@ -744,6 +791,14 @@ export function createFlow({ api, store }) {
       return;
     }
 
+    if (!(await verifyChannelOwner(userId, channel))) {
+      await answer(query, ownerError(channel), true);
+      return; // draft kept
+    }
+    if (await rateLimited(userId, 'publishes', 20, 3_600_000)) {
+      await answer(query, 'در یک ساعت گذشته پست‌های زیادی منتشر کردی؛ کمی صبر کن و بعد دوباره «انتشار» را بزن.', true);
+      return;
+    }
     let published;
     try {
       // Plain message to the user's own channel: discussion and

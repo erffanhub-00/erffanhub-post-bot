@@ -16,7 +16,9 @@ their own channel.
 ## Build on the website, publish with the bot
 
 1. Add the bot as an admin in your channel, with only the
-   **post messages** permission.
+   **post messages** permission. The bot verifies that you are
+   the channel's creator or an administrator — nobody can publish
+   to someone else's channel.
 2. On the website, write your channel id and build the message
    block by block: text blocks and button rows in any order, so
    buttons can sit in the middle of the text. Each row holds up

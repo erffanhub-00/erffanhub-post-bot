@@ -21,6 +21,12 @@ function fakeApi() {
     editMessageText: record('editMessageText'),
     editMessageReplyMarkup: record('editMessageReplyMarkup'),
     answerCallbackQuery: record('answerCallbackQuery'),
+    // Default: the user is creator of their channel. Tests can
+    // override api.getChatMember to simulate a stranger.
+    async getChatMember(params) {
+      calls.push({ method: 'getChatMember', params });
+      return { status: 'creator' };
+    },
   };
 }
 
@@ -390,4 +396,70 @@ test('site output sets the channel automatically, then previews', async () => {
   assert.equal(store.map.get(`user:${ALICE}:channel`), '@alice_channel');
   assert.match(draftOf(store, ALICE).text, /عنوان/);
   await flow.handleCallback(callback(ALICE, 'publish'));
+});
+
+
+test('security: a stranger cannot set or publish to someone else\'s channel', async () => {
+  const { api, store, flow } = makeFlow();
+  api.getChatMember = async (params) => {
+    api.calls.push({ method: 'getChatMember', params });
+    return { status: 'member' };
+  };
+  // Via site-output channel directive.
+  await flow.handleMessage(
+    message(BOB, 'کانال: @alice_channel\n\nپست جعلی\nسبز | x | https://example.com'),
+  );
+  assert.equal(store.map.has(`user:${BOB}:channel`), false);
+  assert.equal(store.map.has(`user:${BOB}:draft`), false);
+  const error = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.match(error.params.text, /فقط سازنده یا ادمین/);
+  // Via کانال من wizard.
+  await flow.handleCallback(callback(BOB, 'menu:channel-set'));
+  await flow.handleMessage(message(BOB, '@alice_channel'));
+  assert.equal(store.map.has(`user:${BOB}:channel`), false);
+});
+
+test('security: ownership is rechecked at publish time', async () => {
+  const { api, store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
+  await flow.handleMessage(message(ALICE, 'متن پست'));
+  api.getChatMember = async () => ({ status: 'left' });
+  api.calls.length = 0;
+  await flow.handleCallback(callback(ALICE, 'publish'));
+  assert.equal(
+    api.calls.some((c) => c.params.chat_id === '@alice_channel'),
+    false,
+  );
+  assert.equal(draftOf(store, ALICE).text, 'متن پست'); // draft kept
+});
+
+test('security: callbacks outside private chat are ignored', async () => {
+  const { api, store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
+  await flow.handleMessage(message(ALICE, 'متن پست'));
+  api.calls.length = 0;
+  // A tap on the published channel post / in a group.
+  await flow.handleCallback({
+    id: 'cb2',
+    from: { id: ALICE },
+    data: 'publish',
+    message: { message_id: 5, chat: { id: -100123, type: 'channel' } },
+  });
+  await flow.handleCallback({
+    id: 'cb3',
+    from: { id: BOB },
+    data: 'cancel',
+    message: { message_id: 6, chat: { id: ALICE, type: 'private' } },
+  });
+  assert.deepEqual(api.calls, []);
+  assert.equal(draftOf(store, ALICE).text, 'متن پست');
+});
+
+test('security: draft rate limit stops flooding', async () => {
+  const { api, flow } = makeFlow();
+  for (let i = 0; i < 21; i += 1) {
+    await flow.handleMessage(message(ALICE, `پست ${i}`));
+  }
+  const last = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.match(last.params.text, /کمی صبر کن/);
 });

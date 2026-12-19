@@ -54,10 +54,20 @@ export function sendPost(api, chatId, text, rows) {
 // Buttons in the middle of the text only exist inside the bubble:
 // a rich message whose blocks keep the exact order the user built
 // (paragraph, button row, paragraph, …).
+const escapeHtml = (text) =>
+  String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 export function sendRichPost(api, chatId, blocks) {
+  // User text is plain text, never markup: escape it so no HTML
+  // injection can smuggle formatting or links into the post.
+  const safe = blocks.map((block) =>
+    block.type === 'paragraph'
+      ? { ...block, text: escapeHtml(block.text) }
+      : block,
+  );
   return api.sendRichMessage({
     chat_id: chatId,
-    rich_message: { is_rtl: true, blocks },
+    rich_message: { is_rtl: true, blocks: safe },
   });
 }
 

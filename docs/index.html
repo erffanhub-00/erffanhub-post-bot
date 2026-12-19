@@ -101,7 +101,7 @@ footer a{color:var(--accent);text-decoration:none}footer a:hover{text-decoration
 <li><b>رنگ:</b> سبز اقدام اصلی، آبی لینک دوم، خاکستری و شیشه‌ای خنثی، قرمز فقط هشدار واقعی. دکمه کمتر، پیام تمیزتر.</li>
 <li><b>نوع دکمه:</b> لینک، واکنشی، کپی متن یا نشان غیرفعال.</li>
 <li><b>هشتگ:</b> آخرین بلاک متن باشد تا پایین پیام سمت چپ بنشیند.</li>
-<li><b>انتشار:</b> کانال داخل پیش‌نویس می‌رود و ربات خودش تنظیمش می‌کند. کارت اینجا ذخیره می‌شود؛ سایت توکن نمی‌خواهد.</li>
+<li><b>انتشار:</b> کانال داخل پیش‌نویس می‌رود و ربات بررسی می‌کند خودت سازنده یا ادمین همان کانال باشی؛ هیچ‌کس در کانال دیگری منتشر نمی‌کند. کارت اینجا ذخیره می‌شود؛ سایت توکن نمی‌خواهد.</li>
 </ul>
 </section>
 </main>
@@ -154,11 +154,26 @@ const DEFAULT={blocks:[
  {type:'text',text:'💬 تو کدام ابزار را فقط به خاطر سادگی‌اش نگه داشتی؟\nتوی کامنت‌ها بنویس.'},
  {type:'text',text:'#Tools@erffan_hub'},
 ]};
+// Saved state is untrusted input: rebuild it with known shapes,
+// types and colors only, with size caps.
+function sanitize(parsed){
+  if(!parsed||!Array.isArray(parsed.blocks))return null;
+  const blocks=parsed.blocks.slice(0,60).map(block=>{
+    if(block&&block.type==='text')return{type:'text',text:String(block.text||'').slice(0,4000)};
+    if(block&&block.type==='row'&&Array.isArray(block.buttons))return{type:'row',buttons:block.buttons.slice(0,8).map(b=>({
+      text:String(b?.text||'').slice(0,64),
+      type:['url','callback','copy','disabled'].includes(b?.type)?b.type:'url',
+      value:String(b?.value||'').slice(0,512),
+      color:Object.hasOwn(COLOR_FA,b?.color)?b.color:'green'}))};
+    return null;
+  }).filter(Boolean);
+  return blocks.length?{blocks}:null;
+}
 let state=load();
 function load(){
   try{
     const saved=localStorage.getItem('post-builder-blocks');
-    if(saved){const parsed=JSON.parse(saved);if(parsed.blocks)return parsed;}
+    if(saved){const parsed=JSON.parse(saved);const clean=sanitize(parsed);if(clean)return clean;}
   }catch(e){}
   return structuredClone(DEFAULT);
 }
@@ -253,7 +268,8 @@ async function copyDraft(){
     if(!block.buttons.length){$('publishMsg').textContent='⚠️ یک ردیف دکمه خالی است؛ دکمه اضافه کن یا ردیف را حذف کن.';return;}
     for(const b of block.buttons){
       if(!b.text.trim()){$('publishMsg').textContent='⚠️ متن یک دکمه خالی است.';return;}
-      if(b.type==='url'&&!/^https?:\/\/[^\s.]+\.[^\s]+$/.test(b.value.trim())){$('publishMsg').textContent='⚠️ لینک دکمه «'+b.text+'» درست نیست؛ باید با https شروع شود.';return;}
+      if(b.text.trim().length>64){$('publishMsg').textContent='⚠️ متن یک دکمه خیلی بلند است.';return;}
+      if(b.type==='url'&&!/^(?:https?:\/\/[^\s.]+\.[^\s]+|tg:\/\/[A-Za-z0-9_]+(?:\?\S*)?)$/.test(b.value.trim())){$('publishMsg').textContent='⚠️ لینک دکمه «'+b.text+'» درست نیست؛ باید با https شروع شود.';return;}
       if(b.type!=='disabled'&&b.type!=='url'&&!b.value.trim()){$('publishMsg').textContent='⚠️ مقدار دکمه «'+b.text+'» خالی است.';return;}
     }
   }

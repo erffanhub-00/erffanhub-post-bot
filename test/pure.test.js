@@ -140,3 +140,18 @@ test('malformed copy and callback buttons are Persian errors', () => {
   assert.throws(() => parseDraft(''), DraftError);
   assert.throws(() => parseDraft('سبز | فقط دکمه | https://example.com'), DraftError);
 });
+
+test('security: dangerous URL schemes and reserved callbacks rejected', () => {
+  for (const bad of [
+    'متن\nسبز | x | javascript:alert(1)',
+    'متن\nسبز | x | data:text/html,hi',
+    'متن\nسبز | x | callback:publish',
+    'متن\nسبز | x | callback:menu:ready',
+    `متن\nسبز | ${'x'.repeat(65)} | https://example.com`,
+    `متن\nسبز | x | copy:${'y'.repeat(300)}`,
+  ]) {
+    assert.throws(() => parseDraft(bad), DraftError, bad);
+  }
+  const ok = parseDraft('متن\nسبز | چت | tg://resolve?domain=erffan_hub');
+  assert.equal(ok.rows[0][0].url, 'tg://resolve?domain=erffan_hub');
+});

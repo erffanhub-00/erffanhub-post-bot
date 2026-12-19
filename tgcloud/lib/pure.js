@@ -41,14 +41,14 @@ const LOOKS_LIKE_BUTTON =
   /^(\[[^\]]*(:|\]\()|(سبز|آبی|قرمز|خاکستری|شیشه‌ای|green|blue|red|grey|gray|glass)\s*[:|]|[^|]+\|[^|]+\|\s*\S+$)/i;
 
 // No URL global in the tgcloud runtime: validate by shape.
-const URL_SHAPE = /^https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?$/;
+const URL_SHAPE = /^(?:https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?|tg:\/\/[A-Za-z0-9_]+(?:\?\S*)?)$/;
 
 export class DraftError extends Error {}
 
 function checkUrl(text, url) {
   if (!URL_SHAPE.test(url)) {
     throw new DraftError(
-      `لینک دکمه «${text}» درست نیست؛ باید با http یا https شروع شود.`,
+      `لینک دکمه «${text}» درست نیست؛ باید با https شروع شود.`,
     );
   }
 }
@@ -60,13 +60,14 @@ function parseButtonLine(line) {
   if (!match) return null;
   const [, color, label, value] = match;
   const text = label.trim();
+  if (text.length > 64) throw new DraftError('متن یک دکمه خیلی بلند است؛ کوتاه‌ترش کن.');
   const style = STYLES[color.toLowerCase()];
   // The value picks the kind: a link, «callback:…», «copy:…» or
   // «disabled». The builder site writes these; by hand a link is
   // all anyone needs.
   if (value.startsWith('callback:')) {
     const data = value.slice(9);
-    if (!data || data.length > 64) {
+    if (!data || data.length > 64 || /^(menu:|wiz:|post:|publish$|edit$|cancel$)/.test(data)) {
       throw new DraftError(`مقدار دکمه «${text}» درست نیست؛ کوتاه‌ترش کن.`);
     }
     return anyButton(text, 'callback', data, style);
@@ -74,7 +75,7 @@ function parseButtonLine(line) {
   if (value.startsWith('copy:')) {
     let copied;
     try { copied = decodeURIComponent(value.slice(5)); } catch { copied = ''; }
-    if (!copied) throw new DraftError(`متن کپی دکمه «${text}» خالی است.`);
+    if (!copied || copied.length > 256) throw new DraftError(`متن کپی دکمه «${text}» خالی یا خیلی بلند است.`);
     return anyButton(text, 'copy', copied, style);
   }
   if (value === 'disabled') return anyButton(text, 'disabled', '', style);
@@ -88,6 +89,7 @@ export function parsePlainButton(line) {
   const match = String(line).trim().match(PLAIN_BUTTON_LINE);
   if (!match) return null;
   const text = match[1].trim();
+  if (text.length > 64) throw new DraftError('متن دکمه خیلی بلند است؛ کوتاه‌ترش کن.');
   const url = match[2].trim();
   checkUrl(text, url);
   return { text, url };
@@ -217,7 +219,7 @@ export function helpText() {
     '📖 یاد بگیر چطور پستت را بسازی',
     '',
     'اول کانالت را وصل کن (یک بار):',
-    'ربات را در کانال خودت ادمین کن، فقط با اجازه «ارسال پیام»، بعد از «کانال من» آیدی کانالت را بده. هر کس فقط در کانال خودش منتشر می‌کند.',
+    'ربات را در کانال خودت ادمین کن، فقط با اجازه «ارسال پیام»، بعد از «کانال من» آیدی کانالت را بده. ربات بررسی می‌کند که خودت سازنده یا ادمین همان کانال باشی؛ هیچ‌کس نمی‌تواند در کانال دیگری منتشر کند.',
     '',
     'کدام حالت برای توست؟',
     '• متن پستت آماده است و فقط دکمه می‌خواهد ← «متن آماده + دکمه‌ها»',
