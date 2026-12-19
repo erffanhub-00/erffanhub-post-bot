@@ -55,7 +55,7 @@ function checkRows(rows) {
 export function richMessage(text, rows = [], { rtl = true, items = null } = {}) {
   checkRows(rows);
   const lineBlock = (line, isTitle) => {
-    if (isTitle) return { type: 'heading', size: 2, text: line };
+    if (isTitle) return { type: 'heading', size: 6, text: line };
     if (line === '---') return { type: 'divider' };
     if (line.startsWith('> ')) {
       return {
@@ -65,12 +65,12 @@ export function richMessage(text, rows = [], { rtl = true, items = null } = {}) 
     }
     // A hashtag-only line is the post footer: Telegram renders it
     // small at the bottom-left, opposite the RTL body.
-    if (/^#[\w@]+$/.test(line)) return { type: 'footer', text: line };
+    if (/^#[\w@]+$/.test(line)) return { type: 'footer', text: line, align: 'left' };
     return { type: 'paragraph', text: line };
   };
   const buttonBlock = (buttons) => ({
     type: 'buttons',
-    align: 'center',
+    align: 'right',
     buttons,
   });
   if (Array.isArray(items) && items.length) {

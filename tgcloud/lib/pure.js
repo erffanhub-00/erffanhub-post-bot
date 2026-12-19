@@ -62,7 +62,13 @@ export function parseDraft(input) {
       );
     } else {
       textLines.push(rawLine.replace(/\s+$/, ''));
-      if (line) items.push({ type: 'text', text: line });
+      if (!line) {
+        items.push({ type: 'break' });
+      } else if (items.length && items[items.length - 1].type === 'text') {
+        items[items.length - 1].text += '\n' + line;
+      } else {
+        items.push({ type: 'text', text: line });
+      }
     }
   }
 
@@ -76,7 +82,7 @@ export function parseDraft(input) {
   if (text.length > MAX_TEXT_LENGTH) {
     throw new DraftError('متن پست خیلی بلند است؛ کوتاهش کن و دوباره بفرست.');
   }
-  return { text, rows, items };
+  return { text, rows, items: items.filter((i) => i.type !== 'break') };
 }
 
 export function helpText() {

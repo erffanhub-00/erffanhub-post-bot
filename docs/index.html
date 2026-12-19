@@ -32,16 +32,16 @@
   /* Telegram-like preview */
   .chat{background:#0b141d;border-radius:16px;padding:18px 14px;min-height:300px}
   .bubble{background:#182533;border-radius:16px 16px 16px 6px;padding:14px 16px;max-width:430px;margin-inline-start:auto;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-  .bubble h2{margin:0 0 10px;font-size:19px;line-height:1.7}
+  .bubble h2{margin:0 0 14px;font-size:16px;line-height:1.8}
   .bubble p{margin:0 0 10px;font-size:15px;white-space:pre-wrap;word-break:break-word}
   .bubble blockquote{margin:0 0 10px;padding:2px 12px;border-inline-start:3px solid var(--accent);color:#cfe3f2}
-  .pv-buttons{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0 4px}
+  .pv-buttons{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:14px 0 4px}
   .pv-btn{border-radius:999px;padding:5px 22px;font-size:14px;text-decoration:none}
   .pv-btn.green{background:#173d2a;color:#3ddc84}
   .pv-btn.blue{background:#2b7cd3;color:#fff}
   .pv-btn.red{background:#4a1f1d;color:#ff8a80}
   .pv-btn.grey{background:#2a3a49;color:#c7d5e0}
-  .footer{color:var(--muted);font-size:13px;margin-top:12px;direction:ltr;text-align:right}
+  .footer{color:var(--accent);font-size:14px;margin-top:16px;direction:ltr;text-align:left}
   .time{color:var(--muted);font-size:11px;direction:ltr;text-align:right;margin-top:2px}
 </style>
 </head>
@@ -54,7 +54,7 @@
   <section class="panel">
     <label for="title">عنوان پست</label>
     <input id="title" placeholder="📋 دستورها رو حفظ نکن">
-    <label for="body">متن پست — هر خط یک پاراگراف جدا؛ خط با &gt; نقل‌قول می‌شود</label>
+    <label for="body">متن پست — خط خالی یعنی پاراگراف جدید؛ خط با &gt; نقل‌قول می‌شود</label>
     <textarea id="body" placeholder="هیچ‌کس همه‌ی دستورها رو حفظ نیست.&#10;آدم حرفه‌ای سریع پیداشون می‌کنه."></textarea>
     <label for="tag">هشتگ بخش — با آیدی کانال، پایین پیام</label>
     <select id="tag">
@@ -108,8 +108,9 @@ function renderButtons(){
 
 function draftLines(){
   const lines = [];
-  if (state.title.trim()) lines.push(state.title.trim());
-  state.body.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => lines.push(l));
+  if (state.title.trim()) lines.push(state.title.trim(), '');
+  state.body.split(/\n\s*\n/).map(g => g.trim()).filter(Boolean)
+    .forEach((g,i) => { if (i) lines.push(''); g.split('\n').forEach(l => lines.push(l.trim())); });
   state.buttons.filter(b => b.label.trim() && b.url.trim())
     .forEach(b => lines.push(`${b.color} | ${b.label.trim()} | ${b.url.trim()}`));
   if (state.tag) lines.push(`${state.tag}@erffan_hub`);
@@ -125,8 +126,8 @@ function update(){
     : (btns.length > 4 ? 'دکمه‌ها زیادند؛ استاندارد حداکثر ۳ تا است، ۴ تا فقط وقتی واقعاً لازم است.' : '');
   let html = '';
   if (state.title.trim()) html += `<h2>${esc(state.title.trim())}</h2>`;
-  state.body.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
-    html += l.startsWith('> ') ? `<blockquote>${esc(l.slice(2))}</blockquote>` : `<p>${esc(l)}</p>`;
+  state.body.split(/\n\s*\n/).map(g => g.trim()).filter(Boolean).forEach(g => {
+    html += g.startsWith('> ') ? `<blockquote>${esc(g.slice(2))}</blockquote>` : `<p>${esc(g)}</p>`;
   });
   if (btns.length) html += '<div class="pv-buttons">' + btns.map(b =>
     `<a class="pv-btn ${COLORS[b.color]}" href="${esc(b.url.trim())}" target="_blank" rel="noopener">${esc(b.label.trim())} ↗</a>`).join('') + '</div>';
