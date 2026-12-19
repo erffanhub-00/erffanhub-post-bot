@@ -36,7 +36,7 @@ export function sendPost(api, chatId, text, rows) {
   return api.sendMessage({
     chat_id: chatId,
     text,
-    reply_markup: inlineKeyboard(rows),
+    ...(rows.length ? { reply_markup: inlineKeyboard(rows) } : {}),
     link_preview_options: { is_disabled: true },
   });
 }

@@ -23,12 +23,18 @@ open.
 ### Mode 1 — Ready text + button management (main)
 
 1. Send the complete, clean post text — title, body and hashtag
-   all inside it.
-2. Add buttons one by one: `button text | https://example.com`
-3. Pick each button's color with the bot's buttons: green, blue,
-   red, grey or glass. No buttons is fine too.
-4. Choose the layout: stacked or side by side.
-5. See the exact preview, then tap «انتشار» (publish).
+   all inside it. Your message appears at once as the live
+   preview, with button controls under it.
+2. Tap «افزودن دکمه» (add button) and send the button:
+   `button text | https://example.com`
+3. Pick its color: green, blue, red, grey or glass.
+4. Pick its place: beside the previous button (same row — keep
+   adding to that row as much as you like) or a new row. Rows are
+   fully free: any number of buttons, any arrangement, any mix
+   of colors. The preview under your message updates live, and
+   «حذف آخرین دکمه» removes the last one. No buttons is fine too.
+5. Tap «تمام شد» (done), see the final preview, then
+   «انتشار» (publish).
 
 ### Mode 2 — Buttons inside the text
 
@@ -105,6 +111,7 @@ npm run check
 
 [MIT](LICENSE)
 
+---
 ## Me
 [![Telegram](https://img.shields.io/badge/Telegram-erffan__hub-blue?style=for-the-badge&logo=telegram)](https://t.me/erffan_hub)
 [![Twitter](https://img.shields.io/badge/Twitter-@Erffanhub__00-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/Erffanhub_00)

@@ -18,6 +18,7 @@ function fakeApi() {
     sendMessage: record('sendMessage'),
     deleteMessage: record('deleteMessage'),
     editMessageText: record('editMessageText'),
+    editMessageReplyMarkup: record('editMessageReplyMarkup'),
     answerCallbackQuery: record('answerCallbackQuery'),
   };
 }
@@ -60,6 +61,17 @@ const draftOf = (store, user) => JSON.parse(store.map.get(`user:${user}:draft`))
 async function setChannel(flow, user, channel) {
   await flow.handleCallback(callback(user, 'menu:channel-set'));
   await flow.handleMessage(message(user, channel));
+}
+
+// One button in mode A: add → color → placement (skipped for the
+// first button, which gets its own row).
+async function addButton(flow, user, input, color, place) {
+  await flow.handleCallback(callback(user, 'wiz:add'));
+  await flow.handleMessage(message(user, input));
+  await flow.handleCallback(callback(user, `wiz:color:${color}`));
+  if (place) {
+    await flow.handleCallback(callback(user, `wiz:place:${place}`));
+  }
 }
 
 test('public bot: a new user gets the menu, no setup code', async () => {
@@ -105,7 +117,7 @@ test('first use asks for the channel, then continues into mode A', async () => {
   assert.equal(JSON.parse(store.map.get(`user:${ALICE}:wizard`)).step, 'text');
 });
 
-test('mode A: ready text, buttons with color and glass, side layout, publish', async () => {
+test('mode A: free rows — any number, any mix, any color, then publish', async () => {
   const { api, store, flow } = makeFlow();
   await setChannel(flow, ALICE, '@alice_channel');
   api.calls.length = 0;
@@ -114,20 +126,59 @@ test('mode A: ready text, buttons with color and glass, side layout, publish', a
   await flow.handleMessage(
     message(ALICE, 'عنوان پست\n\nمتن آماده و تمیز.\n#Tools@alice_channel'),
   );
-  await flow.handleMessage(message(ALICE, 'کانال | https://t.me/alice_channel'));
-  await flow.handleCallback(callback(ALICE, 'wiz:color:success'));
-  await flow.handleMessage(message(ALICE, 'سایت | https://example.com'));
-  await flow.handleCallback(callback(ALICE, 'wiz:color:glass'));
-  await flow.handleCallback(callback(ALICE, 'wiz:buttons-done'));
-  await flow.handleCallback(callback(ALICE, 'wiz:layout:side'));
+  // Live preview appears at once, with build controls under it.
+  const preview = api.calls.find(
+    (c) => c.method === 'sendMessage' && c.params.text?.includes('عنوان پست'),
+  );
+  assert.ok(preview);
+  const controls = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  const labels = controls.params.reply_markup.inline_keyboard
+    .flat()
+    .map((b) => b.text);
+  assert.ok(labels.some((t) => t.includes('افزودن دکمه')));
+  assert.ok(labels.some((t) => t.includes('تمام شد')));
 
+  // Row 1: green + glass side by side. Row 2: blue alone.
+  // Row 3: red + grey + another green — rows are fully free.
+  await addButton(flow, ALICE, 'کانال | https://t.me/alice_channel', 'success');
+  await addButton(flow, ALICE, 'سایت | https://example.com', 'glass', 'side');
+  await addButton(flow, ALICE, 'گیت‌هاب | https://github.com/x', 'primary', 'row');
+  await addButton(flow, ALICE, 'هشدار | https://example.com/w', 'danger', 'row');
+  await addButton(flow, ALICE, 'آرشیو | https://example.com/a', 'grey', 'side');
+  await addButton(flow, ALICE, 'ادامه | https://example.com/b', 'success', 'side');
+
+  // The live preview keyboard was edited to match the rows exactly.
+  const edits = api.calls.filter((c) => c.method === 'editMessageReplyMarkup');
+  assert.ok(edits.length >= 5);
+  assert.deepEqual(
+    edits.at(-1).params.reply_markup.inline_keyboard.map((row) =>
+      row.map((b) => b.text),
+    ),
+    [
+      ['کانال', 'سایت'],
+      ['گیت‌هاب'],
+      ['هشدار', 'آرشیو', 'ادامه'],
+    ],
+  );
+
+  await flow.handleCallback(callback(ALICE, 'wiz:buttons-done'));
   const draft = draftOf(store, ALICE);
   assert.equal(draft.text, 'عنوان پست\n\nمتن آماده و تمیز.\n#Tools@alice_channel');
-  assert.equal(draft.rows.length, 1);
-  assert.deepEqual(draft.rows[0], [
-    { text: 'کانال', url: 'https://t.me/alice_channel', style: 'success' },
-    { text: 'سایت', url: 'https://example.com' }, // glass: no style
-  ]);
+  assert.deepEqual(
+    draft.rows.map((row) => row.map((b) => [b.text, b.style ?? 'glass'])),
+    [
+      [
+        ['کانال', 'success'],
+        ['سایت', 'glass'],
+      ],
+      [['گیت‌هاب', 'primary']],
+      [
+        ['هشدار', 'danger'],
+        ['آرشیو', 'glass'],
+        ['ادامه', 'success'],
+      ],
+    ],
+  );
   assert.equal(store.map.get(`user:${ALICE}:wizard`), '');
 
   api.calls.length = 0;
@@ -136,12 +187,43 @@ test('mode A: ready text, buttons with color and glass, side layout, publish', a
     (c) => c.method === 'sendMessage' && c.params.chat_id === '@alice_channel',
   );
   assert.ok(sent);
+  assert.deepEqual(
+    sent.params.reply_markup.inline_keyboard.map((row) => row.length),
+    [2, 1, 3],
+  );
   assert.equal(store.map.get(`user:${ALICE}:draft`), '');
   const edit = api.calls.find((c) => c.method === 'editMessageText');
   assert.match(edit.params.text, /منتشر شد/);
   assert.match(
     edit.params.reply_markup.inline_keyboard[0][0].url,
     /^https:\/\/t\.me\/alice_channel\/\d+$/,
+  );
+});
+
+test('mode A: delete last button updates rows and live preview', async () => {
+  const { api, store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
+  await flow.handleCallback(callback(ALICE, 'menu:ready'));
+  await flow.handleMessage(message(ALICE, 'متن آماده'));
+  await addButton(flow, ALICE, 'یک | https://example.com/1', 'success');
+  await addButton(flow, ALICE, 'دو | https://example.com/2', 'primary', 'side');
+  await addButton(flow, ALICE, 'سه | https://example.com/3', 'danger', 'row');
+  await flow.handleCallback(callback(ALICE, 'wiz:delete-last'));
+  await flow.handleCallback(callback(ALICE, 'wiz:delete-last'));
+  const wizard = JSON.parse(store.map.get(`user:${ALICE}:wizard`));
+  assert.deepEqual(
+    wizard.rows.map((row) => row.map((b) => b.text)),
+    [['یک']],
+  );
+  const edit = api.calls.filter((c) => c.method === 'editMessageReplyMarkup').at(-1);
+  assert.deepEqual(
+    edit.params.reply_markup.inline_keyboard.map((row) => row.map((b) => b.text)),
+    [['یک']],
+  );
+  await flow.handleCallback(callback(ALICE, 'wiz:buttons-done'));
+  assert.deepEqual(
+    draftOf(store, ALICE).rows.map((row) => row.map((b) => b.text)),
+    [['یک']],
   );
 });
 
@@ -161,13 +243,14 @@ test('mode A bad button input errors and can resume', async () => {
   await setChannel(flow, ALICE, '@alice_channel');
   await flow.handleCallback(callback(ALICE, 'menu:ready'));
   await flow.handleMessage(message(ALICE, 'متن آماده'));
+  await flow.handleCallback(callback(ALICE, 'wiz:add'));
   await flow.handleMessage(message(ALICE, 'سایت | example.com'));
   const error = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
   assert.match(error.params.text, /درست نیست/);
   await flow.handleCallback(callback(ALICE, 'wiz:resume'));
   const prompt = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
   assert.match(prompt.params.text, /قالب: متن دکمه/);
-  assert.equal(JSON.parse(store.map.get(`user:${ALICE}:wizard`)).step, 'buttons');
+  assert.equal(JSON.parse(store.map.get(`user:${ALICE}:wizard`)).step, 'add');
 });
 
 test('mode B: inline pipe draft still works and publishes to own channel', async () => {
