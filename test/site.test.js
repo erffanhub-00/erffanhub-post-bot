@@ -44,8 +44,25 @@ test('buttons only at the end are not interleaved', () => {
 
 test('site is builder + publish only, no code exports', () => {
   assert.match(html, /انتشار در کانال من/);
-  assert.match(html, /کپی پیش‌نویس و باز کردن ربات/);
+  assert.match(html, /۱\. 📋 کپی پیش‌نویس/);
+  assert.match(html, /۲\. 🤖 باز کردن ربات/);
   assert.match(html, /بلاک متن/);
   assert.doesNotMatch(html, /Python|Fallback|خروجی|وارد کردن|کد منبع|نه کد/);
   assert.match(html, /class="hashtag"|\.hashtag\{direction:ltr;text-align:left/);
+});
+
+test('site default sample parses with middle buttons, hashtag last', () => {
+  const draft = [
+    '🧰 یک ابزار خوب، اول باید ساده باشد',
+    '',
+    'سبز | 📣 کانال Erffan Hub | https://t.me/erffan_hub + شیشه‌ای | 💻 گیت‌هاب من | https://github.com/erffanhub-00',
+    '',
+    '💬 تو کدام ابزار را نگه داشتی؟',
+    '',
+    '#Tools@erffan_hub',
+  ].join('\n');
+  const parsed = parseDraft(draft);
+  assert.equal(parsed.interleaved, true);
+  assert.equal(parsed.blocks.at(-1).text, '#Tools@erffan_hub');
+  assert.equal(parsed.blocks.at(-1).align, 'right');
 });

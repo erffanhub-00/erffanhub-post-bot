@@ -519,6 +519,13 @@ export function createFlow({ api, store }) {
       await sendText(userId, chatId, 'فقط متن می‌فرستم؛ متن پست را بفرست.', MENU_KEYBOARD);
       return;
     }
+    // A pasted site draft (button lines inside) always wins, even
+    // if a wizard step was left open — no mode choice needed.
+    if (/^(سبز|آبی|قرمز|خاکستری|شیشه‌ای)\s*\|/m.test(message.text)) {
+      await saveJson(userId, 'wizard', null);
+      await handleInlineDraft(userId, chatId, message.text, message.message_id);
+      return;
+    }
     const wizard = await readJson(userId, 'wizard');
     if (wizard) {
       await handleWizardAnswer(userId, chatId, wizard, message);
