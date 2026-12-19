@@ -86,3 +86,10 @@ test('buttons joined with + sit side by side in one row', () => {
     ['success', 'primary'],
   );
 });
+
+test('buttons without post text get a clear Persian error', () => {
+  assert.throws(
+    () => parseDraft('سبز | کانال | https://t.me/erffan_hub'),
+    /متن پست را هم بفرست/,
+  );
+});

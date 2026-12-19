@@ -76,8 +76,12 @@ export function parseDraft(input) {
   while (textLines.length && !textLines[textLines.length - 1].trim()) textLines.pop();
   const text = textLines.join('\n');
 
-  if (!text && rows.length === 0) {
-    throw new DraftError('پیش‌نویس خالی است؛ متن پست یا دست‌کم یک دکمه بفرست.');
+  if (!text) {
+    throw new DraftError(
+      rows.length
+        ? 'متن پست را هم بفرست؛ پست فقط با دکمه نمی‌شود. متن و دکمه‌ها را یکجا بفرست.'
+        : 'پیش‌نویس خالی است؛ متن کامل پست را بفرست.',
+    );
   }
   if (text.length > MAX_TEXT_LENGTH) {
     throw new DraftError('متن پست خیلی بلند است؛ کوتاهش کن و دوباره بفرست.');
