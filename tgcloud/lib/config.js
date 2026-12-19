@@ -9,4 +9,4 @@ export const SETUP_CODE_HASH =
 
 // Post-builder Mini App (GitHub Pages). Opened from inside the bot,
 // it sends the finished draft back with sendData; no token in it.
-export const BUILDER_URL = 'https://erffanhub-00.github.io/erffanhub-post-bot/';
+export const BUILDER_URL = 'https://erffanhub-00.github.io/erffanhub-post-bot/?v=3';

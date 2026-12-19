@@ -53,6 +53,8 @@
 </header>
 <main>
   <section class="panel">
+    <label for="channel">آیدی کانال خودت</label>
+    <input id="channel" dir="ltr" placeholder="erffan_hub">
     <label for="paste">متن کامل پست را یکجا بچسبان تا خودش تبدیل شود</label>
     <textarea id="paste" placeholder="عنوان، متن، خط‌های دکمه و هشتگ را همه با هم اینجا بچسبان…"></textarea>
     <button class="ghost" id="convert" type="button">🔄 تبدیل به پست</button>
@@ -77,8 +79,9 @@
     <div class="warn" id="warn"></div>
     <div class="actions">
       <button class="primary" id="send" type="button">📣 ارسال به ربات</button>
+      <button class="ghost" id="clear" type="button">🗑 پست جدید</button>
     </div>
-    <p class="hint">استاندارد پست: عنوان کوتاه، متن ساده و خلوت، حداکثر ۳ دکمه (۴ تا فقط وقتی واقعاً لازم است)، بدون لینک خام داخل متن. پیش‌نویس همین‌جا در مرورگرت ذخیره می‌شود.</p>
+    <p class="hint">استاندارد پست: عنوان کوتاه، متن ساده و خلوت، حداکثر ۳ دکمه (۴ تا فقط وقتی واقعاً لازم است)، بدون لینک خام داخل متن. پیش‌نویس در مرورگر خودت ذخیره می‌شود؛ با «پست جدید» پاکش کن. انتشار فقط با ربات خودت و فقط برای مالک ربات ممکن است؛ هر کس نسخه‌ی خودش را می‌سازد.</p>
   </section>
   <section class="panel">
     <label>پیش‌نمایش — همان شکلی که در تلگرام منتشر می‌شود</label>
@@ -89,7 +92,7 @@
 const $ = (id) => document.getElementById(id);
 const COLORS = { 'سبز':'green', 'آبی':'blue', 'قرمز':'red', 'خاکستری':'grey' };
 let state = JSON.parse(localStorage.getItem('post-builder') || 'null') || {
-  title:'', body:'', after:'', tag:'#Tools',
+  title:'', body:'', after:'', tag:'#Tools', channel:'erffan_hub',
   buttons:[{color:'سبز',label:'',url:''}],
 };
 function save(){ localStorage.setItem('post-builder', JSON.stringify(state)); }
@@ -120,7 +123,7 @@ function draftLines(){
     .forEach(b => lines.push(`${b.color} | ${b.label.trim()} | ${b.url.trim()}`));
   (state.after || '').split(/\n\s*\n/).map(g => g.trim()).filter(Boolean)
     .forEach(g => { lines.push(''); g.split('\n').forEach(l => lines.push(l.trim())); });
-  if (state.tag) lines.push(`${state.tag}@erffan_hub`);
+  if (state.tag) lines.push(`${state.tag}@${state.channel || 'erffan_hub'}`);
   return lines;
 }
 
@@ -141,17 +144,26 @@ function update(){
   (state.after || '').split(/\n\s*\n/).map(g => g.trim()).filter(Boolean).forEach(g => {
     html += `<p style="margin-top:14px">${esc(g)}</p>`;
   });
-  if (state.tag) html += `<div class="footer">${esc(state.tag)}@erffan_hub</div>`;
+  if (state.tag) html += `<div class="footer">${esc(state.tag)}@${esc(state.channel || 'erffan_hub')}</div>`;
   html += `<div class="time">${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div>`;
   $('preview').innerHTML = html || '<p style="color:var(--muted)">عنوان و متن را بنویس تا پیش‌نمایش اینجا بیاید.</p>';
   return lines;
 }
 
-$('title').value = state.title; $('body').value = state.body; $('after').value = state.after || ''; $('tag').value = state.tag;
+$('title').value = state.title; $('body').value = state.body; $('after').value = state.after || ''; $('tag').value = state.tag; $('channel').value = state.channel || 'erffan_hub';
 $('title').addEventListener('input', e => { state.title = e.target.value; update(); });
 $('body').addEventListener('input', e => { state.body = e.target.value; update(); });
 $('tag').addEventListener('change', e => { state.tag = e.target.value; update(); });
 $('after').addEventListener('input', e => { state.after = e.target.value; update(); });
+$('channel').addEventListener('input', e => { state.channel = e.target.value.trim().replace(/^@/, ''); update(); });
+$('clear').addEventListener('click', () => {
+  const channel = state.channel;
+  state = { title:'', body:'', after:'', tag:'#Tools', channel, buttons:[{color:'سبز',label:'',url:''}] };
+  $('paste').value = ''; $('title').value = ''; $('body').value = '';
+  $('after').value = ''; $('tag').value = state.tag;
+  renderButtons(); update();
+  $('warn').textContent = 'پست قبلی پاک شد؛ از اول شروع کن.';
+});
 $('add').addEventListener('click', () => {
   const next = state.buttons.length % 2 ? 'آبی' : 'سبز';
   state.buttons.push({color:next,label:'',url:''}); renderButtons(); update();
@@ -166,12 +178,12 @@ $('convert').addEventListener('click', () => {
     const t = line.trim();
     const m = t.match(btnRe);
     if (m) { buttons.push({color:m[1], label:m[2], url:m[3]}); continue; }
-    if (/^#(Learn|CheatSheet|Tools|Help|Showcase)(@erffan_hub)?$/.test(t)) { tag = t.split('@')[0]; continue; }
+    if (/^#(Learn|CheatSheet|Tools|Help|Showcase)(@\w+)?$/.test(t)) { tag = t.split('@')[0]; continue; }
     if (!title && t) { title = t; continue; }
     (buttons.length ? after : before).push(line);
   }
   const clean = (arr) => arr.join('\n').replace(/^\n+|\n+$/g, '');
-  state = { title, body: clean(before), after: clean(after), tag,
+  state = { title, body: clean(before), after: clean(after), tag, channel: state.channel,
             buttons: buttons.length ? buttons : [{color:'سبز',label:'',url:''}] };
   $('title').value = state.title; $('body').value = state.body;
   $('after').value = state.after; $('tag').value = state.tag;
@@ -182,8 +194,11 @@ $('send').addEventListener('click', () => {
   const text = update().join('\n');
   if (!text) { $('warn').textContent = 'اول عنوان یا متن پست را بنویس.'; return; }
   const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg && tg.initData) { tg.sendData(text); tg.close(); return; }
-  $('warn').textContent = 'برای ارسال مستقیم، این صفحه را از داخل ربات باز کن: در ربات /start بزن و دکمه‌ی «ساخت پست» را بزن.';
+  if (tg && typeof tg.sendData === 'function' && tg.platform && tg.platform !== 'unknown') {
+    try { tg.sendData(text); tg.close(); return; }
+    catch (e) { $('warn').textContent = 'ارسال نشد: ' + e.message; return; }
+  }
+  $('warn').textContent = 'تلگرام این صفحه را به‌عنوان مینی‌اپ نشناخت. در ربات /start بزن و دکمه‌ی «ساخت پست» پایین چت را بزن.';
 });
 if (window.Telegram && window.Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 renderButtons(); update();
