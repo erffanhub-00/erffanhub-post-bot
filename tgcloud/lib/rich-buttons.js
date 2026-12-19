@@ -16,14 +16,6 @@ function button(text, action, style) {
 
 export const urlButton = (text, url, style) => button(text, { url }, style);
 
-export function callbackButton(text, callbackData, style) {
-  const bytes = new TextEncoder().encode(String(callbackData ?? '')).length;
-  if (bytes < 1 || bytes > 64) {
-    throw new TypeError('callback_data must be 1-64 bytes');
-  }
-  return button(text, { callback_data: callbackData }, style);
-}
-
 function checkRows(rows) {
   for (const row of rows) {
     if (!Array.isArray(row) || row.length < 1 || row.length > 8) {

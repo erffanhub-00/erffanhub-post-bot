@@ -2,11 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createFlow } from '../tgcloud/lib/flow.js';
-import { sha256Hex } from '../tgcloud/lib/pure.js';
 
-const OWNER = 111;
-const STRANGER = 222;
-const CODE = 'test-setup-code';
+const ALICE = 111;
+const BOB = 222;
 
 function fakeApi() {
   const calls = [];
@@ -17,7 +15,7 @@ function fakeApi() {
   };
   return {
     calls,
-        sendMessage: record('sendMessage'),
+    sendMessage: record('sendMessage'),
     deleteMessage: record('deleteMessage'),
     editMessageText: record('editMessageText'),
     answerCallbackQuery: record('answerCallbackQuery'),
@@ -37,15 +35,10 @@ function fakeStore() {
   };
 }
 
-async function makeFlow() {
+function makeFlow() {
   const api = fakeApi();
   const store = fakeStore();
-  const flow = createFlow({
-    api,
-    store,
-    cfg: { channel: '@erffan_hub', setupCodeHash: await sha256Hex(CODE) },
-  });
-  return { api, store, flow };
+  return { api, store, flow: createFlow({ api, store }) };
 }
 
 const message = (from, text, type = 'private') => ({
@@ -62,171 +55,211 @@ const callback = (from, data) => ({
   message: { message_id: 901, chat: { id: from, type: 'private' } },
 });
 
-async function claimedFlow() {
-  const ctx = await makeFlow();
-  await ctx.flow.handleMessage(message(OWNER, `/setup ${CODE}`));
-  ctx.api.calls.length = 0;
-  return ctx;
+const draftOf = (store, user) => JSON.parse(store.map.get(`user:${user}:draft`));
+
+async function setChannel(flow, user, channel) {
+  await flow.handleCallback(callback(user, 'menu:channel-set'));
+  await flow.handleMessage(message(user, channel));
 }
 
-test('wrong setup code claims nothing and stays silent', async () => {
-  const { api, store, flow } = await makeFlow();
-  await flow.handleMessage(message(OWNER, '/setup wrong-code'));
-  await flow.handleMessage(message(OWNER, 'سلام'));
-  assert.equal(store.map.has('owner'), false);
+test('public bot: a new user gets the menu, no setup code', async () => {
+  const { api, flow } = makeFlow();
+  await flow.handleMessage(message(ALICE, '/start'));
+  assert.equal(api.calls.length, 2); // menu + delete /start
+  assert.match(api.calls[0].params.text, /برای همه/);
+  const labels = api.calls[0].params.reply_markup.inline_keyboard
+    .flat()
+    .map((b) => b.text);
+  assert.ok(labels.some((t) => t.includes('متن آماده')));
+  assert.ok(labels.some((t) => t.includes('حالت داخل متن')));
+  assert.ok(labels.some((t) => t.includes('کانال من')));
+});
+
+test('group messages are ignored', async () => {
+  const { api, flow } = makeFlow();
+  await flow.handleMessage(message(ALICE, 'پست من', 'group'));
   assert.deepEqual(api.calls, []);
 });
 
-test('right setup code claims ownership and sends the menu', async () => {
-  const { api, store, flow } = await makeFlow();
-  await flow.handleMessage(message(OWNER, `/setup ${CODE}`));
-  assert.equal(store.map.get('owner'), String(OWNER));
-  assert.equal(api.calls.length, 1);
-  assert.match(api.calls[0].params.text, /پست‌ساز کانال/);
+test('channel setup validates the username and stores it per user', async () => {
+  const { api, store, flow } = makeFlow();
+  await flow.handleCallback(callback(ALICE, 'menu:channel-set'));
+  await flow.handleMessage(message(ALICE, 'not a channel!'));
+  assert.equal(store.map.has(`user:${ALICE}:channel`), false);
+  const error = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.match(error.params.text, /درست نیست/);
+
+  await flow.handleCallback(callback(ALICE, 'wiz:resume'));
+  await flow.handleMessage(message(ALICE, 'https://t.me/alice_channel'));
+  assert.equal(store.map.get(`user:${ALICE}:channel`), '@alice_channel');
 });
 
-test('non-owner and group messages are silently ignored', async () => {
-  const { api, flow } = await claimedFlow();
-  await flow.handleMessage(message(STRANGER, '/start'));
-  await flow.handleMessage(message(STRANGER, 'پست من'));
-  await flow.handleCallback(callback(STRANGER, 'publish'));
-  await flow.handleMessage(message(OWNER, 'در گروه', 'group'));
-  assert.deepEqual(api.calls, []);
+test('first use asks for the channel, then continues into mode A', async () => {
+  const { api, store, flow } = makeFlow();
+  await flow.handleCallback(callback(ALICE, 'menu:ready'));
+  const prompt = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.match(prompt.params.text, /کانال تو کدام است/);
+  await flow.handleMessage(message(ALICE, '@alice_channel'));
+  const next = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.match(next.params.text, /متن کامل و آماده پست/);
+  assert.equal(JSON.parse(store.map.get(`user:${ALICE}:wizard`)).step, 'text');
 });
 
-test('owner draft gets preview plus publish/cancel controls', async () => {
-  const { api, store, flow } = await claimedFlow();
-  await flow.handleMessage(
-    message(OWNER, 'متن پست\nسبز | خواندن | https://example.com'),
-  );
-  assert.equal(api.calls[0].method, 'sendMessage');
-  assert.equal(api.calls[0].params.chat_id, OWNER);
-  assert.equal(api.calls[1].method, 'sendMessage');
-  const buttons = api.calls[1].params.reply_markup.inline_keyboard[0];
-  assert.deepEqual(buttons.map((b) => b.callback_data), ['publish', 'cancel']);
-  const draft = JSON.parse(store.map.get('draft'));
-  assert.equal(draft.text, 'متن پست');
-  assert.equal(draft.rows[0][0].style, 'success');
-});
-
-test('malformed draft gets a Persian error and no preview', async () => {
-  const { api, store, flow } = await claimedFlow();
-  await flow.handleMessage(message(OWNER, 'سبز | خواندن | example.com'));
-  const sent = api.calls.filter((c) => c.method === 'sendMessage');
-  assert.equal(sent.length, 1);
-  assert.match(sent[0].params.text, /درست نیست/);
-  assert.equal(store.map.has('draft'), false);
-});
-
-test('publish sends to the channel, clears the draft, links the post', async () => {
-  const { api, store, flow } = await claimedFlow();
-  await flow.handleMessage(
-    message(OWNER, 'متن پست\nآبی | لینک | https://example.com'),
-  );
+test('mode A: ready text, buttons with color and glass, side layout, publish', async () => {
+  const { api, store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
   api.calls.length = 0;
-  await flow.handleCallback(callback(OWNER, 'publish'));
 
-  const sent = api.calls.find((c) => c.method === 'sendMessage' && c.params.chat_id === '@erffan_hub');
-  assert.equal(sent.params.chat_id, '@erffan_hub');
-  assert.equal(store.map.get('draft'), '');
+  await flow.handleCallback(callback(ALICE, 'menu:ready'));
+  await flow.handleMessage(
+    message(ALICE, 'عنوان پست\n\nمتن آماده و تمیز.\n#Tools@alice_channel'),
+  );
+  await flow.handleMessage(message(ALICE, 'کانال | https://t.me/alice_channel'));
+  await flow.handleCallback(callback(ALICE, 'wiz:color:success'));
+  await flow.handleMessage(message(ALICE, 'سایت | https://example.com'));
+  await flow.handleCallback(callback(ALICE, 'wiz:color:glass'));
+  await flow.handleCallback(callback(ALICE, 'wiz:buttons-done'));
+  await flow.handleCallback(callback(ALICE, 'wiz:layout:side'));
+
+  const draft = draftOf(store, ALICE);
+  assert.equal(draft.text, 'عنوان پست\n\nمتن آماده و تمیز.\n#Tools@alice_channel');
+  assert.equal(draft.rows.length, 1);
+  assert.deepEqual(draft.rows[0], [
+    { text: 'کانال', url: 'https://t.me/alice_channel', style: 'success' },
+    { text: 'سایت', url: 'https://example.com' }, // glass: no style
+  ]);
+  assert.equal(store.map.get(`user:${ALICE}:wizard`), '');
+
+  api.calls.length = 0;
+  await flow.handleCallback(callback(ALICE, 'publish'));
+  const sent = api.calls.find(
+    (c) => c.method === 'sendMessage' && c.params.chat_id === '@alice_channel',
+  );
+  assert.ok(sent);
+  assert.equal(store.map.get(`user:${ALICE}:draft`), '');
   const edit = api.calls.find((c) => c.method === 'editMessageText');
   assert.match(edit.params.text, /منتشر شد/);
-  const url = edit.params.reply_markup.inline_keyboard[0][0].url;
-  assert.match(url, /^https:\/\/t\.me\/erffan_hub\/\d+$/);
+  assert.match(
+    edit.params.reply_markup.inline_keyboard[0][0].url,
+    /^https:\/\/t\.me\/alice_channel\/\d+$/,
+  );
 });
 
-test('cancel deletes preview and controls and clears the draft', async () => {
-  const { api, store, flow } = await claimedFlow();
-  await flow.handleMessage(message(OWNER, 'متن پست'));
-  const draft = JSON.parse(store.map.get('draft'));
+test('mode A without buttons goes straight to preview', async () => {
+  const { store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
+  await flow.handleCallback(callback(ALICE, 'menu:ready'));
+  await flow.handleMessage(message(ALICE, 'فقط متن آماده'));
+  await flow.handleCallback(callback(ALICE, 'wiz:buttons-done'));
+  const draft = draftOf(store, ALICE);
+  assert.equal(draft.text, 'فقط متن آماده');
+  assert.deepEqual(draft.rows, []);
+});
+
+test('mode A bad button input errors and can resume', async () => {
+  const { api, store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
+  await flow.handleCallback(callback(ALICE, 'menu:ready'));
+  await flow.handleMessage(message(ALICE, 'متن آماده'));
+  await flow.handleMessage(message(ALICE, 'سایت | example.com'));
+  const error = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.match(error.params.text, /درست نیست/);
+  await flow.handleCallback(callback(ALICE, 'wiz:resume'));
+  const prompt = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.match(prompt.params.text, /قالب: متن دکمه/);
+  assert.equal(JSON.parse(store.map.get(`user:${ALICE}:wizard`)).step, 'buttons');
+});
+
+test('mode B: inline pipe draft still works and publishes to own channel', async () => {
+  const { api, store, flow } = makeFlow();
+  await setChannel(flow, BOB, '@bob_channel');
+  await flow.handleCallback(callback(BOB, 'menu:inline'));
+  await flow.handleMessage(
+    message(
+      BOB,
+      'عنوان\nسبز | کانال | https://t.me/bob_channel + آبی | سایت | https://example.com\n#Learn@bob_channel',
+    ),
+  );
+  const draft = draftOf(store, BOB);
+  assert.equal(draft.rows.length, 1);
+  assert.deepEqual(
+    draft.rows[0].map((b) => b.style),
+    ['success', 'primary'],
+  );
   api.calls.length = 0;
-  await flow.handleCallback(callback(OWNER, 'cancel'));
-  const deleted = api.calls
-    .filter((c) => c.method === 'deleteMessage')
-    .map((c) => c.params.message_id);
-  assert.deepEqual(deleted.sort(), [draft.previewId, draft.controlId].sort());
-  assert.equal(store.map.get('draft'), '');
+  await flow.handleCallback(callback(BOB, 'publish'));
+  const sent = api.calls.find(
+    (c) => c.method === 'sendMessage' && c.params.chat_id === '@bob_channel',
+  );
+  assert.ok(sent);
 });
 
-test('publish failure keeps the draft and shows a Persian error', async () => {
-  const { api, store, flow } = await claimedFlow();
-  await flow.handleMessage(message(OWNER, 'متن پست'));
+test('per-user isolation: channels, drafts and wizards do not mix', async () => {
+  const { store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
+  await setChannel(flow, BOB, '@bob_channel');
+  await flow.handleMessage(message(ALICE, 'پست آلیس'));
+  await flow.handleMessage(message(BOB, 'پست باب'));
+  assert.equal(draftOf(store, ALICE).text, 'پست آلیس');
+  assert.equal(draftOf(store, BOB).text, 'پست باب');
+  await flow.handleCallback(callback(ALICE, 'cancel'));
+  assert.equal(store.map.get(`user:${ALICE}:draft`), '');
+  assert.equal(draftOf(store, BOB).text, 'پست باب');
+  assert.equal(store.map.get(`user:${ALICE}:channel`), '@alice_channel');
+  assert.equal(store.map.get(`user:${BOB}:channel`), '@bob_channel');
+});
+
+test('publish without a channel asks to register one and keeps the draft', async () => {
+  const { api, store, flow } = makeFlow();
+  await flow.handleMessage(message(ALICE, 'متن پست'));
+  await flow.handleCallback(callback(ALICE, 'publish'));
+  const prompt = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.match(prompt.params.text, /کانال تو کدام است/);
+  assert.equal(draftOf(store, ALICE).text, 'متن پست');
+});
+
+test('publish failure keeps the draft and alerts about channel admin', async () => {
+  const { api, store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
+  await flow.handleMessage(message(ALICE, 'متن پست'));
   const realSend = api.sendMessage;
   api.sendMessage = async (params) => {
-    if (params.chat_id === '@erffan_hub') {
+    if (params.chat_id === '@alice_channel') {
       const error = new Error('Forbidden');
       error.code = 403;
       throw error;
     }
     return realSend(params);
   };
-  api.calls.length = 0;
-  await flow.handleCallback(callback(OWNER, 'publish'));
-  assert.notEqual(store.map.get('draft'), '');
-  const answer = api.calls.find((c) => c.method === 'answerCallbackQuery');
-  assert.match(answer.params.text, /انتشار نشد/);
-  assert.equal(answer.params.show_alert, true);
+  await flow.handleCallback(callback(ALICE, 'publish'));
+  assert.equal(draftOf(store, ALICE).text, 'متن پست');
+  const alert = api.calls.filter((c) => c.method === 'answerCallbackQuery').at(-1);
+  assert.match(alert.params.text, /ادمین/);
+  assert.equal(alert.params.show_alert, true);
 });
 
-test('a new draft replaces the old preview and controls', async () => {
-  const { api, store, flow } = await claimedFlow();
-  await flow.handleMessage(message(OWNER, 'پست اول'));
-  const first = JSON.parse(store.map.get('draft'));
+test('cancel deletes preview and controls and returns to the menu', async () => {
+  const { api, store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
+  await flow.handleMessage(message(ALICE, 'متن پست'));
+  const draft = draftOf(store, ALICE);
   api.calls.length = 0;
-  await flow.handleMessage(message(OWNER, 'پست دوم'));
+  await flow.handleCallback(callback(ALICE, 'cancel'));
   const deleted = api.calls
     .filter((c) => c.method === 'deleteMessage')
     .map((c) => c.params.message_id);
-  assert.deepEqual(deleted.sort(), [first.previewId, first.controlId, 900].sort());
-  assert.equal(JSON.parse(store.map.get('draft')).text, 'پست دوم');
+  assert.ok(deleted.includes(draft.previewId));
+  assert.ok(deleted.includes(draft.controlId));
+  assert.equal(store.map.get(`user:${ALICE}:draft`), '');
+  const menu = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.match(menu.params.text, /پست‌ساز کانال/);
 });
 
-test('notices replace each other and a good draft clears them', async () => {
-  const { api, store, flow } = await claimedFlow();
-  await flow.handleMessage(message(OWNER, '/start'));
-  const helpId = Number(store.map.get('notice'));
-  assert.ok(helpId > 0);
-  api.calls.length = 0;
-  await flow.handleMessage(message(OWNER, 'سبز | تست | example'));
-  // Old help deleted, warning is the new notice, draft kept in chat.
-  assert.ok(api.calls.some((c) => c.method === 'deleteMessage' && c.params.message_id === helpId));
-  const warningId = Number(store.map.get('notice'));
-  assert.notEqual(warningId, helpId);
-  assert.ok(!api.calls.some((c) => c.method === 'deleteMessage' && c.params.message_id === 900));
-  api.calls.length = 0;
-  await flow.handleMessage(message(OWNER, 'متن پست'));
-  // Preview made: warning and the owner's draft message are deleted.
-  const deleted = api.calls
-    .filter((c) => c.method === 'deleteMessage')
-    .map((c) => c.params.message_id);
-  assert.deepEqual(deleted.sort(), [warningId, 900].sort());
-  assert.equal(store.map.get('notice'), '');
-});
-
-test('wizard walks title, body, buttons, layout, hashtag to preview', async () => {
-  const { api, store, flow } = await claimedFlow();
-  await flow.handleCallback(callback(OWNER, 'menu:wizard'));
-  await flow.handleMessage(message(OWNER, 'عنوان پست'));
-  await flow.handleMessage(message(OWNER, 'متن پست\nخط دوم'));
-  await flow.handleMessage(message(OWNER, 'سبز | کانال | https://t.me/erffan_hub'));
-  await flow.handleMessage(message(OWNER, 'آبی | سایت | https://example.com'));
-  await flow.handleCallback(callback(OWNER, 'wiz:buttons-done'));
-  await flow.handleCallback(callback(OWNER, 'wiz:layout:side'));
-  await flow.handleCallback(callback(OWNER, 'wiz:tag:Tools'));
-
-  const draft = JSON.parse(store.map.get('draft'));
-  assert.equal(draft.text, 'عنوان پست\n\nمتن پست\nخط دوم\n\n#Tools@erffan_hub');
-  assert.equal(draft.rows.length, 1);
-  assert.equal(draft.rows[0].length, 2);
-  assert.equal(store.map.get('wizard'), '');
-  const preview = api.calls.filter((c) => c.method === 'sendMessage').at(-2);
-  assert.equal(preview.params.text, draft.text);
-});
-
-test('wizard cancel returns to the menu and clears state', async () => {
-  const { store, flow } = await claimedFlow();
-  await flow.handleCallback(callback(OWNER, 'menu:wizard'));
-  await flow.handleMessage(message(OWNER, 'عنوان'));
-  await flow.handleCallback(callback(OWNER, 'wiz:cancel'));
-  assert.equal(store.map.get('wizard'), '');
+test('wizard cancel clears state and returns to the menu', async () => {
+  const { store, flow } = makeFlow();
+  await setChannel(flow, ALICE, '@alice_channel');
+  await flow.handleCallback(callback(ALICE, 'menu:ready'));
+  await flow.handleMessage(message(ALICE, 'متن آماده'));
+  await flow.handleCallback(callback(ALICE, 'wiz:cancel'));
+  assert.equal(store.map.get(`user:${ALICE}:wizard`), '');
 });

@@ -1,53 +1,85 @@
 // Pure helpers with no 'sdk' import, so they can be tested under
-// plain Node: draft parsing, the help text, and the setup-code hash.
+// plain Node: draft/button parsing, channel validation, menu and
+// guide texts.
 
 import { urlButton } from './rich-buttons.js';
 
 export const MAX_TEXT_LENGTH = 4000;
+export const MAX_BUTTONS = 8;
 
 const STYLES = {
   'سبز': 'success',
   'آبی': 'primary',
   'قرمز': 'danger',
   'خاکستری': undefined,
+  'شیشه‌ای': undefined,
   green: 'success',
   blue: 'primary',
   red: 'danger',
   grey: undefined,
   gray: undefined,
+  glass: undefined,
 };
 
-// One button per line: «سبز | متن دکمه | https://example.com».
+// Mode B button line: «سبز | متن دکمه | https://example.com».
 // A plain pipe format, because Telegram eats [label](url) markdown
 // when a draft is pasted as formatted text.
 const BUTTON_LINE =
-  /^(سبز|آبی|قرمز|خاکستری|green|blue|red|grey|gray)\s*\|\s*([^|]+?)\s*\|\s*(\S+)$/i;
+  /^(سبز|آبی|قرمز|خاکستری|شیشه‌ای|green|blue|red|grey|gray|glass)\s*\|\s*([^|]+?)\s*\|\s*(\S+)$/i;
+
+// Mode A button input: «متن دکمه | https://example.com» — the color
+// is chosen afterwards with inline buttons.
+const PLAIN_BUTTON_LINE = /^([^|]+?)\s*\|\s*(\S+)$/;
 
 // A line that is clearly meant to be a button but does not parse:
 // an old bracket line, or a bare «سبز: …» label whose URL was
 // stripped in transit. It is an error, never silent post text.
 const LOOKS_LIKE_BUTTON =
-  /^(\[[^\]]*(:|\]\()|(سبز|آبی|قرمز|خاکستری|green|blue|red|grey|gray)\s*[:|]|[^|]+\|[^|]+\|\s*\S+$)/i;
+  /^(\[[^\]]*(:|\]\()|(سبز|آبی|قرمز|خاکستری|شیشه‌ای|green|blue|red|grey|gray|glass)\s*[:|]|[^|]+\|[^|]+\|\s*\S+$)/i;
+
+// No URL global in the tgcloud runtime: validate by shape.
+const URL_SHAPE = /^https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?$/;
 
 export class DraftError extends Error {}
 
-// One button line → one colored URL button, or null when the line
-// is not a button line. A bad link is a Persian DraftError.
+function checkUrl(text, url) {
+  if (!URL_SHAPE.test(url)) {
+    throw new DraftError(
+      `لینک دکمه «${text}» درست نیست؛ باید با http یا https شروع شود.`,
+    );
+  }
+}
+
+// One mode-B button line → one colored URL button, or null when the
+// line is not a button line. A bad link is a Persian DraftError.
 export function parseButtonLine(line) {
   const match = String(line).trim().match(BUTTON_LINE);
   if (!match) return null;
   const [, color, label, url] = match;
   const text = label.trim();
-  // No URL global in the tgcloud runtime: validate by shape.
-  if (!/^https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?$/.test(url)) {
-    throw new DraftError(
-      `لینک دکمه «${text}» درست نیست؛ باید با http یا https شروع شود.`,
-    );
-  }
+  checkUrl(text, url);
   return urlButton(text, url, STYLES[color.toLowerCase()]);
 }
 
-export const SHELVES = ['Learn', 'CheatSheet', 'Tools', 'Help', 'Showcase'];
+// One mode-A button input → { text, url } (color chosen later), or
+// null when it does not parse. A bad link is a Persian DraftError.
+export function parsePlainButton(line) {
+  const match = String(line).trim().match(PLAIN_BUTTON_LINE);
+  if (!match) return null;
+  const text = match[1].trim();
+  const url = match[2].trim();
+  checkUrl(text, url);
+  return { text, url };
+}
+
+// «@channel», «channel» or «https://t.me/channel» → «@channel»,
+// or null when the shape is not a public channel username.
+export function normalizeChannel(input) {
+  const match = String(input ?? '')
+    .trim()
+    .match(/^(?:https?:\/\/)?(?:t\.me\/)?@?([A-Za-z][A-Za-z0-9_]{4,31})$/);
+  return match ? `@${match[1]}` : null;
+}
 
 export const SAMPLE_DRAFT = [
   '🛠 ابزارت را قشنگ‌تر کن، نه شلوغ‌تر',
@@ -64,34 +96,24 @@ export const SAMPLE_DRAFT = [
   '#Learn@erffan_hub',
 ].join('\n');
 
-// Draft text → { text, rows }. The user chooses the button layout:
-// one button line is one row under the post, and buttons joined
-// with « + » on one line sit side by side in that row.
+// Mode B draft text → { text, rows }. The user chooses the button
+// layout inside the text: one button line is one row under the
+// post, and buttons joined with « + » sit side by side.
 export function parseDraft(input) {
   const textLines = [];
   const rows = [];
-  const items = [];
 
   for (const rawLine of String(input ?? '').replace(/\r\n?/g, '\n').split('\n')) {
     const line = rawLine.trim();
     const segments = line.split(' + ');
     if (segments.every((segment) => BUTTON_LINE.test(segment.trim()))) {
-      const row = segments.map((segment) => parseButtonLine(segment));
-      rows.push(row);
-      items.push({ type: 'buttons', rows: [row] });
+      rows.push(segments.map((segment) => parseButtonLine(segment)));
     } else if (LOOKS_LIKE_BUTTON.test(line)) {
       throw new DraftError(
         'یک خط دکمه درست نوشته نشده. قالب درست این است:\nسبز | متن دکمه | https://example.com',
       );
     } else {
       textLines.push(rawLine.replace(/\s+$/, ''));
-      if (!line) {
-        items.push({ type: 'break' });
-      } else if (items.length && items[items.length - 1].type === 'text') {
-        items[items.length - 1].text += '\n' + line;
-      } else {
-        items.push({ type: 'text', text: line });
-      }
     }
   }
 
@@ -109,18 +131,19 @@ export function parseDraft(input) {
   if (text.length > MAX_TEXT_LENGTH) {
     throw new DraftError('متن پست خیلی بلند است؛ کوتاهش کن و دوباره بفرست.');
   }
-  return { text, rows, items: items.filter((i) => i.type !== 'break') };
+  return { text, rows };
 }
 
-export function menuText() {
+export function menuText(channel) {
   return [
-    'سلام 👋 پست‌ساز کانال Erffan Hub اینجاست.',
+    'سلام 👋 پست‌ساز کانال اینجاست؛ برای همه.',
+    channel ? `کانال تو: ${channel}` : 'اول کانال خودت را از «کانال من» مشخص کن.',
     '',
-    'چطور پست بسازیم؟',
-    '• مرحله‌ای: قدم‌به‌قدم با هم می‌سازیمش.',
-    '• یکجا: متن کامل آماده را همین‌جا بفرست.',
+    'دو حالت ساخت پست:',
+    '• متن آماده + دکمه‌ها: متن کامل و تمیز پست را می‌فرستی؛ ربات فقط دکمه‌ها را مدیریت می‌کند.',
+    '• حالت داخل متن: دکمه‌ها را داخل خود متن می‌نویسی.',
     '',
-    'در هر دو حالت اول پیش‌نمایش دقیق را می‌بینی و فقط با «انتشار» در کانال منتشر می‌شود.',
+    'در هر دو حالت اول پیش‌نمایش دقیق را می‌بینی و فقط با «انتشار» در کانال خودت منتشر می‌شود.',
   ].join('\n');
 }
 
@@ -128,30 +151,26 @@ export function helpText() {
   return [
     '📖 راهنمای پست‌ساز',
     '',
-    'دو راه ساخت پست:',
-    '۱. مرحله‌ای — ربات قدم‌به‌قدم می‌پرسد: عنوان، متن، دکمه‌ها، چیدمان، هشتگ.',
-    '۲. یکجا — متن کامل را در یک پیام بفرست.',
+    'اول کانالت را آماده کن:',
+    '۱. ربات را در کانال خودت ادمین کن، فقط با اجازه «ارسال پیام».',
+    '۲. از «کانال من» آیدی کانالت را بده؛ مثلاً @erffan_hub',
+    'هر کس پستش را فقط در کانال خودش منتشر می‌کند.',
     '',
-    'قالب متن یکجا:',
-    '• خط اول عنوان است؛ خط خالی یعنی پاراگراف جدید.',
-    '• هر خط دکمه یعنی یک ردیف زیر پست:',
+    'حالت ۱ — متن آماده + مدیریت دکمه‌ها (اصلی):',
+    '۱. متن کامل و آماده پست را بفرست؛ عنوان، متن و هشتگ همه داخل خودش.',
+    '۲. دکمه‌ها را یکی‌یکی اضافه کن: متن دکمه | https://example.com',
+    '۳. رنگ هر دکمه را با دکمه‌های ربات انتخاب کن: سبز، آبی، قرمز، خاکستری یا شیشه‌ای.',
+    '۴. چیدمان را انتخاب کن: زیر هم یا کنار هم. بدون دکمه هم می‌شود.',
+    '۵. پیش‌نمایش را ببین و «انتشار» را بزن.',
+    '',
+    'حالت ۲ — دکمه داخل متن:',
+    'متن کامل را یکجا بفرست و هر دکمه را یک خط جدا بنویس:',
     'سبز | متن دکمه | https://example.com',
-    '• دکمه‌ها با + در یک خط، کنار هم می‌نشینند:',
+    'دکمه‌ها با + در یک خط، کنار هم می‌نشینند:',
     'سبز | کانال | https://t.me/erffan_hub + آبی | سایت | https://example.com',
-    '• رنگ‌ها: سبز اقدام اصلی، آبی لینک دوم، خاکستری خنثی، قرمز فقط هشدار واقعی.',
-    '• هشتگ آخر پیام و با آیدی کانال: #Tools@erffan_hub',
-    '• قفسه‌ها: #Learn #CheatSheet #Tools #Help #Showcase',
     '',
+    'رنگ‌ها: سبز اقدام اصلی، آبی لینک دوم، قرمز فقط هشدار واقعی، خاکستری و شیشه‌ای خنثی.',
+    'پست، پیام معمولی تلگرام است؛ فونت و چیدمانش مثل پست دستی می‌ماند و کامنت‌ها باز است.',
     'مدیریت پیام‌ها خودکار است: همیشه یک پیش‌نمایش زنده، لغو همه‌چیز را پاک می‌کند و بعد از انتشار فقط «منتشر شد» با لینک پست می‌ماند.',
   ].join('\n');
-}
-
-export async function sha256Hex(value) {
-  const digest = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(String(value)),
-  );
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
 }

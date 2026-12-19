@@ -1,45 +1,74 @@
-// All bot logic, dependency-injected ({ api, store, cfg }) so it
-// can be tested with fakes. Handlers only wire the real sdk in.
+// All bot logic, dependency-injected ({ api, store }) so it can be
+// tested with fakes. Handlers only wire the real sdk in.
 //
-// Private channel-post builder. Two ways to build a post: the
-// step-by-step wizard (title → body → buttons → layout → hashtag)
-// or one copy-ready draft message. Either way the owner sees the
-// exact preview and publishes only by tapping «انتشار». Before the
-// owner claims the bot with the setup code — and for everyone
-// else, always — the bot stays silent.
+// Public channel-post builder: anyone can use it, and each user
+// publishes only to their own channel (the bot must be an admin
+// there with only the post-messages permission). All state —
+// channel, wizard, pending draft, notice — is keyed per user.
 //
-// Message management: one live notice/prompt at a time (a new one
-// replaces the old), one live preview, the owner's answers and
-// drafts are deleted once used, cancel deletes everything, and
-// after publishing only «منتشر شد» with the post link remains.
+// Two modes:
+//  A) «متن آماده + مدیریت دکمه‌ها» — the user sends the complete
+//     ready post text (title, body, hashtag, all clean); the bot
+//     only manages the buttons: add one by one, pick each color
+//     (green/blue/red/grey/glass), choose the layout.
+//  B) «حالت داخل متن» — one copy-ready draft with pipe button
+//     lines («سبز | متن | لینک», « + » for side by side).
+// Either way the user sees the exact preview and publishes only by
+// tapping «انتشار».
+//
+// Message management: one live notice/prompt per user (a new one
+// replaces the old), one live preview, answers are deleted once
+// used, cancel deletes everything, and after publishing only
+// «منتشر شد» with the post link and a next-post button remains.
 
 import {
   DraftError,
+  MAX_BUTTONS,
+  MAX_TEXT_LENGTH,
   SAMPLE_DRAFT,
-  SHELVES,
   helpText,
   menuText,
-  parseButtonLine,
+  normalizeChannel,
   parseDraft,
-  sha256Hex,
+  parsePlainButton,
 } from './pure.js';
-import { sendPost } from './rich-buttons.js';
-
-const OWNER_KEY = 'owner';
-const DRAFT_KEY = 'draft';
-const NOTICE_KEY = 'notice';
-const WIZARD_KEY = 'wizard';
+import { sendPost, urlButton } from './rich-buttons.js';
 
 const MENU_KEYBOARD = [
-  [{ text: '📝 ساخت پست مرحله‌ای', callback_data: 'menu:wizard' }],
+  [{ text: '📝 متن آماده + دکمه‌ها', callback_data: 'menu:ready' }],
   [
-    { text: '📋 ارسال یکجا', callback_data: 'menu:oneshot' },
+    { text: '✍️ حالت داخل متن', callback_data: 'menu:inline' },
     { text: '🧪 نمونه آماده', callback_data: 'menu:sample' },
   ],
-  [{ text: '📖 راهنما', callback_data: 'menu:guide' }],
+  [
+    { text: '📣 کانال من', callback_data: 'menu:channel' },
+    { text: '📖 راهنما', callback_data: 'menu:guide' },
+  ],
 ];
 
-export function createFlow({ api, store, cfg }) {
+const COLOR_CHOICES = [
+  [
+    { text: '🟢 سبز', callback_data: 'wiz:color:success' },
+    { text: '🔵 آبی', callback_data: 'wiz:color:primary' },
+    { text: '🔴 قرمز', callback_data: 'wiz:color:danger' },
+  ],
+  [
+    { text: '⚪ خاکستری', callback_data: 'wiz:color:grey' },
+    { text: '🫧 شیشه‌ای', callback_data: 'wiz:color:glass' },
+  ],
+];
+
+const COLOR_NAMES = {
+  success: 'سبز',
+  primary: 'آبی',
+  danger: 'قرمز',
+  grey: 'خاکستری',
+  glass: 'شیشه‌ای',
+};
+
+export function createFlow({ api, store }) {
+  const key = (userId, name) => `user:${userId}:${name}`;
+
   async function deleteBestEffort(chatId, messageId) {
     if (!chatId || !messageId) return;
     try {
@@ -49,18 +78,33 @@ export function createFlow({ api, store, cfg }) {
     }
   }
 
-  // Help, warnings, menus and prompts share one slot: a new notice
-  // replaces the previous one instead of piling up.
-  async function clearNotice(chatId) {
-    const noticeId = Number(await store.getSetting(NOTICE_KEY)) || null;
+  async function readJson(userId, name) {
+    try {
+      const raw = await store.getSetting(key(userId, name));
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  const saveJson = (userId, name, value) =>
+    store.setSetting(key(userId, name), value ? JSON.stringify(value) : '');
+  const getChannel = async (userId) =>
+    (await store.getSetting(key(userId, 'channel'))) || null;
+
+  // Help, warnings, menus and prompts share one slot per user: a
+  // new notice replaces the previous one instead of piling up.
+  async function clearNotice(userId, chatId) {
+    const noticeId =
+      Number(await store.getSetting(key(userId, 'notice'))) || null;
     if (noticeId) {
-      await store.setSetting(NOTICE_KEY, '');
+      await store.setSetting(key(userId, 'notice'), '');
       await deleteBestEffort(chatId, noticeId);
     }
   }
 
-  async function sendText(chatId, text, keyboard = null) {
-    await clearNotice(chatId);
+  async function sendText(userId, chatId, text, keyboard = null) {
+    await clearNotice(userId, chatId);
     try {
       const sent = await api.sendMessage({
         chat_id: chatId,
@@ -71,30 +115,18 @@ export function createFlow({ api, store, cfg }) {
           : { remove_keyboard: true },
       });
       if (sent?.message_id) {
-        await store.setSetting(NOTICE_KEY, String(sent.message_id));
+        await store.setSetting(key(userId, 'notice'), String(sent.message_id));
       }
       return sent;
     } catch {
-      // The owner blocked the bot or it is unreachable; nothing to do.
+      // The user blocked the bot or it is unreachable; nothing to do.
       return null;
     }
   }
 
-  const showMenu = (chatId) => sendText(chatId, menuText(), MENU_KEYBOARD);
-
-  async function readJson(key) {
-    try {
-      const raw = await store.getSetting(key);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+  async function showMenu(userId, chatId) {
+    await sendText(userId, chatId, menuText(await getChannel(userId)), MENU_KEYBOARD);
   }
-
-  const readDraft = () => readJson(DRAFT_KEY);
-  const readWizard = () => readJson(WIZARD_KEY);
-  const saveWizard = (wizard) =>
-    store.setSetting(WIZARD_KEY, wizard ? JSON.stringify(wizard) : '');
 
   async function showPreview(chatId, draft) {
     const preview = await sendPost(api, chatId, draft.text, draft.rows);
@@ -109,7 +141,7 @@ export function createFlow({ api, store, cfg }) {
               { text: '✅ انتشار', callback_data: 'publish', style: 'success' },
               { text: 'لغو', callback_data: 'cancel' },
             ],
-            [{ text: '📝 ساخت پست جدید', callback_data: 'menu:wizard' }],
+            [{ text: '📝 ساخت پست جدید', callback_data: 'menu:ready' }],
           ],
         },
       });
@@ -120,68 +152,92 @@ export function createFlow({ api, store, cfg }) {
     return { previewId: preview?.message_id, controlId: control?.message_id };
   }
 
-  async function presentDraft(chatId, draft, sourceMessageId = null) {
-    const previous = await readDraft();
+  async function presentDraft(userId, chatId, draft, sourceMessageId = null) {
+    const previous = await readJson(userId, 'draft');
     let ids;
     try {
       ids = await showPreview(chatId, draft);
     } catch {
-      await sendText(chatId, 'پیش‌نمایش ساخته نشد؛ دوباره بفرست.', MENU_KEYBOARD);
+      await sendText(
+        userId,
+        chatId,
+        'پیش‌نمایش ساخته نشد؛ دوباره بفرست.',
+        MENU_KEYBOARD,
+      );
       return;
     }
     if (previous) {
       await deleteBestEffort(chatId, previous.previewId);
       await deleteBestEffort(chatId, previous.controlId);
     }
-    await clearNotice(chatId);
-    await store.setSetting(DRAFT_KEY, JSON.stringify({ ...draft, ...ids }));
-    // The preview replaces the owner's draft message; a malformed
+    await clearNotice(userId, chatId);
+    await saveJson(userId, 'draft', { ...draft, ...ids });
+    // The preview replaces the user's draft message; a malformed
     // draft stays in the chat so it can be fixed and resent.
     await deleteBestEffort(chatId, sourceMessageId);
   }
 
-  async function handleDraft(chatId, input, sourceMessageId) {
+  async function handleInlineDraft(userId, chatId, input, sourceMessageId) {
     let draft;
     try {
       draft = parseDraft(input);
     } catch (error) {
       if (error instanceof DraftError) {
-        await sendText(chatId, error.message, MENU_KEYBOARD);
+        await sendText(userId, chatId, error.message, MENU_KEYBOARD);
         return;
       }
       throw error;
     }
-    await presentDraft(chatId, draft, sourceMessageId);
+    await presentDraft(userId, chatId, draft, sourceMessageId);
   }
 
-  // --- Step-by-step wizard -------------------------------------
-  // Steps: title → body → buttons (one per message) → layout →
-  // hashtag → preview. Every prompt carries back/cancel buttons,
+  // --- Wizard (mode A + channel setup) --------------------------
+  // Steps: channel → text → buttons → color (per button) →
+  // layout → preview. Every prompt carries back/cancel buttons,
   // and each answer replaces the prompt instead of piling up.
 
-  const WIZARD_NAV = [
+  const NAV = [
     { text: '⬅️ برگشت', callback_data: 'wiz:back' },
     { text: '✖️ انصراف', callback_data: 'wiz:cancel' },
   ];
+  const CANCEL_ONLY = [[{ text: '✖️ انصراف', callback_data: 'wiz:cancel' }]];
 
-  async function wizardPrompt(chatId, wizard) {
+  function buttonSummary(buttons) {
+    return buttons
+      .map((b, i) => `${i + 1}. ${b.text} — ${COLOR_NAMES[b.color]}`)
+      .join('\n');
+  }
+
+  async function wizardPrompt(userId, chatId, wizard) {
     const prompts = {
-      title: [
-        'مرحله ۱ از ۵ — عنوان پست را بفرست.',
-        [[{ text: '✖️ انصراف', callback_data: 'wiz:cancel' }]],
+      channel: [
+        [
+          '📣 کانال تو کدام است؟ آیدی‌اش را بفرست؛ مثلاً @erffan_hub',
+          'ربات را هم در کانالت ادمین کن، فقط با اجازه «ارسال پیام».',
+        ].join('\n'),
+        CANCEL_ONLY,
       ],
-      body: [
-        `مرحله ۲ از ۵ — متن پست را بفرست.\nخط خالی یعنی پاراگراف جدید.`,
-        [WIZARD_NAV],
+      text: [
+        [
+          'متن کامل و آماده پست را بفرست؛ عنوان، متن و هشتگ همه داخل خودش.',
+          'بعدش فقط دکمه‌ها را با هم مدیریت می‌کنیم.',
+        ].join('\n'),
+        CANCEL_ONLY,
+      ],
+      inline: [
+        [
+          'متن کامل پست را یکجا بفرست؛ دکمه‌ها داخل خود متن:',
+          'سبز | متن دکمه | https://example.com',
+          'دکمه‌ها با + در یک خط، کنار هم می‌نشینند.',
+        ].join('\n'),
+        CANCEL_ONLY,
       ],
       buttons: [
         [
-          'مرحله ۳ از ۵ — دکمه‌ها.',
           wizard.buttons.length
-            ? `تا اینجا ${wizard.buttons.length} دکمه داری. دکمه بعدی را بفرست یا «تمام شد» را بزن.`
-            : 'هر دکمه را در یک پیام بفرست، یا بدون دکمه ادامه بده.',
-          'قالب: سبز | متن دکمه | https://example.com',
-          'رنگ‌ها: سبز، آبی، قرمز، خاکستری.',
+            ? `دکمه‌ها تا اینجا:\n${buttonSummary(wizard.buttons)}\n\nدکمه بعدی را بفرست یا «تمام شد» را بزن.`
+            : 'دکمه اول را بفرست، یا بدون دکمه ادامه بده.',
+          'قالب: متن دکمه | https://example.com',
         ].join('\n'),
         [
           [
@@ -190,89 +246,149 @@ export function createFlow({ api, store, cfg }) {
               callback_data: 'wiz:buttons-done',
             },
           ],
-          WIZARD_NAV,
+          NAV,
         ],
       ],
+      color: [
+        `رنگ دکمه «${wizard.pending?.text ?? ''}» چه باشد؟`,
+        [...COLOR_CHOICES, NAV],
+      ],
       layout: [
-        'مرحله ۴ از ۵ — دکمه‌ها چطور بنشینند؟',
+        `دکمه‌ها چطور بنشینند؟\n${buttonSummary(wizard.buttons)}`,
         [
           [
             { text: '⬇️ زیر هم', callback_data: 'wiz:layout:stack' },
             { text: '↔️ کنار هم', callback_data: 'wiz:layout:side' },
           ],
-          WIZARD_NAV,
-        ],
-      ],
-      hashtag: [
-        'مرحله ۵ از ۵ — هشتگ کدام قفسه باشد؟',
-        [
-          SHELVES.slice(0, 3).map((tag) => ({
-            text: `#${tag}`,
-            callback_data: `wiz:tag:${tag}`,
-          })),
-          SHELVES.slice(3).map((tag) => ({
-            text: `#${tag}`,
-            callback_data: `wiz:tag:${tag}`,
-          })),
-          [{ text: 'بدون هشتگ', callback_data: 'wiz:tag:none' }],
-          WIZARD_NAV,
+          NAV,
         ],
       ],
     };
     const [text, keyboard] = prompts[wizard.step];
-    await saveWizard(wizard);
-    await sendText(chatId, text, keyboard);
+    await saveJson(userId, 'wizard', wizard);
+    await sendText(userId, chatId, text, keyboard);
   }
 
-  async function finishWizard(chatId, wizard) {
-    const channelId = cfg.channel.replace(/^@/, '');
-    const parts = [wizard.title, '', wizard.body];
-    if (wizard.hashtag) parts.push('', `#${wizard.hashtag}@${channelId}`);
+  async function wizardError(userId, chatId, wizard, message, text) {
+    await deleteBestEffort(chatId, message.message_id);
+    await saveJson(userId, 'wizard', wizard);
+    await sendText(userId, chatId, text, [
+      [{ text: '↩️ ادامه', callback_data: 'wiz:resume' }],
+      [{ text: '✖️ انصراف', callback_data: 'wiz:cancel' }],
+    ]);
+  }
+
+  async function finishWizard(userId, chatId, wizard) {
+    const buttons = wizard.buttons.map((b) =>
+      urlButton(
+        b.text,
+        b.url,
+        ['success', 'primary', 'danger'].includes(b.color) ? b.color : undefined,
+      ),
+    );
     const rows =
-      wizard.layout === 'side' && wizard.buttons.length > 1
-        ? [wizard.buttons]
-        : wizard.buttons.map((button) => [button]);
-    await saveWizard(null);
-    await presentDraft(chatId, { text: parts.join('\n'), rows });
+      wizard.layout === 'side' && buttons.length > 1
+        ? [buttons]
+        : buttons.map((button) => [button]);
+    await saveJson(userId, 'wizard', null);
+    await presentDraft(userId, chatId, { text: wizard.text, rows });
   }
 
-  async function handleWizardAnswer(chatId, wizard, message) {
+  // After the channel is set, continue whatever the user started.
+  async function continueAfterChannel(userId, chatId, next) {
+    if (next === 'ready') {
+      await wizardPrompt(userId, chatId, { step: 'text', buttons: [] });
+    } else if (next === 'inline') {
+      await wizardPrompt(userId, chatId, { step: 'inline', buttons: [] });
+    } else if (next === 'sample') {
+      await handleInlineDraft(userId, chatId, SAMPLE_DRAFT, null);
+    } else if (next === 'publish') {
+      await sendText(
+        userId,
+        chatId,
+        'کانال ثبت شد ✅ حالا روی «انتشار» پیش‌نمایش بزن.',
+        MENU_KEYBOARD,
+      );
+    } else {
+      await showMenu(userId, chatId);
+    }
+  }
+
+  async function startMode(userId, chatId, mode) {
+    if (!(await getChannel(userId))) {
+      await wizardPrompt(userId, chatId, { step: 'channel', next: mode, buttons: [] });
+      return;
+    }
+    await continueAfterChannel(userId, chatId, mode);
+  }
+
+  async function handleWizardAnswer(userId, chatId, wizard, message) {
     const text = message.text.trim();
-    if (wizard.step === 'title') {
-      wizard.title = text.split('\n')[0].trim();
-      wizard.step = 'body';
-    } else if (wizard.step === 'body') {
-      wizard.body = text;
+
+    if (wizard.step === 'channel') {
+      const channel = normalizeChannel(text);
+      if (!channel) {
+        await wizardError(
+          userId,
+          chatId,
+          wizard,
+          message,
+          'این آیدی کانال درست نیست؛ مثلاً @erffan_hub بفرست.',
+        );
+        return;
+      }
+      await store.setSetting(key(userId, 'channel'), channel);
+      await saveJson(userId, 'wizard', null);
+      await deleteBestEffort(chatId, message.message_id);
+      await continueAfterChannel(userId, chatId, wizard.next);
+      return;
+    }
+
+    if (wizard.step === 'inline') {
+      await saveJson(userId, 'wizard', null);
+      await handleInlineDraft(userId, chatId, message.text, message.message_id);
+      return;
+    }
+
+    if (wizard.step === 'text') {
+      if (text.length > MAX_TEXT_LENGTH) {
+        await wizardError(userId, chatId, wizard, message, 'متن پست خیلی بلند است؛ کوتاهش کن و دوباره بفرست.');
+        return;
+      }
+      wizard.text = text;
       wizard.step = 'buttons';
     } else if (wizard.step === 'buttons') {
+      if (wizard.buttons.length >= MAX_BUTTONS) {
+        await wizardError(userId, chatId, wizard, message, 'دکمه‌ها به حداکثر رسیدند؛ «تمام شد» را بزن.');
+        return;
+      }
       let button;
       try {
-        button = parseButtonLine(text);
+        button = parsePlainButton(text);
       } catch (error) {
         if (error instanceof DraftError) {
-          await deleteBestEffort(chatId, message.message_id);
-          await sendText(chatId, error.message, [
-            [{ text: '↩️ ادامه ساخت پست', callback_data: 'wiz:resume' }],
-          ]);
+          await wizardError(userId, chatId, wizard, message, error.message);
           return;
         }
         throw error;
       }
       if (!button) {
-        await deleteBestEffort(chatId, message.message_id);
-        await sendText(
+        await wizardError(
+          userId,
           chatId,
-          'این خط دکمه نیست. قالب درست:\nسبز | متن دکمه | https://example.com',
-          [[{ text: '↩️ ادامه ساخت پست', callback_data: 'wiz:resume' }]],
+          wizard,
+          message,
+          'این خط دکمه نیست. قالب درست:\nمتن دکمه | https://example.com',
         );
         return;
       }
-      wizard.buttons.push(button);
+      wizard.pending = button;
+      wizard.step = 'color';
     } else {
-      return; // layout/hashtag steps are button-only
+      return; // color/layout steps are button-only
     }
     await deleteBestEffort(chatId, message.message_id);
-    await wizardPrompt(chatId, wizard);
+    await wizardPrompt(userId, chatId, wizard);
   }
 
   async function handleMessage(message) {
@@ -280,37 +396,25 @@ export function createFlow({ api, store, cfg }) {
     const userId = message.from?.id;
     const chatId = message.chat.id;
     if (!userId) return;
-
-    const owner = Number(await store.getSetting(OWNER_KEY)) || null;
     const text = typeof message.text === 'string' ? message.text.trim() : '';
 
-    if (!owner) {
-      const setup = text.match(/^\/setup\s+(\S+)$/);
-      if (!setup) return; // silent until claimed
-      if ((await sha256Hex(setup[1])) !== cfg.setupCodeHash) return;
-      await store.setSetting(OWNER_KEY, String(userId));
-      await showMenu(chatId);
-      return;
-    }
-
-    if (userId !== owner) return; // everyone else: silence
-
     if (/^\/(start|help)(@\S+)?$/.test(text) || text.startsWith('/')) {
-      await saveWizard(null);
-      await showMenu(chatId);
+      await saveJson(userId, 'wizard', null);
+      await showMenu(userId, chatId);
       await deleteBestEffort(chatId, message.message_id);
       return;
     }
     if (!text) {
-      await sendText(chatId, 'فقط متن می‌فرستم؛ متن پست را بفرست.', MENU_KEYBOARD);
+      await sendText(userId, chatId, 'فقط متن می‌فرستم؛ متن پست را بفرست.', MENU_KEYBOARD);
       return;
     }
-    const wizard = await readWizard();
+    const wizard = await readJson(userId, 'wizard');
     if (wizard) {
-      await handleWizardAnswer(chatId, wizard, message);
+      await handleWizardAnswer(userId, chatId, wizard, message);
       return;
     }
-    await handleDraft(chatId, message.text, message.message_id);
+    // No wizard running: a plain message is a mode-B draft.
+    await handleInlineDraft(userId, chatId, message.text, message.message_id);
   }
 
   async function answer(query, text, showAlert = false) {
@@ -326,127 +430,161 @@ export function createFlow({ api, store, cfg }) {
   }
 
   async function handleCallback(query) {
-    const owner = Number(await store.getSetting(OWNER_KEY)) || null;
-    if (!owner || query?.from?.id !== owner) return; // silence
-    const chatId = query.message?.chat?.id;
-    if (!chatId) return;
+    const userId = query?.from?.id;
+    const chatId = query?.message?.chat?.id;
+    if (!userId || !chatId) return;
     const data = String(query.data || '');
 
-    if (data === 'menu:wizard') {
+    if (data === 'menu:ready' || data === 'menu:inline' || data === 'menu:sample') {
       await answer(query, 'شروع کنیم 📝');
-      await wizardPrompt(chatId, { step: 'title', buttons: [] });
-      return;
-    }
-    if (data === 'menu:oneshot') {
-      await answer(query, 'متن کامل را بفرست.');
-      await sendText(
-        chatId,
-        'متن کامل پست را یکجا همین‌جا بفرست.\nقالبش در «راهنما» هست.',
-        MENU_KEYBOARD,
-      );
+      await startMode(userId, chatId, data.slice('menu:'.length));
       return;
     }
     if (data === 'menu:guide') {
       await answer(query, 'راهنما 📖');
-      await sendText(chatId, helpText(), MENU_KEYBOARD);
+      await sendText(userId, chatId, helpText(), MENU_KEYBOARD);
       return;
     }
-    if (data === 'menu:sample') {
-      await answer(query, 'نمونه آماده 🧪');
-      await handleDraft(chatId, SAMPLE_DRAFT, null);
+    if (data === 'menu:channel') {
+      await answer(query, 'کانال من 📣');
+      const channel = await getChannel(userId);
+      await sendText(
+        userId,
+        chatId,
+        channel
+          ? `کانال تو: ${channel}\nپست‌ها فقط در همین کانال منتشر می‌شوند. ربات باید در آن ادمین باشد، فقط با اجازه «ارسال پیام».`
+          : 'هنوز کانالی ثبت نکرده‌ای. ربات را در کانالت ادمین کن، فقط با اجازه «ارسال پیام»، بعد آیدی کانال را ثبت کن.',
+        [
+          [
+            {
+              text: channel ? '✏️ تغییر کانال' : '📣 ثبت کانال',
+              callback_data: 'menu:channel-set',
+            },
+          ],
+          [{ text: '🏠 منو', callback_data: 'menu:home' }],
+        ],
+      );
+      return;
+    }
+    if (data === 'menu:channel-set') {
+      await answer(query, 'آیدی کانال را بفرست.');
+      await wizardPrompt(userId, chatId, { step: 'channel', next: 'menu', buttons: [] });
+      return;
+    }
+    if (data === 'menu:home') {
+      await answer(query, 'منو 🏠');
+      await showMenu(userId, chatId);
       return;
     }
 
-    const wizard = await readWizard();
     if (data.startsWith('wiz:')) {
+      const wizard = await readJson(userId, 'wizard');
       if (!wizard) {
         await answer(query, 'ساخت پستی در کار نیست.');
-        await showMenu(chatId);
+        await showMenu(userId, chatId);
         return;
       }
       if (data === 'wiz:cancel') {
-        await saveWizard(null);
+        await saveJson(userId, 'wizard', null);
         await answer(query, 'انصراف داده شد.');
-        await showMenu(chatId);
+        await showMenu(userId, chatId);
         return;
       }
       if (data === 'wiz:resume') {
         await answer(query, 'ادامه بده.');
-        await wizardPrompt(chatId, wizard);
+        await wizardPrompt(userId, chatId, wizard);
         return;
       }
       if (data === 'wiz:back') {
         const back = {
-          body: 'title',
-          buttons: 'body',
+          buttons: 'text',
+          color: 'buttons',
           layout: 'buttons',
-          hashtag: wizard.buttons.length > 1 ? 'layout' : 'buttons',
         };
-        wizard.step = back[wizard.step] || 'title';
+        if (!back[wizard.step]) {
+          await saveJson(userId, 'wizard', null);
+          await answer(query, 'برگشتیم به منو.');
+          await showMenu(userId, chatId);
+          return;
+        }
+        if (wizard.step === 'color') delete wizard.pending;
+        wizard.step = back[wizard.step];
         await answer(query, 'برگشتیم.');
-        await wizardPrompt(chatId, wizard);
+        await wizardPrompt(userId, chatId, wizard);
         return;
       }
-      if (data === 'wiz:buttons-done') {
-        wizard.step = wizard.buttons.length > 1 ? 'layout' : 'hashtag';
+      if (data.startsWith('wiz:color:') && wizard.step === 'color') {
+        const color = data.slice('wiz:color:'.length);
+        wizard.buttons.push({ ...wizard.pending, color });
+        delete wizard.pending;
+        wizard.step = 'buttons';
+        await answer(query, `رنگش ${COLOR_NAMES[color]} شد.`);
+        await wizardPrompt(userId, chatId, wizard);
+        return;
+      }
+      if (data === 'wiz:buttons-done' && wizard.step === 'buttons') {
         await answer(query, 'مرحله بعد.');
-        await wizardPrompt(chatId, wizard);
+        if (wizard.buttons.length > 1) {
+          wizard.step = 'layout';
+          await wizardPrompt(userId, chatId, wizard);
+        } else {
+          await finishWizard(userId, chatId, wizard);
+        }
         return;
       }
-      if (data.startsWith('wiz:layout:')) {
+      if (data.startsWith('wiz:layout:') && wizard.step === 'layout') {
         wizard.layout = data.endsWith(':side') ? 'side' : 'stack';
-        wizard.step = 'hashtag';
-        await answer(query, 'مرحله بعد.');
-        await wizardPrompt(chatId, wizard);
-        return;
-      }
-      if (data.startsWith('wiz:tag:')) {
-        const tag = data.slice('wiz:tag:'.length);
-        wizard.hashtag = tag === 'none' ? null : tag;
         await answer(query, 'پیش‌نمایش آماده است.');
-        await finishWizard(chatId, wizard);
+        await finishWizard(userId, chatId, wizard);
         return;
       }
       return;
     }
 
-    const draft = await readDraft();
+    const draft = await readJson(userId, 'draft');
     if (!draft) {
       await answer(query, 'پیش‌نویسی در کار نیست.');
       await deleteBestEffort(chatId, query.message.message_id);
-      await showMenu(chatId);
+      await showMenu(userId, chatId);
       return;
     }
 
     if (data === 'cancel') {
-      await store.setSetting(DRAFT_KEY, '');
+      await saveJson(userId, 'draft', null);
       await deleteBestEffort(chatId, draft.previewId);
       await deleteBestEffort(chatId, draft.controlId);
       await answer(query, 'لغو شد.');
-      await showMenu(chatId);
+      await showMenu(userId, chatId);
       return;
     }
 
     if (data !== 'publish') return;
 
+    const channel = await getChannel(userId);
+    if (!channel) {
+      await answer(query, 'اول کانالت را ثبت کن.', true);
+      await wizardPrompt(userId, chatId, { step: 'channel', next: 'publish', buttons: [] });
+      return;
+    }
+
     let published;
     try {
-      // Plain message to the channel: discussion/comments stay
-      // open exactly as on a hand-written post.
-      published = await sendPost(api, cfg.channel, draft.text, draft.rows);
+      // Plain message to the user's own channel: discussion and
+      // comments stay open exactly as on a hand-written post.
+      published = await sendPost(api, channel, draft.text, draft.rows);
     } catch {
       await answer(
         query,
-        'انتشار نشد. دسترسی ربات در کانال را چک کن و دوباره بزن.',
+        'انتشار نشد. مطمئن شو ربات در کانالت ادمین است و اجازه «ارسال پیام» دارد، بعد دوباره بزن.',
         true,
       );
       return; // draft kept for retry
     }
 
-    await store.setSetting(DRAFT_KEY, '');
+    await saveJson(userId, 'draft', null);
     await deleteBestEffort(chatId, draft.previewId);
     const postUrl = published?.message_id
-      ? `https://t.me/${cfg.channel.replace(/^@/, '')}/${published.message_id}`
+      ? `https://t.me/${channel.replace(/^@/, '')}/${published.message_id}`
       : null;
     try {
       await api.editMessageText({
@@ -456,18 +594,19 @@ export function createFlow({ api, store, cfg }) {
         reply_markup: {
           inline_keyboard: [
             ...(postUrl ? [[{ text: 'مشاهده پست', url: postUrl }]] : []),
-            [{ text: '📝 ساخت پست بعدی', callback_data: 'menu:wizard' }],
+            [{ text: '📝 ساخت پست بعدی', callback_data: 'menu:ready' }],
           ],
         },
       });
       if (draft.controlId) {
-        await store.setSetting(NOTICE_KEY, String(draft.controlId));
+        await store.setSetting(key(userId, 'notice'), String(draft.controlId));
       }
     } catch {
       // The post is live either way; replace the stale controls
       // with a plain result notice.
       await deleteBestEffort(chatId, draft.controlId);
       await sendText(
+        userId,
         chatId,
         postUrl ? `منتشر شد ✅\n${postUrl}` : 'منتشر شد ✅',
         MENU_KEYBOARD,

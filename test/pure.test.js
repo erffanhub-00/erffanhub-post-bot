@@ -93,3 +93,20 @@ test('buttons without post text get a clear Persian error', () => {
     /متن پست را هم بفرست/,
   );
 });
+
+test('plain button input and channel normalization', async () => {
+  const { normalizeChannel, parsePlainButton } = await import(
+    '../tgcloud/lib/pure.js'
+  );
+  assert.deepEqual(parsePlainButton('سایت | https://example.com'), {
+    text: 'سایت',
+    url: 'https://example.com',
+  });
+  assert.equal(parsePlainButton('بدون خط جدا'), null);
+  assert.throws(() => parsePlainButton('سایت | example.com'), DraftError);
+  assert.equal(normalizeChannel('@erffan_hub'), '@erffan_hub');
+  assert.equal(normalizeChannel('erffan_hub'), '@erffan_hub');
+  assert.equal(normalizeChannel('https://t.me/erffan_hub'), '@erffan_hub');
+  assert.equal(normalizeChannel('not a channel!'), null);
+  assert.equal(normalizeChannel('@ab'), null);
+});

@@ -1,5 +1,5 @@
 {
-  "description": "Private Telegram bot that builds Erffan Hub channel posts with colored buttons (Telegram Serverless).",
+  "description": "Public Telegram bot that builds channel posts with colored or glass buttons, each user publishing to their own channel (Telegram Serverless).",
   "devDependencies": {
     "@tgcloud/cli": "^0.2.0"
   },
@@ -9,9 +9,9 @@
   "name": "erffanhub-post-bot",
   "private": true,
   "scripts": {
-    "check": "node --check tgcloud/schema.js && node --check tgcloud/lib/config.js && node --check tgcloud/lib/pure.js && node --check tgcloud/lib/rich-buttons.js && node --check tgcloud/lib/store.js && node --check tgcloud/lib/flow.js && node --check tgcloud/handlers/message.js && node --check tgcloud/handlers/callback_query.js",
+    "check": "node --check tgcloud/schema.js && node --check tgcloud/lib/pure.js && node --check tgcloud/lib/rich-buttons.js && node --check tgcloud/lib/store.js && node --check tgcloud/lib/flow.js && node --check tgcloud/handlers/message.js && node --check tgcloud/handlers/callback_query.js",
     "test": "node --test \"test/*.test.js\""
   },
   "type": "module",
-  "version": "1.1.0"
+  "version": "2.0.0"
 }

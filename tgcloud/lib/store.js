@@ -1,5 +1,5 @@
-// Database helpers: settings only — it remembers the claimed owner
-// id and the single pending draft (JSON). An empty value means unset.
+// Database helpers: settings only — per-user channel, wizard,
+// pending draft and notice id. An empty value means unset.
 
 import { db } from 'sdk';
 import { eq } from 'sdk/db';
