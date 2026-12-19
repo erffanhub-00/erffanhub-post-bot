@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { DraftError, parseDraft } from '../tgcloud/lib/pure.js';
-import { inlineKeyboard } from '../tgcloud/lib/rich-buttons.js';
+import { inlineKeyboard } from '../tgcloud/lib/buttons.js';
 
 test('parses colored buttons, one per row, after the text', () => {
   const draft = parseDraft(
@@ -109,4 +109,9 @@ test('plain button input and channel normalization', async () => {
   assert.equal(normalizeChannel('https://t.me/erffan_hub'), '@erffan_hub');
   assert.equal(normalizeChannel('not a channel!'), null);
   assert.equal(normalizeChannel('@ab'), null);
+});
+
+test('a row over the Telegram limit is a Persian error', () => {
+  const row = Array.from({ length: 9 }, (_, i) => `سبز | دکمه ${i} | https://example.com`).join(' + ');
+  assert.throws(() => parseDraft(`عنوان\n${row}`), DraftError);
 });

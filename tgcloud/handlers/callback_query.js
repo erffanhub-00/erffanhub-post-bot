@@ -6,6 +6,6 @@ import { createFlow } from '../lib/flow.js';
 
 const flow = createFlow({ api, store });
 
-export default async function (query, ctx) {
+export default async function (query) {
   await flow.handleCallback(query);
 }

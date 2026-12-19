@@ -6,6 +6,6 @@ import { createFlow } from '../lib/flow.js';
 
 const flow = createFlow({ api, store });
 
-export default async function (message, ctx) {
+export default async function (message) {
   await flow.handleMessage(message);
 }

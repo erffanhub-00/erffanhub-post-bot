@@ -2,7 +2,7 @@
 // plain Node: draft/button parsing, channel validation, menu and
 // guide texts.
 
-import { urlButton } from './rich-buttons.js';
+import { urlButton } from './buttons.js';
 
 export const MAX_TEXT_LENGTH = 4000;
 // Telegram inline keyboards: up to 8 buttons per row; the total
@@ -55,7 +55,7 @@ function checkUrl(text, url) {
 
 // One mode-B button line → one colored URL button, or null when the
 // line is not a button line. A bad link is a Persian DraftError.
-export function parseButtonLine(line) {
+function parseButtonLine(line) {
   const match = String(line).trim().match(BUTTON_LINE);
   if (!match) return null;
   const [, color, label, url] = match;
@@ -110,6 +110,9 @@ export function parseDraft(input) {
     const line = rawLine.trim();
     const segments = line.split(' + ');
     if (segments.every((segment) => BUTTON_LINE.test(segment.trim()))) {
+      if (segments.length > MAX_ROW_BUTTONS) {
+        throw new DraftError('در هر ردیف حداکثر ۸ دکمه می‌شود؛ بقیه را در خط بعدی بگذار.');
+      }
       rows.push(segments.map((segment) => parseButtonLine(segment)));
     } else if (LOOKS_LIKE_BUTTON.test(line)) {
       throw new DraftError(
@@ -130,6 +133,9 @@ export function parseDraft(input) {
         ? 'متن پست را هم بفرست؛ پست فقط با دکمه نمی‌شود. متن و دکمه‌ها را یکجا بفرست.'
         : 'پیش‌نویس خالی است؛ متن کامل پست را بفرست.',
     );
+  }
+  if (rows.reduce((sum, row) => sum + row.length, 0) > MAX_BUTTONS) {
+    throw new DraftError('دکمه‌ها خیلی زیادند؛ کمترشان کن و دوباره بفرست.');
   }
   if (text.length > MAX_TEXT_LENGTH) {
     throw new DraftError('متن پست خیلی بلند است؛ کوتاهش کن و دوباره بفرست.');

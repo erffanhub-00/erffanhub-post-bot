@@ -36,7 +36,7 @@ import {
   parseDraft,
   parsePlainButton,
 } from './pure.js';
-import { sendPost, urlButton } from './rich-buttons.js';
+import { sendPost, urlButton } from './buttons.js';
 
 const MENU_KEYBOARD = [
   [{ text: '📝 متن آماده + دکمه‌ها', callback_data: 'menu:ready' }],
