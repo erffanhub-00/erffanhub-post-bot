@@ -33,23 +33,14 @@ export function createFlow({ api, store, cfg }) {
     }
   }
 
-  function builderKeyboard() {
-    if (!cfg.builderUrl) return undefined;
-    return {
-      keyboard: [[{ text: '📣 ساخت پست', web_app: { url: cfg.builderUrl } }]],
-      resize_keyboard: true,
-      is_persistent: true,
-    };
-  }
-
-  async function sendText(chatId, text, replyMarkup = builderKeyboard()) {
+  async function sendText(chatId, text) {
     await clearNotice(chatId);
     try {
       const sent = await api.sendMessage({
         chat_id: chatId,
         text,
         link_preview_options: { is_disabled: true },
-        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+        reply_markup: { remove_keyboard: true },
       });
       if (sent?.message_id) {
         await store.setSetting(NOTICE_KEY, String(sent.message_id));
@@ -83,7 +74,6 @@ export function createFlow({ api, store, cfg }) {
           inline_keyboard: [
             [
               { text: 'انتشار', callback_data: 'publish' },
-              { text: '✏️ ویرایش', callback_data: 'edit' },
               { text: 'لغو', callback_data: 'cancel' },
             ],
           ],
@@ -121,7 +111,7 @@ export function createFlow({ api, store, cfg }) {
       await deleteBestEffort(chatId, previous.controlId);
     }
     await clearNotice(chatId);
-    await store.setSetting(DRAFT_KEY, JSON.stringify({ ...draft, ...ids, raw: input }));
+    await store.setSetting(DRAFT_KEY, JSON.stringify({ ...draft, ...ids }));
     // The preview replaces the owner's draft message; a malformed
     // draft stays in the chat so it can be fixed and resent.
     await deleteBestEffort(chatId, sourceMessageId);
@@ -147,13 +137,7 @@ export function createFlow({ api, store, cfg }) {
 
     if (userId !== owner) return; // everyone else: silence
 
-    if (message.web_app_data?.data) {
-      await handleDraft(chatId, message.web_app_data.data, message.message_id);
-      return;
-    }
     if (/^\/(start|help)(@\S+)?$/.test(text) || text.startsWith('/')) {
-      // Reply-keyboard Web App button: only this launch type lets
-      // the Mini App sendData back to the bot (inline cannot).
       await sendText(chatId, helpText());
       return;
     }
@@ -194,19 +178,10 @@ export function createFlow({ api, store, cfg }) {
       await deleteBestEffort(chatId, draft.previewId);
       await deleteBestEffort(chatId, draft.controlId);
       await answer(query, 'لغو شد.');
-      await sendText(chatId, 'لغو شد. برای پست جدید دکمه‌ی پایین را بزن 👇');
+      await sendText(chatId, 'لغو شد. متن پست بعدی را همین‌جا بفرست.');
       return;
     }
 
-    if (query.data === 'edit') {
-      await answer(query, 'متن را ویرایش کن و دوباره بفرست.');
-      await sendText(
-        chatId,
-        '✏️ همین متن را ویرایش کن و دوباره بفرست؛ پیش‌نمایش تازه ساخته می‌شود:\n\n' +
-          (draft.raw || draft.text),
-      );
-      return;
-    }
 
     if (query.data !== 'publish') return;
 

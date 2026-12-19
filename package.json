@@ -1,1 +1,17 @@
-{"description":"Private Telegram bot that builds Erffan Hub channel posts with colored rich-message buttons (Telegram Serverless).","devDependencies":{"@tgcloud/cli":"^0.2.0"},"engines":{"node":">=18"},"name":"erffanhub-post-bot","private":true,"scripts":{"check":"node --check tgcloud/schema.js && node --check tgcloud/lib/config.js && node --check tgcloud/lib/pure.js && node --check tgcloud/lib/rich-buttons.js && node --check tgcloud/lib/store.js && node --check tgcloud/lib/flow.js && node --check tgcloud/handlers/message.js && node --check tgcloud/handlers/callback_query.js","test":"node --test \"test/*.test.js\""},"type":"module","version":"1.0.0"}
+{
+  "description": "Private Telegram bot that builds Erffan Hub channel posts with colored rich-message buttons (Telegram Serverless).",
+  "devDependencies": {
+    "@tgcloud/cli": "^0.2.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "erffanhub-post-bot",
+  "private": true,
+  "scripts": {
+    "check": "node --check tgcloud/schema.js && node --check tgcloud/lib/config.js && node --check tgcloud/lib/pure.js && node --check tgcloud/lib/rich-buttons.js && node --check tgcloud/lib/store.js && node --check tgcloud/lib/flow.js && node --check tgcloud/handlers/message.js && node --check tgcloud/handlers/callback_query.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "type": "module",
+  "version": "1.1.0"
+}

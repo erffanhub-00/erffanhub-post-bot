@@ -13,7 +13,6 @@ const flow = createFlow({
   cfg: {
     channel: rawConfig.CHANNEL || '@erffan_hub',
     setupCodeHash: rawConfig.SETUP_CODE_HASH || '',
-    builderUrl: rawConfig.BUILDER_URL || '',
   },
 });
 

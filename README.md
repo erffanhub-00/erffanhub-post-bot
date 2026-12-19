@@ -38,9 +38,10 @@ Rules of the format:
   (`#Tools@erffan_hub`), so it only searches inside the channel,
   never mixed into a Persian sentence. Erffan Hub shelves:
   `#Learn` `#CheatSheet` `#Tools` `#Help` `#Showcase`.
-- Every line renders as its own spaced paragraph, so short lines
-  keep their breathing room. The first line is the title heading,
-  a `---` line is a divider and a `> …` line is a quote.
+- Lines of one section stay together and a blank line starts a
+  new paragraph — the same layout as a hand-written channel post.
+  The first line is the title, same size as the body, and a
+  `> …` line is a quote.
 - Every other line is post text. A malformed button line is a
   Persian error message, never silent post text — fix it and
   resend.
