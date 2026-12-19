@@ -2,7 +2,7 @@
 // plain Node: draft/button parsing, channel validation, menu and
 // guide texts.
 
-import { urlButton } from './buttons.js';
+import { anyButton } from './buttons.js';
 
 export const MAX_TEXT_LENGTH = 4000;
 // Telegram inline keyboards: up to 8 buttons per row; the total
@@ -58,10 +58,21 @@ function checkUrl(text, url) {
 function parseButtonLine(line) {
   const match = String(line).trim().match(BUTTON_LINE);
   if (!match) return null;
-  const [, color, label, url] = match;
+  const [, color, label, value] = match;
   const text = label.trim();
-  checkUrl(text, url);
-  return urlButton(text, url, STYLES[color.toLowerCase()]);
+  const style = STYLES[color.toLowerCase()];
+  // The value picks the kind: a link, «callback:…», «copy:…» or
+  // «disabled». The builder site writes these; by hand a link is
+  // all anyone needs.
+  if (value.startsWith('callback:')) {
+    return anyButton(text, 'callback', value.slice(9), style);
+  }
+  if (value.startsWith('copy:')) {
+    return anyButton(text, 'copy', decodeURIComponent(value.slice(5)), style);
+  }
+  if (value === 'disabled') return anyButton(text, 'disabled', '', style);
+  checkUrl(text, value);
+  return anyButton(text, 'url', value, style);
 }
 
 // One mode-A button input → { text, url } (color chosen later), or
@@ -99,33 +110,57 @@ export const SAMPLE_DRAFT = [
   '#Learn@erffan_hub',
 ].join('\n');
 
-// Mode B draft text → { text, rows }. The user chooses the button
-// layout inside the text: one button line is one row under the
-// post, and buttons joined with « + » sit side by side.
+// Mode B draft text → { text, rows, blocks, interleaved }. Button
+// lines keep their exact place: a line in the middle of the text
+// stays in the middle (rich form), lines at the end sit under a
+// normal message. Buttons joined with « + » sit side by side.
 export function parseDraft(input) {
-  const textLines = [];
+  const blocks = [];
   const rows = [];
+  const textLines = [];
+  let paragraph = [];
+
+  const flushParagraph = () => {
+    const text = paragraph.join('\n').trim();
+    paragraph = [];
+    if (text) blocks.push({ type: 'paragraph', text });
+  };
 
   for (const rawLine of String(input ?? '').replace(/\r\n?/g, '\n').split('\n')) {
     const line = rawLine.trim();
     const segments = line.split(' + ');
-    if (segments.every((segment) => BUTTON_LINE.test(segment.trim()))) {
+    if (line && segments.every((segment) => BUTTON_LINE.test(segment.trim()))) {
       if (segments.length > MAX_ROW_BUTTONS) {
         throw new DraftError('در هر ردیف حداکثر ۸ دکمه می‌شود؛ بقیه را در خط بعدی بگذار.');
       }
-      rows.push(segments.map((segment) => parseButtonLine(segment)));
+      flushParagraph();
+      const row = segments.map((segment) => parseButtonLine(segment));
+      rows.push(row);
+      blocks.push({ type: 'buttons', align: 'right', buttons: row });
     } else if (LOOKS_LIKE_BUTTON.test(line)) {
       throw new DraftError(
         'یک خط دکمه درست نوشته نشده. قالب درست این است:\nسبز | متن دکمه | https://example.com',
       );
+    } else if (!line) {
+      flushParagraph();
+      textLines.push('');
     } else {
+      paragraph.push(rawLine.replace(/\s+$/, ''));
       textLines.push(rawLine.replace(/\s+$/, ''));
     }
   }
+  flushParagraph();
 
   while (textLines.length && !textLines[0].trim()) textLines.shift();
   while (textLines.length && !textLines[textLines.length - 1].trim()) textLines.pop();
   const text = textLines.join('\n');
+  // Interleaved = a button row with text after it. Those publish
+  // rich so the buttons stay in the middle; buttons only at the
+  // end publish as a normal message.
+  const lastText = blocks.map((b) => b.type).lastIndexOf('paragraph');
+  const interleaved = blocks.some(
+    (block, i) => block.type === 'buttons' && i < lastText,
+  );
 
   if (!text) {
     throw new DraftError(
@@ -140,7 +175,7 @@ export function parseDraft(input) {
   if (text.length > MAX_TEXT_LENGTH) {
     throw new DraftError('متن پست خیلی بلند است؛ کوتاهش کن و دوباره بفرست.');
   }
-  return { text, rows };
+  return { text, rows, blocks, interleaved };
 }
 
 export function menuText(channel) {
@@ -177,6 +212,7 @@ export function helpText() {
     'حالت ۲ — دکمه داخل متن:',
     'همه‌چیز را در یک پیام می‌نویسی. هر خطی که این قالب را داشته باشد دکمه می‌شود: رنگ | متن دکمه | لینک',
     'هر خط دکمه یعنی یک ردیف. دکمه‌های یک ردیف را با + در همان خط کنار هم بیاور؛ هر چند تا که خواستی.',
+    'خط دکمه را هر جای متن بگذاری همان‌جا می‌نشیند: وسط متن یعنی دکمه وسط پیام، آخر متن یعنی دکمه زیر پیام معمولی. در سایت پیام‌ساز همین را با بلاک‌ها می‌سازی.',
     'رنگ را اول خط بنویس: سبز، آبی، قرمز یا خاکستری. خط دکمه خراب باشد ربات اخطار می‌دهد و چیزی منتشر نمی‌شود.',
     '',
     'رنگ‌ها را چطور انتخاب کنی؟',

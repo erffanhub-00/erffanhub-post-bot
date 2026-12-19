@@ -2,54 +2,48 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { parseDraft } from '../tgcloud/lib/pure.js';
+
 const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
 const pure = html.match(/\/\*PURE-START\*\/([\s\S]*?)\/\*PURE-END\*\//)[1];
-const api = new Function(
-  `${pure}; return { botDraft, sendMessageJson, richJson, inlineKeyboard, parseImport, routeOneIssues };`,
-)();
+const api = new Function(`${pure}; return { botDraft, isInterleaved };`)();
 
 const state = {
-  text: 'عنوان\n\nمتن #Tools@erffan_hub',
-  dir: 'rtl', align: 'center', skip: true, mode: 'normal',
-  rows: [
-    [
-      { text: 'کانال', type: 'url', value: 'https://t.me/erffan_hub', color: 'green' },
-      { text: 'گیت‌هاب', type: 'url', value: 'https://github.com/erffanhub-00', color: 'glass' },
-    ],
-    [{ text: 'کپی', type: 'copy', value: 'hello', color: 'blue' }],
+  blocks: [
+    { type: 'text', text: 'عنوان\n\nمتن اول' },
+    {
+      type: 'row',
+      buttons: [
+        { text: 'کانال', type: 'url', value: 'https://t.me/erffan_hub', color: 'green' },
+        { text: 'کپی', type: 'copy', value: 'hello world', color: 'glass' },
+      ],
+    },
+    { type: 'text', text: 'متن دوم\n#Tools@erffan_hub' },
   ],
 };
 
-test('site exports bot draft with rows and + joins', () => {
+test('site draft keeps button rows between text blocks', () => {
   const draft = api.botDraft(state);
-  assert.match(draft, /سبز \| کانال \| https:\/\/t\.me\/erffan_hub \+ خاکستری \| گیت‌هاب/);
+  assert.equal(api.isInterleaved(state), true);
+  const parsed = parseDraft(draft);
+  assert.equal(parsed.interleaved, true);
+  assert.deepEqual(
+    parsed.blocks.map((b) => b.type),
+    ['paragraph', 'paragraph', 'buttons', 'paragraph'],
+  );
+  assert.equal(parsed.rows[0][0].style, 'success');
+  assert.equal(parsed.rows[0][1].copy_text.text, 'hello world');
 });
 
-test('site exports sendMessage and rich JSON with styles', () => {
-  const msg = api.sendMessageJson(state);
-  assert.equal(msg.skip_entity_detection, true);
-  assert.equal(msg.reply_markup.inline_keyboard[0][0].style, 'success');
-  assert.equal(msg.reply_markup.inline_keyboard[0][1].style, undefined);
-  const rich = api.richJson(state);
-  assert.equal(rich.rich_message.is_rtl, true);
-  assert.equal(rich.rich_message.blocks.at(-1).align, 'center');
+test('buttons only at the end are not interleaved', () => {
+  const end = { blocks: [state.blocks[0], state.blocks[1]] };
+  assert.equal(api.isInterleaved(end), false);
+  assert.equal(parseDraft(api.botDraft(end)).interleaved, false);
 });
 
-test('site import round-trips a bot draft', () => {
-  const parsed = api.parseImport(api.botDraft(state));
-  assert.equal(parsed.rows.length, 1);
-  assert.equal(parsed.rows[0].length, 2);
-  assert.match(parsed.text, /#Tools@erffan_hub/);
-});
-
-test('route one warns about non-link buttons, rich mode and formatting', () => {
-  const issues = api.routeOneIssues(state);
-  assert.deepEqual(issues.nonLink, ['کپی (کپی متن)']);
-  assert.equal(issues.rich, false);
-  assert.equal(issues.formatting, false);
-  const rich = api.routeOneIssues({ ...state, mode: 'rich', text: '<b>عنوان</b>' });
-  assert.equal(rich.rich, true);
-  assert.equal(rich.formatting, true);
-  assert.match(html, /کپی پیش‌نویس و باز کردن ربات/);
+test('site is builder + publish only, no code exports', () => {
   assert.match(html, /انتشار در کانال من/);
+  assert.match(html, /کپی پیش‌نویس و باز کردن ربات/);
+  assert.match(html, /بلاک متن/);
+  assert.doesNotMatch(html, /Python|Fallback|خروجی کد|وارد کردن/);
 });

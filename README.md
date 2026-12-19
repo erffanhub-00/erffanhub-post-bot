@@ -86,24 +86,20 @@ view-post button remains.
 
 Prefer building in the browser? The
 [message builder](https://erffanhub-00.github.io/erffanhub-post-bot/)
-gives you the same button management: write the ready text, build
-rows freely (any number of buttons per row, each with its own color
-— green, blue, red, grey or glass — and type: link, callback, copy
-text or disabled badge), and watch the live Telegram preview in both
-forms: a normal message with buttons under it, or a Rich message
-with buttons inside the bubble. The main path is publishing to your own channel: one
-«copy draft and open the bot» button copies the draft and opens
+is a simple block editor: text blocks and button rows in any
+order, so buttons can sit in the middle of the message, not only
+at the end. Each row holds any number of buttons (Telegram's cap
+is 8), each with its own color — green, blue, red, grey or glass
+— and type: link, callback, copy text or disabled badge. The
+live preview shows the exact layout. Publishing is one button:
+«copy draft and open the bot» copies the draft and opens
 @erffanhub_post_bot — paste it in the in-text mode, preview, and
-publish. Register your channel once in «کانال من» and make the bot
-an admin there first. That route carries link buttons in a normal
-message; the site warns before skipping callback, copy-text or
-disabled buttons, Rich mode, or HTML formatting, and offers
-converting them instead. For your own bot there are also Bot API
-JSON for
-`sendMessage` or `sendRichMessage`, ready JavaScript and Python
-snippets, and a fallback keyboard. Drafts and JSON import back into
-the editor, your work autosaves, and a share link carries the whole
-message. The site never asks for a token.
+publish to your own channel. Register your channel once in
+«کانال من» and make the bot an admin there first. Buttons in the
+middle publish inside the message body; buttons only at the end
+publish as a normal message with colored buttons under it. Your
+work autosaves in the browser, and the site never asks for a
+token.
 
 ## Run your own copy
 

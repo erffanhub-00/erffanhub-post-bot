@@ -16,6 +16,16 @@ function button(text, action, style) {
 
 export const urlButton = (text, url, style) => button(text, { url }, style);
 
+// Any button kind the builder offers: link, callback, copy-text,
+// disabled badge. Rich messages carry all of them inside the
+// bubble; a normal message carries them in the inline keyboard.
+export function anyButton(text, kind, value, style) {
+  if (kind === 'callback') return button(text, { callback_data: value }, style);
+  if (kind === 'copy') return button(text, { copy_text: { text: value } }, style);
+  if (kind === 'disabled') return button(text, { disabled: {} }, style);
+  return urlButton(text, value, style);
+}
+
 function checkRows(rows) {
   for (const row of rows) {
     if (!Array.isArray(row) || row.length < 1 || row.length > 8) {
@@ -39,4 +49,24 @@ export function sendPost(api, chatId, text, rows) {
     ...(rows.length ? { reply_markup: inlineKeyboard(rows) } : {}),
     link_preview_options: { is_disabled: true },
   });
+}
+
+// Buttons in the middle of the text only exist inside the bubble:
+// a rich message whose blocks keep the exact order the user built
+// (paragraph, button row, paragraph, …).
+export function sendRichPost(api, chatId, blocks) {
+  return api.sendRichMessage({
+    chat_id: chatId,
+    rich_message: { is_rtl: true, blocks },
+  });
+}
+
+// One draft, two forms: buttons only at the end publish as a
+// normal message (hand-written look); buttons interleaved with
+// text publish rich so their place in the middle survives.
+export function sendDraft(api, chatId, draft) {
+  if (draft.blocks && draft.interleaved) {
+    return sendRichPost(api, chatId, draft.blocks);
+  }
+  return sendPost(api, chatId, draft.text, draft.rows);
 }

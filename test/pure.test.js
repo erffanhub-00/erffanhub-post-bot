@@ -115,3 +115,20 @@ test('a row over the Telegram limit is a Persian error', () => {
   const row = Array.from({ length: 9 }, (_, i) => `سبز | دکمه ${i} | https://example.com`).join(' + ');
   assert.throws(() => parseDraft(`عنوان\n${row}`), DraftError);
 });
+
+test('buttons only at the end stay a normal message draft', () => {
+  const draft = parseDraft('عنوان\n\nمتن\nسبز | سایت | https://example.com');
+  assert.equal(draft.interleaved, false);
+  assert.deepEqual(draft.blocks.map((b) => b.type), ['paragraph', 'paragraph', 'buttons']);
+});
+
+test('callback, copy and disabled buttons parse from a site draft', () => {
+  const draft = parseDraft(
+    'متن\nسبز | واکنش | callback:like + آبی | کپی | copy:hello%20world + خاکستری | نشان | disabled\nادامه',
+  );
+  const [a, b, c] = draft.rows[0];
+  assert.equal(a.callback_data, 'like');
+  assert.equal(b.copy_text.text, 'hello world');
+  assert.deepEqual(c.disabled, {});
+  assert.equal(draft.interleaved, true);
+});

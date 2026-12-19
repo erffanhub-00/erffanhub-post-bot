@@ -15,7 +15,10 @@
 //     previous button or on a new row, any mix. The preview's
 //     keyboard updates after every change.
 //  B) «حالت داخل متن» — one copy-ready draft with pipe button
-//     lines («سبز | متن | لینک», « + » for side by side).
+//     lines («سبز | متن | لینک», « + » for side by side). Button
+//     lines keep their place: interleaved with text they publish
+//     rich (buttons inside the bubble, mid-message); only at the
+//     end they publish as a normal message.
 // Either way the user sees the exact preview and publishes only by
 // tapping «انتشار».
 //
@@ -36,7 +39,7 @@ import {
   parseDraft,
   parsePlainButton,
 } from './pure.js';
-import { sendPost, urlButton } from './buttons.js';
+import { sendDraft, sendPost, urlButton } from './buttons.js';
 
 const MENU_KEYBOARD = [
   [{ text: '📝 متن آماده + دکمه‌ها', callback_data: 'menu:ready' }],
@@ -133,7 +136,7 @@ export function createFlow({ api, store }) {
   }
 
   async function showPreview(chatId, draft) {
-    const preview = await sendPost(api, chatId, draft.text, draft.rows);
+    const preview = await sendDraft(api, chatId, draft);
     let control;
     try {
       control = await api.sendMessage({
@@ -700,7 +703,7 @@ export function createFlow({ api, store }) {
     try {
       // Plain message to the user's own channel: discussion and
       // comments stay open exactly as on a hand-written post.
-      published = await sendPost(api, channel, draft.text, draft.rows);
+      published = await sendDraft(api, channel, draft);
     } catch {
       await answer(
         query,

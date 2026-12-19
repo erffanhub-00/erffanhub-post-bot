@@ -16,6 +16,7 @@ function fakeApi() {
   return {
     calls,
     sendMessage: record('sendMessage'),
+    sendRichMessage: record('sendRichMessage'),
     deleteMessage: record('deleteMessage'),
     editMessageText: record('editMessageText'),
     editMessageReplyMarkup: record('editMessageReplyMarkup'),
@@ -269,12 +270,19 @@ test('mode B: inline pipe draft still works and publishes to own channel', async
     draft.rows[0].map((b) => b.style),
     ['success', 'primary'],
   );
+  // Buttons sit between title and hashtag: interleaved, so the
+  // post publishes rich with the row in the middle.
+  assert.equal(draft.interleaved, true);
   api.calls.length = 0;
   await flow.handleCallback(callback(BOB, 'publish'));
   const sent = api.calls.find(
-    (c) => c.method === 'sendMessage' && c.params.chat_id === '@bob_channel',
+    (c) => c.method === 'sendRichMessage' && c.params.chat_id === '@bob_channel',
   );
   assert.ok(sent);
+  assert.deepEqual(
+    sent.params.rich_message.blocks.map((b) => b.type),
+    ['paragraph', 'buttons', 'paragraph'],
+  );
 });
 
 test('per-user isolation: channels, drafts and wizards do not mix', async () => {
