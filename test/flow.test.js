@@ -104,7 +104,7 @@ test('owner draft gets preview plus publish/cancel controls', async () => {
   assert.equal(api.calls[0].params.chat_id, OWNER);
   assert.equal(api.calls[1].method, 'sendMessage');
   const buttons = api.calls[1].params.reply_markup.inline_keyboard[0];
-  assert.deepEqual(buttons.map((b) => b.callback_data), ['publish', 'cancel']);
+  assert.deepEqual(buttons.map((b) => b.callback_data), ['publish', 'edit', 'cancel']);
   const draft = JSON.parse(store.map.get('draft'));
   assert.equal(draft.text, 'متن پست');
   assert.equal(draft.rows[0][0].style, 'success');
