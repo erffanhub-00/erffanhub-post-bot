@@ -26,8 +26,8 @@ test('parses colored buttons, one per row, after the text', () => {
 });
 
 test('accepts English color names', () => {
-  const draft = parseDraft('green | Read | https://example.com\ngray | Old | https://example.com/old');
-  assert.equal(draft.text, '');
+  const draft = parseDraft('Title\ngreen | Read | https://example.com\ngray | Old | https://example.com/old');
+  assert.equal(draft.text, 'Title');
   assert.deepEqual(draft.rows, [
     [{ text: 'Read', url: 'https://example.com', style: 'success' }],
     [{ text: 'Old', url: 'https://example.com/old' }],
@@ -54,7 +54,7 @@ test('parses without a URL global, like the tgcloud runtime', () => {
   const saved = globalThis.URL;
   globalThis.URL = undefined;
   try {
-    const draft = parseDraft('سبز | سایت | https://example.com/path?q=1');
+    const draft = parseDraft('عنوان\nسبز | سایت | https://example.com/path?q=1');
     assert.equal(draft.rows[0][0].url, 'https://example.com/path?q=1');
     assert.throws(() => parseDraft('سبز | تست | example'), DraftError);
   } finally {
