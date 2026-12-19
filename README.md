@@ -11,9 +11,15 @@ silence.
 
 ## Tutorial: making a post
 
-Send the draft as a private message to the bot. One copy-ready
-block is the whole input — short title, simple body, hashtag on
-its own line, then one button per line:
+`/start` opens a menu with two ways to build a post:
+
+- **Step by step** — the bot walks you through it: title, body,
+  buttons (one per message), button layout (stacked or side by
+  side), hashtag shelf, then the exact preview. Every step has
+  back and cancel buttons.
+- **One message** — send the whole copy-ready draft at once:
+  short title, simple body, hashtag on its own line, then one
+  button per line:
 
 ```text
 🧰 Post title

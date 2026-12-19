@@ -77,12 +77,12 @@ test('wrong setup code claims nothing and stays silent', async () => {
   assert.deepEqual(api.calls, []);
 });
 
-test('right setup code claims ownership and sends help', async () => {
+test('right setup code claims ownership and sends the menu', async () => {
   const { api, store, flow } = await makeFlow();
   await flow.handleMessage(message(OWNER, `/setup ${CODE}`));
   assert.equal(store.map.get('owner'), String(OWNER));
   assert.equal(api.calls.length, 1);
-  assert.match(api.calls[0].params.text, /راه‌اندازی شد/);
+  assert.match(api.calls[0].params.text, /پست‌ساز کانال/);
 });
 
 test('non-owner and group messages are silently ignored', async () => {
@@ -201,4 +201,32 @@ test('notices replace each other and a good draft clears them', async () => {
     .map((c) => c.params.message_id);
   assert.deepEqual(deleted.sort(), [warningId, 900].sort());
   assert.equal(store.map.get('notice'), '');
+});
+
+test('wizard walks title, body, buttons, layout, hashtag to preview', async () => {
+  const { api, store, flow } = await claimedFlow();
+  await flow.handleCallback(callback(OWNER, 'menu:wizard'));
+  await flow.handleMessage(message(OWNER, 'عنوان پست'));
+  await flow.handleMessage(message(OWNER, 'متن پست\nخط دوم'));
+  await flow.handleMessage(message(OWNER, 'سبز | کانال | https://t.me/erffan_hub'));
+  await flow.handleMessage(message(OWNER, 'آبی | سایت | https://example.com'));
+  await flow.handleCallback(callback(OWNER, 'wiz:buttons-done'));
+  await flow.handleCallback(callback(OWNER, 'wiz:layout:side'));
+  await flow.handleCallback(callback(OWNER, 'wiz:tag:Tools'));
+
+  const draft = JSON.parse(store.map.get('draft'));
+  assert.equal(draft.text, 'عنوان پست\n\nمتن پست\nخط دوم\n\n#Tools@erffan_hub');
+  assert.equal(draft.rows.length, 1);
+  assert.equal(draft.rows[0].length, 2);
+  assert.equal(store.map.get('wizard'), '');
+  const preview = api.calls.filter((c) => c.method === 'sendMessage').at(-2);
+  assert.equal(preview.params.text, draft.text);
+});
+
+test('wizard cancel returns to the menu and clears state', async () => {
+  const { store, flow } = await claimedFlow();
+  await flow.handleCallback(callback(OWNER, 'menu:wizard'));
+  await flow.handleMessage(message(OWNER, 'عنوان'));
+  await flow.handleCallback(callback(OWNER, 'wiz:cancel'));
+  assert.equal(store.map.get('wizard'), '');
 });

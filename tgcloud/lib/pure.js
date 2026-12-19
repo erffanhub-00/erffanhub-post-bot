@@ -31,6 +31,39 @@ const LOOKS_LIKE_BUTTON =
 
 export class DraftError extends Error {}
 
+// One button line → one colored URL button, or null when the line
+// is not a button line. A bad link is a Persian DraftError.
+export function parseButtonLine(line) {
+  const match = String(line).trim().match(BUTTON_LINE);
+  if (!match) return null;
+  const [, color, label, url] = match;
+  const text = label.trim();
+  // No URL global in the tgcloud runtime: validate by shape.
+  if (!/^https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?$/.test(url)) {
+    throw new DraftError(
+      `لینک دکمه «${text}» درست نیست؛ باید با http یا https شروع شود.`,
+    );
+  }
+  return urlButton(text, url, STYLES[color.toLowerCase()]);
+}
+
+export const SHELVES = ['Learn', 'CheatSheet', 'Tools', 'Help', 'Showcase'];
+
+export const SAMPLE_DRAFT = [
+  '🛠 ابزارت را قشنگ‌تر کن، نه شلوغ‌تر',
+  '',
+  'بیشتر ابزارها از کمبود امکانات نمی‌میرن؛',
+  'از شلوغی می‌میرن.',
+  '',
+  'هر دکمه و هر گزینه باید یک دلیل داشته باشه.',
+  'اگر دلیلی نداره، حذفش کن.',
+  'سبز | 📣 کانال Erffan Hub | https://t.me/erffan_hub + آبی | 💻 گیت‌هاب من | https://github.com/erffanhub-00',
+  '',
+  '💬 تو کدوم ابزار را فقط به خاطر سادگی‌اش دوست داری؟',
+  'توی کامنت‌ها بنویس.',
+  '#Learn@erffan_hub',
+].join('\n');
+
 // Draft text → { text, rows }. The user chooses the button layout:
 // one button line is one row under the post, and buttons joined
 // with « + » on one line sit side by side in that row.
@@ -43,17 +76,7 @@ export function parseDraft(input) {
     const line = rawLine.trim();
     const segments = line.split(' + ');
     if (segments.every((segment) => BUTTON_LINE.test(segment.trim()))) {
-      const row = segments.map((segment) => {
-        const [, color, label, url] = segment.trim().match(BUTTON_LINE);
-        const text = label.trim();
-        // No URL global in the tgcloud runtime: validate by shape.
-        if (!/^https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?$/.test(url)) {
-          throw new DraftError(
-            `لینک دکمه «${text}» درست نیست؛ باید با http یا https شروع شود.`,
-          );
-        }
-        return urlButton(text, url, STYLES[color.toLowerCase()]);
-      });
+      const row = segments.map((segment) => parseButtonLine(segment));
       rows.push(row);
       items.push({ type: 'buttons', rows: [row] });
     } else if (LOOKS_LIKE_BUTTON.test(line)) {
@@ -89,31 +112,37 @@ export function parseDraft(input) {
   return { text, rows, items: items.filter((i) => i.type !== 'break') };
 }
 
+export function menuText() {
+  return [
+    'سلام 👋 پست‌ساز کانال Erffan Hub اینجاست.',
+    '',
+    'چطور پست بسازیم؟',
+    '• مرحله‌ای: قدم‌به‌قدم با هم می‌سازیمش.',
+    '• یکجا: متن کامل آماده را همین‌جا بفرست.',
+    '',
+    'در هر دو حالت اول پیش‌نمایش دقیق را می‌بینی و فقط با «انتشار» در کانال منتشر می‌شود.',
+  ].join('\n');
+}
+
 export function helpText() {
   return [
-    'سلام 👋 این ربات برای یک سبک خاص از پست‌های کانال است: متن تمیز با دکمه‌های رنگی زیر پست.',
+    '📖 راهنمای پست‌ساز',
     '',
-    '۱. متن کامل پست را همین‌جا یکجا بفرست.',
-    '۲. پیش‌نمایش دقیقش را می‌بینی.',
-    '۳. «انتشار» را بزن تا در کانال منتشر شود؛ «لغو» یعنی هیچ‌چیز منتشر نمی‌شود.',
+    'دو راه ساخت پست:',
+    '۱. مرحله‌ای — ربات قدم‌به‌قدم می‌پرسد: عنوان، متن، دکمه‌ها، چیدمان، هشتگ.',
+    '۲. یکجا — متن کامل را در یک پیام بفرست.',
     '',
-    'قالب پست:',
-    '• خط اول عنوان است.',
-    '• خط خالی یعنی پاراگراف جدید.',
-    '• هر خط دکمه یعنی یک ردیف زیر پست: سبز | متن دکمه | https://example.com',
-    '• دکمه‌ها را با + در یک خط بیاور تا کنار هم بنشینند:',
+    'قالب متن یکجا:',
+    '• خط اول عنوان است؛ خط خالی یعنی پاراگراف جدید.',
+    '• هر خط دکمه یعنی یک ردیف زیر پست:',
+    'سبز | متن دکمه | https://example.com',
+    '• دکمه‌ها با + در یک خط، کنار هم می‌نشینند:',
     'سبز | کانال | https://t.me/erffan_hub + آبی | سایت | https://example.com',
-    '• رنگ‌ها: سبز، آبی، قرمز، خاکستری.',
-    '• هشتگ آخر پیام، بعد از دکمه‌ها: #Tools@erffan_hub',
-    '• خط با > نقل‌قول می‌شود.',
+    '• رنگ‌ها: سبز اقدام اصلی، آبی لینک دوم، خاکستری خنثی، قرمز فقط هشدار واقعی.',
+    '• هشتگ آخر پیام و با آیدی کانال: #Tools@erffan_hub',
+    '• قفسه‌ها: #Learn #CheatSheet #Tools #Help #Showcase',
     '',
-    'نمونه:',
-    '📋 دستورها رو حفظ نکن',
-    '',
-    'هیچ‌کس همه‌ی دستورها رو حفظ نیست.',
-    'آدم حرفه‌ای سریع پیداشون می‌کنه.',
-    'سبز | 📚 چیت‌شیت گیت | https://example.com',
-    '#CheatSheet@erffan_hub',
+    'مدیریت پیام‌ها خودکار است: همیشه یک پیش‌نمایش زنده، لغو همه‌چیز را پاک می‌کند و بعد از انتشار فقط «منتشر شد» با لینک پست می‌ماند.',
   ].join('\n');
 }
 
