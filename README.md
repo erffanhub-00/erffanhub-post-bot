@@ -39,7 +39,8 @@ Rules of the format:
   never mixed into a Persian sentence. Erffan Hub shelves:
   `#Learn` `#CheatSheet` `#Tools` `#Help` `#Showcase`.
 - Every line renders as its own spaced paragraph, so short lines
-  keep their breathing room.
+  keep their breathing room. The first line is the title heading,
+  a `---` line is a divider and a `> …` line is a quote.
 - Every other line is post text. A malformed button line is a
   Persian error message, never silent post text — fix it and
   resend.

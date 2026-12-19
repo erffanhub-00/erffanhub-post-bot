@@ -67,10 +67,13 @@ test('empty and over-long drafts are errors', () => {
   assert.throws(() => parseDraft('ا'.repeat(4001)), DraftError);
 });
 
-test('every line renders as its own spaced paragraph', () => {
-  const rich = richMessage('عنوان\nخط اول\n\nخط دوم', []);
-  assert.deepEqual(
-    rich.blocks.map((b) => b.text),
-    ['عنوان', 'خط اول', 'خط دوم'],
-  );
+test('title, divider, quote and spaced paragraphs render rich', () => {
+  const rich = richMessage('عنوان\nخط اول\n---\n> نقل‌قول\nخط دوم', []);
+  assert.deepEqual(rich.blocks, [
+    { type: 'heading', size: 2, text: 'عنوان' },
+    { type: 'paragraph', text: 'خط اول' },
+    { type: 'divider' },
+    { type: 'blockquote', blocks: [{ type: 'paragraph', text: 'نقل‌قول' }] },
+    { type: 'paragraph', text: 'خط دوم' },
+  ]);
 });
