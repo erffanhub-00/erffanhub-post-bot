@@ -142,11 +142,15 @@ export function createFlow({ api, store, cfg }) {
       return;
     }
     if (/^\/(start|help)(@\S+)?$/.test(text) || text.startsWith('/')) {
+      // Reply-keyboard Web App button: only this launch type lets
+      // the Mini App sendData back to the bot (inline cannot).
       const markup = cfg.builderUrl
         ? {
-            inline_keyboard: [
+            keyboard: [
               [{ text: '📣 ساخت پست', web_app: { url: cfg.builderUrl } }],
             ],
+            resize_keyboard: true,
+            is_persistent: true,
           }
         : undefined;
       await sendText(chatId, helpText(), markup);
