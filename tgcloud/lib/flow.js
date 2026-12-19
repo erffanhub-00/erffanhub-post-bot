@@ -33,13 +33,14 @@ export function createFlow({ api, store, cfg }) {
     }
   }
 
-  async function sendText(chatId, text) {
+  async function sendText(chatId, text, replyMarkup) {
     await clearNotice(chatId);
     try {
       const sent = await api.sendMessage({
         chat_id: chatId,
         text,
         link_preview_options: { is_disabled: true },
+        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
       });
       if (sent?.message_id) {
         await store.setSetting(NOTICE_KEY, String(sent.message_id));
@@ -136,16 +137,23 @@ export function createFlow({ api, store, cfg }) {
 
     if (userId !== owner) return; // everyone else: silence
 
+    if (message.web_app_data?.data) {
+      await handleDraft(chatId, message.web_app_data.data, message.message_id);
+      return;
+    }
+    if (/^\/(start|help)(@\S+)?$/.test(text) || text.startsWith('/')) {
+      const markup = cfg.builderUrl
+        ? {
+            inline_keyboard: [
+              [{ text: '📣 ساخت پست', web_app: { url: cfg.builderUrl } }],
+            ],
+          }
+        : undefined;
+      await sendText(chatId, helpText(), markup);
+      return;
+    }
     if (!text) {
       await sendText(chatId, 'فقط متن می‌فرستم؛ متن پست را بفرست.');
-      return;
-    }
-    if (/^\/(start|help)(@\S+)?$/.test(text)) {
-      await sendText(chatId, helpText());
-      return;
-    }
-    if (text.startsWith('/')) {
-      await sendText(chatId, helpText());
       return;
     }
     await handleDraft(chatId, message.text, message.message_id);
