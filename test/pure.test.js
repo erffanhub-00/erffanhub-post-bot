@@ -70,11 +70,11 @@ test('empty and over-long drafts are errors', () => {
 test('title, divider, quote and spaced paragraphs render rich', () => {
   const rich = richMessage('عنوان\nخط اول\n---\n> نقل‌قول\nخط دوم', []);
   assert.deepEqual(rich.blocks, [
-    { type: 'heading', size: 6, text: 'عنوان' },
-    { type: 'paragraph', text: 'خط اول' },
+    { type: 'heading', size: 5, text: 'عنوان' },
+    { type: 'heading', size: 6, text: 'خط اول' },
     { type: 'divider' },
     { type: 'blockquote', blocks: [{ type: 'paragraph', text: 'نقل‌قول' }] },
-    { type: 'paragraph', text: 'خط دوم' },
+    { type: 'heading', size: 6, text: 'خط دوم' },
   ]);
 });
 

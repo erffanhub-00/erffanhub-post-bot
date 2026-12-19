@@ -55,7 +55,7 @@ function checkRows(rows) {
 export function richMessage(text, rows = [], { rtl = true, items = null } = {}) {
   checkRows(rows);
   const lineBlock = (line, isTitle) => {
-    if (isTitle) return { type: 'heading', size: 6, text: line };
+    if (isTitle) return { type: 'heading', size: 5, text: line };
     if (line === '---') return { type: 'divider' };
     if (line.startsWith('> ')) {
       return {
@@ -72,7 +72,9 @@ export function richMessage(text, rows = [], { rtl = true, items = null } = {}) 
         cells: [[{ text: line, align: 'right', valign: 'middle' }]],
       };
     }
-    return { type: 'paragraph', text: line };
+    // Paragraphs render oversized next to the title; the smallest
+    // heading matches the hand-written post's uniform text size.
+    return { type: 'heading', size: 6, text: line };
   };
   const buttonBlock = (buttons) => ({
     type: 'buttons',
