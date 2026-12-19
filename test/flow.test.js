@@ -17,8 +17,7 @@ function fakeApi() {
   };
   return {
     calls,
-    sendRichMessage: record('sendRichMessage'),
-    sendMessage: record('sendMessage'),
+        sendMessage: record('sendMessage'),
     deleteMessage: record('deleteMessage'),
     editMessageText: record('editMessageText'),
     answerCallbackQuery: record('answerCallbackQuery'),
@@ -100,7 +99,7 @@ test('owner draft gets preview plus publish/cancel controls', async () => {
   await flow.handleMessage(
     message(OWNER, 'متن پست\nسبز | خواندن | https://example.com'),
   );
-  assert.equal(api.calls[0].method, 'sendRichMessage');
+  assert.equal(api.calls[0].method, 'sendMessage');
   assert.equal(api.calls[0].params.chat_id, OWNER);
   assert.equal(api.calls[1].method, 'sendMessage');
   const buttons = api.calls[1].params.reply_markup.inline_keyboard[0];
@@ -127,7 +126,7 @@ test('publish sends to the channel, clears the draft, links the post', async () 
   api.calls.length = 0;
   await flow.handleCallback(callback(OWNER, 'publish'));
 
-  const sent = api.calls.find((c) => c.method === 'sendRichMessage');
+  const sent = api.calls.find((c) => c.method === 'sendMessage' && c.params.chat_id === '@erffan_hub');
   assert.equal(sent.params.chat_id, '@erffan_hub');
   assert.equal(store.map.get('draft'), '');
   const edit = api.calls.find((c) => c.method === 'editMessageText');
@@ -152,8 +151,8 @@ test('cancel deletes preview and controls and clears the draft', async () => {
 test('publish failure keeps the draft and shows a Persian error', async () => {
   const { api, store, flow } = await claimedFlow();
   await flow.handleMessage(message(OWNER, 'متن پست'));
-  const realSend = api.sendRichMessage;
-  api.sendRichMessage = async (params) => {
+  const realSend = api.sendMessage;
+  api.sendMessage = async (params) => {
     if (params.chat_id === '@erffan_hub') {
       const error = new Error('Forbidden');
       error.code = 403;

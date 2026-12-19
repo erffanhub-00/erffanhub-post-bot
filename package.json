@@ -1,5 +1,5 @@
 {
-  "description": "Private Telegram bot that builds Erffan Hub channel posts with colored rich-message buttons (Telegram Serverless).",
+  "description": "Private Telegram bot that builds Erffan Hub channel posts with colored buttons (Telegram Serverless).",
   "devDependencies": {
     "@tgcloud/cli": "^0.2.0"
   },

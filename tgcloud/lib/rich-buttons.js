@@ -1,11 +1,8 @@
-// Rich-message buttons (Bot API 10.3): colored buttons inside the
-// message bubble instead of an inline keyboard under it.
-//
-// This is the small, self-contained version: button builders, one
-// rich-message builder, and send/edit helpers that fall back to a
-// normal message + inline keyboard when Telegram rejects the rich
-// form with a compatibility error. No dependencies; `api` is the
-// Telegram Serverless sdk proxy (any Bot API method by name).
+// Colored buttons (Bot API button styles): green/blue/red/grey
+// inline buttons under a normal message. The post itself stays a
+// plain Telegram message, so its font, spacing and hashtag look
+// exactly like a hand-written channel post — rich messages change
+// the whole font and layout, which is not wanted here.
 
 const STYLES = new Set(['primary', 'success', 'danger']);
 
@@ -27,18 +24,6 @@ export function callbackButton(text, callbackData, style) {
   return button(text, { callback_data: callbackData }, style);
 }
 
-export function copyButton(text, copyText, style) {
-  const value = String(copyText ?? '').trim();
-  if (value.length < 1 || value.length > 256) {
-    throw new TypeError('copy_text must be 1-256 characters');
-  }
-  return button(text, { copy_text: { text: value } }, style);
-}
-
-// A non-interactive pill inside the bubble (e.g. a status badge).
-// It has no inline-keyboard equivalent, so the fallback drops it.
-export const disabledButton = (text, style) => button(text, { disabled: {} }, style);
-
 function checkRows(rows) {
   for (const row of rows) {
     if (!Array.isArray(row) || row.length < 1 || row.length > 8) {
@@ -47,128 +32,19 @@ function checkRows(rows) {
   }
 }
 
-// Draft → the `rich_message` object for sendRichMessage, in the
-// hand-written channel-post layout: normal-size title, grouped
-// lines with blank-line paragraphs, right-aligned colored buttons
-// where they were written, hashtag at the very bottom.
-export function richMessage(text, rows = [], { rtl = true, items = null } = {}) {
-  checkRows(rows);
-  const lineBlock = (line, isTitle) => {
-    if (isTitle) return { type: 'heading', size: 5, text: line };
-    if (line === '---') return { type: 'divider' };
-    if (line.startsWith('> ')) {
-      return {
-        type: 'blockquote',
-        blocks: [{ type: 'heading', size: 6, text: line.slice(2).trim() }],
-      };
-    }
-    // Hashtag-only line: a left-to-right mark pulls it to the
-    // bottom-left, opposite the RTL body, like a hand-written post.
-    if (/^#[\w@]+$/.test(line)) {
-      return { type: 'heading', size: 6, text: '\u200e' + line };
-    }
-    // Paragraphs render oversized next to the title; the smallest
-    // heading matches the hand-written post's uniform text size.
-    return { type: 'heading', size: 6, text: line };
-  };
-  const buttonBlock = (buttons) => ({
-    type: 'buttons',
-    align: 'left',
-    buttons,
-  });
-  if (Array.isArray(items) && items.length) {
-    let titleUsed = false;
-    const blocks = [];
-    for (const item of items) {
-      if (item.type === 'buttons') {
-        for (const buttons of item.rows) blocks.push(buttonBlock(buttons));
-      } else {
-        blocks.push(lineBlock(item.text, !titleUsed));
-        titleUsed = true;
-      }
-    }
-    return { is_rtl: rtl, blocks };
-  }
-  const lines = String(text)
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const paragraphs = lines.map((line, index) => lineBlock(line, index === 0));
-  return {
-    is_rtl: rtl,
-    blocks: [...paragraphs, ...rows.map(buttonBlock)],
-  };
-}
-
-// The same rows as a classic inline keyboard, for the fallback.
 export function inlineKeyboard(rows) {
   checkRows(rows);
-  const keyboard = rows
-    .map((row) => row.filter((b) => !b.disabled))
-    .filter((row) => row.length > 0);
-  return { inline_keyboard: keyboard };
+  return { inline_keyboard: rows.filter((row) => row.length > 0) };
 }
 
-// Fall back only on a compatibility rejection. Auth (401), blocked
-// (403) and rate-limit (429) errors would fail the same way — or
-// worse — on the retry, so they propagate.
-function shouldFallback(error) {
-  const code = error?.code;
-  return (
-    Number.isInteger(code) &&
-    code >= 400 &&
-    code < 500 &&
-    code !== 401 &&
-    code !== 403 &&
-    code !== 429
-  );
-}
-
-const isNotModified = (error) =>
-  String(error?.description || error?.message || '').includes(
-    'message is not modified',
-  );
-
-export async function sendRich(api, chatId, text, rows, items = null) {
-  if (typeof api.sendRichMessage === 'function') {
-    try {
-      return await api.sendRichMessage({
-        chat_id: chatId,
-        rich_message: richMessage(text, rows, { items }),
-      });
-    } catch (error) {
-      if (!shouldFallback(error)) throw error;
-    }
-  }
+// One normal message: the draft text as written (grouped lines,
+// blank-line paragraphs, hashtag last) with the colored buttons
+// under it. No link preview card.
+export function sendPost(api, chatId, text, rows) {
   return api.sendMessage({
     chat_id: chatId,
     text,
     reply_markup: inlineKeyboard(rows),
     link_preview_options: { is_disabled: true },
   });
-}
-
-export async function editRich(api, chatId, messageId, text, rows) {
-  try {
-    return await api.editMessageText({
-      chat_id: chatId,
-      message_id: messageId,
-      rich_message: richMessage(text, rows),
-    });
-  } catch (error) {
-    if (isNotModified(error)) return true; // already showing this
-    if (!shouldFallback(error)) throw error;
-  }
-  try {
-    return await api.editMessageText({
-      chat_id: chatId,
-      message_id: messageId,
-      text,
-      reply_markup: inlineKeyboard(rows),
-      link_preview_options: { is_disabled: true },
-    });
-  } catch (error) {
-    if (isNotModified(error)) return true;
-    throw error;
-  }
 }

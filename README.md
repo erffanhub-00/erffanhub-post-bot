@@ -4,9 +4,10 @@
 
 A private Telegram bot, running on Telegram Serverless, that builds
 posts for the [Erffan Hub](https://t.me/erffan_hub) channel with
-colored rich-message buttons inside the message bubble itself
-(Bot API 10.3). Only the channel owner can use it; everyone else
-gets silence.
+colored buttons under the post. The post itself is a normal
+Telegram message, so it looks exactly like a hand-written channel
+post. Only the channel owner can use it; everyone else gets
+silence.
 
 ## Tutorial: making a post
 
@@ -40,8 +41,6 @@ Rules of the format:
   `#Learn` `#CheatSheet` `#Tools` `#Help` `#Showcase`.
 - Lines of one section stay together and a blank line starts a
   new paragraph — the same layout as a hand-written channel post.
-  The first line is the title, same size as the body, and a
-  `> …` line is a quote.
 - Every other line is post text. A malformed button line is a
   Persian error message, never silent post text — fix it and
   resend.
@@ -50,10 +49,9 @@ Then:
 
 1. The bot shows the exact preview, plus «انتشار» (publish) and
    «لغو» (cancel). Nothing reaches the channel until publish.
-2. Publish posts it to the channel as a plain rich message, so
-   comments stay open exactly as on a hand-written post. If
-   Telegram ever rejects the rich form, the bot falls back to a
-   classic inline keyboard.
+2. Publish posts it to the channel as a normal message with the
+   colored buttons under it, so comments stay open exactly as on
+   a hand-written post.
 3. Cancel deletes the preview and publishes nothing. Sending a
    new draft replaces the pending preview.
 
@@ -100,7 +98,7 @@ an error, so you can fix it), and after publishing only one
 - `tgcloud/lib/flow.js` — all the logic, dependency-injected and
   tested with fakes.
 - `tgcloud/lib/pure.js` — draft parsing and the help text.
-- `tgcloud/lib/rich-buttons.js` — the small rich-buttons helper:
+- `tgcloud/lib/rich-buttons.js` — the small colored-buttons helper:
   colored in-bubble buttons, send/edit with inline-keyboard
   fallback, no dependencies.
 - `tgcloud/lib/store.js` + `tgcloud/schema.js` — one small

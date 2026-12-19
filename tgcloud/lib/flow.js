@@ -2,12 +2,12 @@
 // can be tested with fakes. Handlers only wire the real sdk in.
 //
 // Private channel-post builder: the owner sends a draft, sees the
-// exact rich-message preview, and publishes to the channel only by
+// exact preview, and publishes to the channel only by
 // tapping «انتشار». Before the owner claims the bot with the setup
 // code — and for everyone else, always — the bot stays silent.
 
 import { DraftError, helpText, parseDraft, sha256Hex } from './pure.js';
-import { sendRich } from './rich-buttons.js';
+import { sendPost } from './rich-buttons.js';
 
 const OWNER_KEY = 'owner';
 const DRAFT_KEY = 'draft';
@@ -64,7 +64,7 @@ export function createFlow({ api, store, cfg }) {
   }
 
   async function showPreview(chatId, draft) {
-    const preview = await sendRich(api, chatId, draft.text, draft.rows, draft.items);
+    const preview = await sendPost(api, chatId, draft.text, draft.rows);
     let control;
     try {
       control = await api.sendMessage({
@@ -188,9 +188,9 @@ export function createFlow({ api, store, cfg }) {
 
     let published;
     try {
-      // Plain rich message to the channel: discussion/comments stay
+      // Plain message to the channel: discussion/comments stay
       // open exactly as on a hand-written post.
-      published = await sendRich(api, cfg.channel, draft.text, draft.rows, draft.items);
+      published = await sendPost(api, cfg.channel, draft.text, draft.rows);
     } catch {
       await answer(
         query,

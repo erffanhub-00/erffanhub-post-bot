@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { DraftError, parseDraft } from '../tgcloud/lib/pure.js';
-import { richMessage } from '../tgcloud/lib/rich-buttons.js';
+import { inlineKeyboard } from '../tgcloud/lib/rich-buttons.js';
 
 test('parses colored buttons, one per row, after the text', () => {
   const draft = parseDraft(
@@ -67,25 +67,11 @@ test('empty and over-long drafts are errors', () => {
   assert.throws(() => parseDraft('ا'.repeat(4001)), DraftError);
 });
 
-test('title, divider, quote and spaced paragraphs render rich', () => {
-  const rich = richMessage('عنوان\nخط اول\n---\n> نقل‌قول\nخط دوم', []);
-  assert.deepEqual(rich.blocks, [
-    { type: 'heading', size: 5, text: 'عنوان' },
-    { type: 'heading', size: 6, text: 'خط اول' },
-    { type: 'divider' },
-    { type: 'blockquote', blocks: [{ type: 'heading', size: 6, text: 'نقل‌قول' }] },
-    { type: 'heading', size: 6, text: 'خط دوم' },
-  ]);
-});
-
-test('a hashtag line after the buttons stays at the very bottom', () => {
+test('post text keeps its layout and hashtag last, buttons colored', () => {
   const draft = parseDraft(
-    'عنوان\nسبز | سایت | https://example.com\n#Tools@erffan_hub',
+    'عنوان\n\nخط اول\nخط دوم\nسبز | سایت | https://example.com\n#Tools@erffan_hub',
   );
-  const rich = richMessage(draft.text, draft.rows, { items: draft.items });
-  assert.deepEqual(
-    rich.blocks.map((b) => b.type),
-    ['heading', 'buttons', 'heading'],
-  );
-  assert.equal(rich.blocks[2].text, '\u200e#Tools@erffan_hub');
+  assert.equal(draft.text, 'عنوان\n\nخط اول\nخط دوم\n#Tools@erffan_hub');
+  const keyboard = inlineKeyboard(draft.rows);
+  assert.equal(keyboard.inline_keyboard[0][0].style, 'success');
 });
