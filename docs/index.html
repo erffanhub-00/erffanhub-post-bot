@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>پست‌ساز Erffan Hub</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{--bg:#0e1621;--panel:#17212b;--panel2:#1c2a38;--text:#e8eef3;--muted:#8aa0b4;--accent:#2ea6ff;--green:#2fbf71;--red:#e5534b;--border:#24384a}
   *{box-sizing:border-box}
@@ -48,10 +49,13 @@
 <body>
 <header>
   <h1>📣 پست‌ساز Erffan Hub</h1>
-  <p>پست را بساز، پیش‌نمایش واقعی را ببین، کپی کن و در ربات پیست کن؛ ربات فقط منتشر می‌کند.</p>
+  <p>پست را بساز یا متن کامل را یکجا بچسبان؛ پیش‌نمایش را ببین و مستقیم برای ربات بفرست.</p>
 </header>
 <main>
   <section class="panel">
+    <label for="paste">متن کامل پست را یکجا بچسبان تا خودش تبدیل شود</label>
+    <textarea id="paste" placeholder="عنوان، متن، خط‌های دکمه و هشتگ را همه با هم اینجا بچسبان…"></textarea>
+    <button class="ghost" id="convert" type="button">🔄 تبدیل به پست</button>
     <label for="title">عنوان پست</label>
     <input id="title" placeholder="📋 دستورها رو حفظ نکن">
     <label for="body">متن پست — خط خالی یعنی پاراگراف جدید؛ خط با &gt; نقل‌قول می‌شود</label>
@@ -65,13 +69,14 @@
       <option>#Help</option>
       <option>#Showcase</option>
     </select>
+    <label for="after">متن بعد از دکمه‌ها (اختیاری)</label>
+    <textarea id="after" style="min-height:70px" placeholder="جمله‌ی پایانی یا سؤال کامنت‌ها…"></textarea>
     <label>دکمه‌ها — سبز اقدام اصلی، آبی لینک دوم، خاکستری خنثی، قرمز فقط هشدار</label>
     <div id="buttons"></div>
     <button class="ghost" id="add" type="button">➕ دکمه‌ی جدید</button>
     <div class="warn" id="warn"></div>
     <div class="actions">
-      <button class="primary" id="copy" type="button">📋 کپی متن پست</button>
-      <a class="open" href="https://t.me/erffanhub_post_bot" target="_blank" rel="noopener">باز کردن ربات</a>
+      <button class="primary" id="send" type="button">📣 ارسال به ربات</button>
     </div>
     <p class="hint">استاندارد پست: عنوان کوتاه، متن ساده و خلوت، حداکثر ۳ دکمه (۴ تا فقط وقتی واقعاً لازم است)، بدون لینک خام داخل متن. پیش‌نویس همین‌جا در مرورگرت ذخیره می‌شود.</p>
   </section>
@@ -84,7 +89,7 @@
 const $ = (id) => document.getElementById(id);
 const COLORS = { 'سبز':'green', 'آبی':'blue', 'قرمز':'red', 'خاکستری':'grey' };
 let state = JSON.parse(localStorage.getItem('post-builder') || 'null') || {
-  title:'', body:'', tag:'#Tools',
+  title:'', body:'', after:'', tag:'#Tools',
   buttons:[{color:'سبز',label:'',url:''}],
 };
 function save(){ localStorage.setItem('post-builder', JSON.stringify(state)); }
@@ -113,6 +118,8 @@ function draftLines(){
     .forEach((g,i) => { if (i) lines.push(''); g.split('\n').forEach(l => lines.push(l.trim())); });
   state.buttons.filter(b => b.label.trim() && b.url.trim())
     .forEach(b => lines.push(`${b.color} | ${b.label.trim()} | ${b.url.trim()}`));
+  (state.after || '').split(/\n\s*\n/).map(g => g.trim()).filter(Boolean)
+    .forEach(g => { lines.push(''); g.split('\n').forEach(l => lines.push(l.trim())); });
   if (state.tag) lines.push(`${state.tag}@erffan_hub`);
   return lines;
 }
@@ -131,27 +138,54 @@ function update(){
   });
   if (btns.length) html += '<div class="pv-buttons">' + btns.map(b =>
     `<a class="pv-btn ${COLORS[b.color]}" href="${esc(b.url.trim())}" target="_blank" rel="noopener">${esc(b.label.trim())} ↗</a>`).join('') + '</div>';
+  (state.after || '').split(/\n\s*\n/).map(g => g.trim()).filter(Boolean).forEach(g => {
+    html += `<p style="margin-top:14px">${esc(g)}</p>`;
+  });
   if (state.tag) html += `<div class="footer">${esc(state.tag)}@erffan_hub</div>`;
   html += `<div class="time">${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div>`;
   $('preview').innerHTML = html || '<p style="color:var(--muted)">عنوان و متن را بنویس تا پیش‌نمایش اینجا بیاید.</p>';
   return lines;
 }
 
-$('title').value = state.title; $('body').value = state.body; $('tag').value = state.tag;
+$('title').value = state.title; $('body').value = state.body; $('after').value = state.after || ''; $('tag').value = state.tag;
 $('title').addEventListener('input', e => { state.title = e.target.value; update(); });
 $('body').addEventListener('input', e => { state.body = e.target.value; update(); });
 $('tag').addEventListener('change', e => { state.tag = e.target.value; update(); });
+$('after').addEventListener('input', e => { state.after = e.target.value; update(); });
 $('add').addEventListener('click', () => {
   const next = state.buttons.length % 2 ? 'آبی' : 'سبز';
   state.buttons.push({color:next,label:'',url:''}); renderButtons(); update();
 });
-$('copy').addEventListener('click', async () => {
+$('convert').addEventListener('click', () => {
+  const raw = $('paste').value.trim();
+  if (!raw) { $('warn').textContent = 'اول متن کامل پست را در کادر بالا بچسبان.'; return; }
+  const btnRe = /^(سبز|آبی|قرمز|خاکستری)\s*\|\s*(.+?)\s*\|\s*(\S+)$/;
+  const before = [], after = [], buttons = [];
+  let title = '', tag = '';
+  for (const line of raw.split('\n')) {
+    const t = line.trim();
+    const m = t.match(btnRe);
+    if (m) { buttons.push({color:m[1], label:m[2], url:m[3]}); continue; }
+    if (/^#(Learn|CheatSheet|Tools|Help|Showcase)(@erffan_hub)?$/.test(t)) { tag = t.split('@')[0]; continue; }
+    if (!title && t) { title = t; continue; }
+    (buttons.length ? after : before).push(line);
+  }
+  const clean = (arr) => arr.join('\n').replace(/^\n+|\n+$/g, '');
+  state = { title, body: clean(before), after: clean(after), tag,
+            buttons: buttons.length ? buttons : [{color:'سبز',label:'',url:''}] };
+  $('title').value = state.title; $('body').value = state.body;
+  $('after').value = state.after; $('tag').value = state.tag;
+  renderButtons(); update();
+  $('warn').textContent = '✅ تبدیل شد؛ پیش‌نمایش را چک کن و «ارسال به ربات» را بزن.';
+});
+$('send').addEventListener('click', () => {
   const text = update().join('\n');
   if (!text) { $('warn').textContent = 'اول عنوان یا متن پست را بنویس.'; return; }
-  try { await navigator.clipboard.writeText(text); $('copy').textContent = '✅ کپی شد؛ در ربات پیست کن'; }
-  catch { $('warn').textContent = 'کپی خودکار نشد؛ متن را دستی انتخاب و کپی کن.'; }
-  setTimeout(() => $('copy').textContent = '📋 کپی متن پست', 2500);
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.initData) { tg.sendData(text); tg.close(); return; }
+  $('warn').textContent = 'برای ارسال مستقیم، این صفحه را از داخل ربات باز کن: در ربات /start بزن و دکمه‌ی «ساخت پست» را بزن.';
 });
+if (window.Telegram && window.Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 renderButtons(); update();
 </script>
 </body>
