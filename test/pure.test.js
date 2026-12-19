@@ -132,3 +132,11 @@ test('callback, copy and disabled buttons parse from a site draft', () => {
   assert.deepEqual(c.disabled, {});
   assert.equal(draft.interleaved, true);
 });
+
+test('malformed copy and callback buttons are Persian errors', () => {
+  assert.throws(() => parseDraft('متن\nسبز | کپی | copy:%E0%A4%A'), DraftError);
+  assert.throws(() => parseDraft('متن\nسبز | کپی | copy:'), DraftError);
+  assert.throws(() => parseDraft(`متن\nسبز | واکنش | callback:${'x'.repeat(65)}`), DraftError);
+  assert.throws(() => parseDraft(''), DraftError);
+  assert.throws(() => parseDraft('سبز | فقط دکمه | https://example.com'), DraftError);
+});

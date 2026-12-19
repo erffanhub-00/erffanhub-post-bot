@@ -47,20 +47,20 @@ button.big{width:100%;padding:14px;font-size:1.05rem;font-weight:700;border-radi
 .toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:var(--accent);color:#fff;padding:9px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
 footer{text-align:center;color:var(--muted);padding:18px;font-size:.85rem}
-footer a{color:var(--accent)}
+footer a{color:var(--accent);text-decoration:none}footer a:hover{text-decoration:underline}.contact{margin-bottom:6px}.contact b{color:var(--text);margin-inline-end:8px}
 .guide li{margin:4px 0}
 </style>
 </head>
 <body>
 <header>
 <h1>📣 پیام‌ساز Erffan Hub</h1>
-<p>پیامت را بلاک‌بلاک بساز؛ دکمه را هر جای متن خواستی بگذار، وسطش هم می‌شود. بعد با یک دکمه در کانال خودت منتشرش کن.</p>
+<p>پیامت را بساز؛ دکمه را هر جای متن خواستی بگذار. ربات در کانال خودت منتشرش می‌کند.</p>
 </header>
 <main>
 <div>
 <section>
 <h2>۱. پیامت را بساز</h2>
-<p class="help">پیام از بلاک ساخته می‌شود: بلاک متن و ردیف دکمه، به هر ترتیبی که خواستی. دکمه وسط متن یعنی ردیف دکمه بین دو بلاک متن. هر ردیف هر تعداد دکمه می‌گیرد (سقف تلگرام ۸ تا) و رنگ هر دکمه جداست: سبز اقدام اصلی، آبی لینک دوم، خاکستری و شیشه‌ای خنثی، قرمز فقط هشدار واقعی.</p>
+<p class="help">بلاک متن و ردیف دکمه را به هر ترتیبی بچین. هر ردیف تا ۸ دکمه می‌گیرد و رنگ هر دکمه جداست.</p>
 <div id="blocks"></div>
 <div class="row">
 <button id="addText" class="primary">➕ بلاک متن</button>
@@ -80,12 +80,10 @@ footer a{color:var(--accent)}
 <section style="margin-top:16px">
 <h2>۳. انتشار در کانال من 🚀</h2>
 <div class="publish">
-<p style="margin:0"><b>همین و بس:</b> بساز، بچسبان، منتشر کن.</p>
 <ol>
-<li>آیدی کانالت را در فیلد زیر بنویس و ربات را در کانالت ادمین کن (فقط اجازه ارسال پیام کافی است). کانال داخل همان پیش‌نویس می‌رود و ربات خودش تنظیمش می‌کند.</li>
-<li>دکمه «۱. کپی پیش‌نویس» را بزن تا سبز شود.</li>
-<li>دکمه «۲. باز کردن ربات» را بزن، پیش‌نویس را همان‌جا بچسبان و بفرست؛ حالت خاصی لازم نیست.</li>
-<li>پیش‌نمایش را ببین: «انتشار» منتشر می‌کند، «ویرایش» پیش‌نویس را برمی‌گرداند تا اصلاحش کنی و دوباره بفرستی، «لغو» همه‌چیز را پاک می‌کند.</li>
+<li>آیدی کانالت را بنویس و ربات را در کانالت ادمین کن؛ فقط اجازه ارسال پیام.</li>
+<li>«۱. کپی پیش‌نویس» را بزن، بعد «۲. باز کردن ربات»؛ بچسبان و بفرست.</li>
+<li>پیش‌نمایش را ببین و «انتشار» را بزن. «ویرایش» تو را به همین سایت برمی‌گرداند و «لغو» پاک می‌کند.</li>
 </ol>
 <label class="help" for="channel">📣 کانال من</label>
 <input id="channel" placeholder="@erffan_hub" style="direction:ltr;text-align:left;margin-bottom:8px">
@@ -99,14 +97,22 @@ footer a{color:var(--accent)}
 <section style="grid-column:1/-1">
 <h2>📖 یاد بگیر چطور بسازی</h2>
 <ul class="guide">
-<li><b>بلاک‌ها:</b> اول ترتیب پیام را بچین: متن، ردیف دکمه، متن، ردیف دکمه… هر بلاک را با ⬆️⬇️ جابه‌جا و با حذف بردار. دکمه کمتر، پیام تمیزتر.</li>
-<li><b>دکمه وسط متن:</b> ردیف دکمه را بین دو بلاک متن بگذار؛ در کانال هم همان وسط پیام می‌نشیند. اگر همه دکمه‌ها آخر پیام باشند، پست پیام معمولی تلگرام می‌شود با دکمه‌های رنگی زیرش؛ مثل پست دستی.</li>
-<li><b>نوع دکمه:</b> لینک برای بازکردن آدرس، دکمه واکنشی برای وقتی رباتت باید کاری انجام دهد، کپی متن برای کپی‌کردن یک متن، و نشان غیرفعال فقط نمایش است.</li>
-<li><b>انتشار:</b> اول «کپی پیش‌نویس» را بزن، بعد «باز کردن ربات»؛ در <a href="https://t.me/erffanhub_post_bot">@erffanhub_post_bot</a> بچسبان و بفرست، پیش‌نمایش ببین، منتشر کن. کارت همین‌جا خودکار ذخیره می‌شود و این سایت هیچ‌وقت توکن نمی‌خواهد.</li>
+<li><b>ترتیب:</b> متن و ردیف دکمه را با ⬆️⬇️ بچین. ردیف دکمه بین دو متن یعنی دکمه وسط پیام؛ همه دکمه‌ها آخر پیام یعنی پیام معمولی با دکمه زیرش.</li>
+<li><b>رنگ:</b> سبز اقدام اصلی، آبی لینک دوم، خاکستری و شیشه‌ای خنثی، قرمز فقط هشدار واقعی. دکمه کمتر، پیام تمیزتر.</li>
+<li><b>نوع دکمه:</b> لینک، واکنشی، کپی متن یا نشان غیرفعال.</li>
+<li><b>هشتگ:</b> آخرین بلاک متن باشد تا پایین پیام سمت چپ بنشیند.</li>
+<li><b>انتشار:</b> کانال داخل پیش‌نویس می‌رود و ربات خودش تنظیمش می‌کند. کارت اینجا ذخیره می‌شود؛ سایت توکن نمی‌خواهد.</li>
 </ul>
 </section>
 </main>
-<footer>نسخه جدید · ۲۰ دسامبر ۲۰۲۶ · ساخته‌شده برای <a href="https://t.me/erffan_hub">Erffan Hub</a> · <a href="https://github.com/erffanhub-00/erffanhub-post-bot">گیت‌هاب</a></footer>
+<footer>
+<div class="contact"><b>Contact</b>
+<a href="https://t.me/erffan_hub">Telegram</a> ·
+<a href="https://x.com/Erffanhub_00">X</a> ·
+<a href="https://github.com/erffanhub-00">GitHub</a> ·
+<a href="https://gist.github.com/erffanhub-00">Gist</a></div>
+<div>نسخه جدید · ۲۰ دسامبر ۲۰۲۶</div>
+</footer>
 <div class="toast" id="toast">کپی شد ✅</div>
 
 <script>
@@ -228,12 +234,12 @@ function renderPreview(){
   }).filter(Boolean);
   if(interleaved){
     $('preview').innerHTML=`<div class="bubble">${parts.join('\n')}<span class="time">دکمه وسط پیام</span></div>`;
-    $('formHelp').textContent='دکمه وسط متن داری؛ پست با دکمه‌ها داخل خود پیام منتشر می‌شود، همان‌جا که گذاشتی.';
+    $('formHelp').textContent='دکمه وسط متن: داخل خود پیام منتشر می‌شود.';
   }else{
     const rows=parts.filter(p=>p.startsWith('<div class="tgrow"'));
     const texts=parts.filter(p=>!p.startsWith('<div class="tgrow"'));
     $('preview').innerHTML=`<div class="bubble">${texts.join('\n\n')}<span class="time">پیام معمولی</span></div><div class="under">${rows.join('')}</div>`;
-    $('formHelp').textContent='دکمه‌ها آخر پیام‌اند؛ پست پیام معمولی تلگرام می‌شود با دکمه‌های رنگی زیرش، مثل پست دستی.';
+    $('formHelp').textContent='دکمه‌ها آخر پیام‌اند: پیام معمولی با دکمه زیرش.';
   }
 }
 function showToast(){const t=$('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
@@ -241,6 +247,15 @@ async function copyDraft(){
   if(!state.blocks.some(b=>b.type==='text'&&b.text.trim())){
     $('publishMsg').textContent='⚠️ اول یک بلاک متن بنویس؛ پست فقط با دکمه نمی‌شود.';
     return;
+  }
+  for(const block of state.blocks){
+    if(block.type!=='row')continue;
+    if(!block.buttons.length){$('publishMsg').textContent='⚠️ یک ردیف دکمه خالی است؛ دکمه اضافه کن یا ردیف را حذف کن.';return;}
+    for(const b of block.buttons){
+      if(!b.text.trim()){$('publishMsg').textContent='⚠️ متن یک دکمه خالی است.';return;}
+      if(b.type==='url'&&!/^https?:\/\/[^\s.]+\.[^\s]+$/.test(b.value.trim())){$('publishMsg').textContent='⚠️ لینک دکمه «'+b.text+'» درست نیست؛ باید با https شروع شود.';return;}
+      if(b.type!=='disabled'&&b.type!=='url'&&!b.value.trim()){$('publishMsg').textContent='⚠️ مقدار دکمه «'+b.text+'» خالی است.';return;}
+    }
   }
   const channel=$('channel').value.trim().replace(/^(?:https?:\/\/)?(?:t\.me\/)?@?/,'@');
   if(!/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(channel)){

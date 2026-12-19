@@ -66,3 +66,13 @@ test('site default sample parses with middle buttons, hashtag last', () => {
   assert.equal(parsed.blocks.at(-1).text, '#Tools@erffan_hub');
   assert.equal(parsed.blocks.at(-1).align, 'right');
 });
+
+test('site has the standard contact footer', () => {
+  for (const url of [
+    'https://t.me/erffan_hub',
+    'https://x.com/Erffanhub_00',
+    'https://github.com/erffanhub-00',
+    'https://gist.github.com/erffanhub-00',
+  ]) assert.ok(html.includes(`href="${url}"`), url);
+  assert.match(html, /<b>Contact<\/b>/);
+});

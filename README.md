@@ -2,110 +2,77 @@
 
 [فارسی](README_fa.md)
 
-A public Telegram bot, running on Telegram Serverless, that turns
-your ready post text into a channel post with colored or glass
-buttons under it. Anyone can use it: each user registers their own
-channel and publishes only there. The post itself is a normal
-Telegram message, so it looks exactly like a hand-written channel
-post — same font, same spacing, comments open.
+[![Telegram Bot](https://img.shields.io/badge/Telegram-%40erffanhub__post__bot-2CA5E0?style=for-the-badge&logo=telegram)](https://t.me/erffanhub_post_bot)
+[![Message Builder](https://img.shields.io/badge/Website-Message%20Builder-2ea6ff?style=for-the-badge)](https://erffanhub-00.github.io/erffanhub-post-bot/)
 
-## Connect your channel (once)
+A public Telegram bot for channel posts with colored or glass
+buttons. The website builds the complete message; the bot only
+publishes it. Anyone can use it, and everyone publishes only to
+their own channel.
+
+- **Build:** [message-builder website](https://erffanhub-00.github.io/erffanhub-post-bot/)
+- **Publish:** [@erffanhub_post_bot](https://t.me/erffanhub_post_bot)
+
+## Build on the website, publish with the bot
 
 1. Add the bot as an admin in your channel, with only the
-   **post messages** permission. It needs nothing else.
-2. Open the bot, tap «کانال من» (my channel), and send your
-   channel username.
+   **post messages** permission.
+2. On the website, write your channel id and build the message
+   block by block: text blocks and button rows in any order, so
+   buttons can sit in the middle of the text. Each row holds up
+   to 8 buttons; each button has its own color (green, blue,
+   red, grey or glass) and type (link, callback, copy text or
+   disabled badge). Put the hashtag in the last text block and
+   it sits at the bottom-left of the post.
+3. Tap «1. copy draft», then «2. open the bot», paste and send.
+   The channel travels inside the draft and the bot sets it
+   automatically.
+4. Check the preview: «انتشار» publishes, «ویرایش» returns you
+   to the website to edit, «لغو» cancels. Nothing reaches your
+   channel before you publish.
 
-That is all the setup there is. Every user does the same for their
-own channel; nobody can publish to anyone else's.
+Buttons in the middle of the text publish inside the message;
+buttons only at the end publish as a normal Telegram message
+with colored buttons under it, exactly like a hand-written post.
 
-## Learn to build your post
+## Or build inside the bot
 
-`/start` opens the menu. First decide which mode fits how you
-already write:
+`/start` opens the menu with two modes:
 
-- Your post text is ready and only needs buttons →
-  **«متن آماده + دکمه‌ها»** (ready text + buttons).
-- You write the text and its buttons together in one message →
-  **«حالت داخل متن»** (buttons inside the text).
+- **Ready text + buttons** — send the complete post text; the
+  bot never touches it and only manages the buttons. Add each
+  button as `button text | link`, pick its color, then its
+  place: «کنار دکمه قبلی» (same row) or «ردیف جدید» (new row).
+  Row by row, any arrangement. «حذف آخرین دکمه» removes the
+  last one; «تمام شد» shows the final preview.
+- **Buttons inside the text** — one message: post text plus
+  button lines `color | button text | link` wherever a button
+  belongs. One line is one row; buttons joined with ` + ` sit
+  side by side. Colors: سبز، آبی، قرمز، خاکستری، شیشه‌ای
+  (English names work too). A malformed button line gets a
+  Persian warning and publishes nothing.
 
-### Mode 1 — Ready text + button management
+First time in the bot, register your channel from «کانال من»
+and make the bot an admin there with only the **post messages**
+permission.
 
-The bot never touches your text; it only manages the buttons
-under it.
+## Choosing colors
 
-1. Send the complete post exactly as you want it seen — title,
-   body and hashtag all inside it. It appears at once as a live
-   preview, with button controls under it.
-2. Tap «افزودن دکمه» (add button) and send one button as
-   `button text | link`.
-3. Pick the button's color.
-4. Pick its place. This one choice builds the whole layout:
-   «کنار دکمه قبلی» (beside the previous button) keeps it in the
-   same row — keep choosing it to grow that row as wide as you
-   like; «ردیف جدید» (new row) starts the next row. Row by row,
-   any number of buttons, any arrangement, any mix of colors.
-   The preview updates after every button, and
-   «حذف آخرین دکمه» removes the last one if you change your mind.
-5. Tap «تمام شد» (done), check the final preview, then
-   «انتشار» (publish). Posting with no buttons is fine too.
+Green is the main action, blue the second link, grey and glass
+are neutral, red is only for a real warning. Fewer buttons make
+a cleaner post; every button needs one clear job.
 
-### Mode 2 — Buttons inside the text
+## Preview and message management
 
-Write everything in one message: the post text as you want it
-seen, and wherever a button belongs, a button line in the form
-`color | button text | link`. A blank line starts a new
-paragraph; put the hashtag at the end of the text.
-
-The layout rule is the line itself: one button line is one row
-under the post, and buttons joined with ` + ` on the same line
-sit side by side in that row — as many as you want. Write the
-color first: سبز (green), آبی (blue), قرمز (red), خاکستری
-(grey) or شیشه‌ای (glass); the English names work too. If a
-button line is malformed, the bot answers with a Persian warning
-and publishes nothing, so fix the line and resend.
-
-### Choosing colors
-
-Green is the post's main action. Blue is the second link. Grey
-and glass are neutral, for quieter links. Red is only for a real
-warning. Fewer buttons make a cleaner post: every button should
-have one clear job.
-
-### Preview and message management
-
-In both modes you always see the exact preview first; nothing
-reaches your channel until you tap «انتشار», and «لغو» (cancel)
-deletes the preview and publishes nothing. The chat keeps itself
-clean: one live preview at a time, menus and warnings replace
-each other instead of piling up, your answers are deleted once
-used, and after publishing only one «منتشر شد» message with a
-view-post button remains.
-
-## Message-builder website
-
-Prefer building in the browser? The
-[message builder](https://erffanhub-00.github.io/erffanhub-post-bot/)
-is a simple block editor: text blocks and button rows in any
-order, so buttons can sit in the middle of the message, not only
-at the end. Each row holds any number of buttons (Telegram's cap
-is 8), each with its own color — green, blue, red, grey or glass
-— and type: link, callback, copy text or disabled badge. The
-live preview shows the exact layout. Write your channel id on the
-site; it travels inside the output and the bot sets it
-automatically. Tap «1. copy draft», then «2. open the bot», paste
-and send, preview, and publish to your own channel («edit» returns
-the draft, «cancel» clears it). Just make the bot an admin in your
-channel first. Buttons in the
-middle publish inside the message body; buttons only at the end
-publish as a normal message with colored buttons under it. Your
-work autosaves in the browser, and the site never asks for a
-token.
+You always see the exact preview first. The chat keeps itself
+clean: one live preview, menus and warnings replace each other,
+your answers are deleted once used, and after publishing only
+one «منتشر شد» message with a view-post button remains.
 
 ## Run your own copy
 
-1. Create a bot in @BotFather and switch on **Serverless** for it.
-2. Install dependencies and deploy with the tgcloud CLI:
+1. Create a bot in @BotFather and switch on **Serverless**.
+2. Deploy with the tgcloud CLI:
 
    ```sh
    npm install
@@ -114,28 +81,19 @@ token.
    npx tgcloud migrate
    ```
 
-3. Open your bot, register your channel from «کانال من», and add
-   the bot as a channel admin with only the **post messages**
-   permission.
+3. Open your bot, register your channel, and add the bot as a
+   channel admin with only the **post messages** permission.
 
 ## Project layout
 
-- `docs/index.html` — the message-builder website (static, no build step).
-
-- `tgcloud/handlers/` — thin wiring from the platform `sdk` into
-  the bot logic.
-- `tgcloud/lib/flow.js` — all the logic: menu, both modes,
-  preview, publish; dependency-injected and tested with fakes.
-  Per-user state is keyed `user:<id>:<name>`.
-- `tgcloud/lib/pure.js` — draft and button parsing, channel
-  validation, menu and guide texts. No `sdk` import, so it tests
-  under plain Node.
-- `tgcloud/lib/buttons.js` — the small colored-buttons helper:
-  button builders and sending one normal post message.
-- `tgcloud/lib/store.js` + `tgcloud/schema.js` — one small
-  `settings` table holding each user's channel, building state,
-  pending draft and last notice id. Nothing else is stored.
-- `test/` — tests for parsing and the full flow.
+- `docs/index.html` — message-builder website (static, no build step).
+- `tgcloud/handlers/` — thin wiring from the platform `sdk` into the logic.
+- `tgcloud/lib/flow.js` — all bot logic: menu, both modes, preview, publish.
+- `tgcloud/lib/pure.js` — draft/button parsing, channel validation, texts.
+- `tgcloud/lib/buttons.js` — colored-button builders and post sending.
+- `tgcloud/lib/store.js` + `tgcloud/schema.js` — one `settings`
+  table: each user's channel, building state, draft and notice id.
+- `test/` — parsing, flow and website tests.
 
 ## Development
 

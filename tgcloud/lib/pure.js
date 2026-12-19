@@ -65,10 +65,17 @@ function parseButtonLine(line) {
   // «disabled». The builder site writes these; by hand a link is
   // all anyone needs.
   if (value.startsWith('callback:')) {
-    return anyButton(text, 'callback', value.slice(9), style);
+    const data = value.slice(9);
+    if (!data || data.length > 64) {
+      throw new DraftError(`مقدار دکمه «${text}» درست نیست؛ کوتاه‌ترش کن.`);
+    }
+    return anyButton(text, 'callback', data, style);
   }
   if (value.startsWith('copy:')) {
-    return anyButton(text, 'copy', decodeURIComponent(value.slice(5)), style);
+    let copied;
+    try { copied = decodeURIComponent(value.slice(5)); } catch { copied = ''; }
+    if (!copied) throw new DraftError(`متن کپی دکمه «${text}» خالی است.`);
+    return anyButton(text, 'copy', copied, style);
   }
   if (value === 'disabled') return anyButton(text, 'disabled', '', style);
   checkUrl(text, value);
