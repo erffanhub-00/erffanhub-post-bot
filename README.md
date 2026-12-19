@@ -91,11 +91,12 @@ order, so buttons can sit in the middle of the message, not only
 at the end. Each row holds any number of buttons (Telegram's cap
 is 8), each with its own color — green, blue, red, grey or glass
 — and type: link, callback, copy text or disabled badge. The
-live preview shows the exact layout. Publishing is one button:
-«copy draft and open the bot» copies the draft and opens
-@erffanhub_post_bot — paste it in the in-text mode, preview, and
-publish to your own channel. Register your channel once in
-«کانال من» and make the bot an admin there first. Buttons in the
+live preview shows the exact layout. Write your channel id on the
+site; it travels inside the output and the bot sets it
+automatically. Tap «1. copy draft», then «2. open the bot», paste
+and send, preview, and publish to your own channel («edit» returns
+the draft, «cancel» clears it). Just make the bot an admin in your
+channel first. Buttons in the
 middle publish inside the message body; buttons only at the end
 publish as a normal message with colored buttons under it. Your
 work autosaves in the browser, and the site never asks for a

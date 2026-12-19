@@ -377,3 +377,13 @@ test('edit returns the full draft; resending replaces the preview', async () => 
     .map((c) => c.params.message_id);
   assert.ok(deleted.includes(first.previewId));
 });
+
+test('site output sets the channel automatically, then previews', async () => {
+  const { store, flow } = makeFlow();
+  await flow.handleMessage(
+    message(ALICE, 'کانال: @alice_channel\n\nعنوان\nسبز | کانال | https://t.me/alice_channel\n#Tools@alice_channel'),
+  );
+  assert.equal(store.map.get(`user:${ALICE}:channel`), '@alice_channel');
+  assert.match(draftOf(store, ALICE).text, /عنوان/);
+  await flow.handleCallback(callback(ALICE, 'publish'));
+});

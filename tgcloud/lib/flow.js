@@ -522,6 +522,25 @@ export function createFlow({ api, store }) {
       await sendText(userId, chatId, 'فقط متن می‌فرستم؛ متن پست را بفرست.', MENU_KEYBOARD);
       return;
     }
+    // Site output starts with «کانال: @username»: set it as the
+    // user's channel automatically, then treat the rest as draft.
+    const directive = message.text.match(/^کانال:\s*(\S+)\s*\n?/);
+    if (directive) {
+      const channel = normalizeChannel(directive[1]);
+      if (!channel) {
+        await sendText(userId, chatId, 'آیدی کانال در خط اول درست نیست؛ مثلاً این‌طور باشد:\nکانال: @erffan_hub', MENU_KEYBOARD);
+        return;
+      }
+      await store.setSetting(key(userId, 'channel'), channel);
+      await saveJson(userId, 'wizard', null);
+      const rest = message.text.slice(directive[0].length).trim();
+      if (rest) {
+        await handleInlineDraft(userId, chatId, rest, message.message_id);
+      } else {
+        await sendText(userId, chatId, `کانالت تنظیم شد: ${channel} ✅\nحالا پیش‌نویس پست را بفرست.`, MENU_KEYBOARD);
+      }
+      return;
+    }
     // A pasted site draft (button lines inside) always wins, even
     // if a wizard step was left open — no mode choice needed.
     if (/^(سبز|آبی|قرمز|خاکستری|شیشه‌ای)\s*\|/m.test(message.text)) {
@@ -728,7 +747,7 @@ export function createFlow({ api, store }) {
     } catch {
       await answer(
         query,
-        'انتشار نشد. مطمئن شو ربات در کانالت ادمین است و اجازه «ارسال پیام» دارد، بعد دوباره بزن.',
+        `انتشار نشد. ربات هنوز در ${channel} ادمین نیست: در کانالت ← ادمین‌ها ← افزودن ادمین ← @erffanhub_post_bot را اضافه کن (فقط اجازه «ارسال پیام» کافی است)، بعد دوباره «انتشار» را بزن.`,
         true,
       );
       return; // draft kept for retry

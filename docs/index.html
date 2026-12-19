@@ -82,11 +82,13 @@ footer a{color:var(--accent)}
 <div class="publish">
 <p style="margin:0"><b>همین و بس:</b> بساز، بچسبان، منتشر کن.</p>
 <ol>
-<li>فقط بار اول: در ربات «کانال من» را بزن و کانالت را ثبت کن؛ بعد ربات را در کانالت ادمین کن (فقط اجازه ارسال پیام کافی است).</li>
+<li>آیدی کانالت را در فیلد زیر بنویس و ربات را در کانالت ادمین کن (فقط اجازه ارسال پیام کافی است). کانال داخل همان پیش‌نویس می‌رود و ربات خودش تنظیمش می‌کند.</li>
 <li>دکمه «۱. کپی پیش‌نویس» را بزن تا سبز شود.</li>
 <li>دکمه «۲. باز کردن ربات» را بزن، پیش‌نویس را همان‌جا بچسبان و بفرست؛ حالت خاصی لازم نیست.</li>
 <li>پیش‌نمایش را ببین: «انتشار» منتشر می‌کند، «ویرایش» پیش‌نویس را برمی‌گرداند تا اصلاحش کنی و دوباره بفرستی، «لغو» همه‌چیز را پاک می‌کند.</li>
 </ol>
+<label class="help" for="channel">📣 کانال من</label>
+<input id="channel" placeholder="@erffan_hub" style="direction:ltr;text-align:left;margin-bottom:8px">
 <button id="copyBtn" class="big">۱. 📋 کپی پیش‌نویس</button>
 <a id="openBot" class="big" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--accent);border:1px solid var(--accent);border-radius:12px;padding:14px;font-size:1.05rem;font-weight:700;color:#fff" href="https://t.me/erffanhub_post_bot" target="_blank" rel="noopener">۲. 🤖 باز کردن ربات</a>
 <p id="publishMsg" class="help"></p>
@@ -240,7 +242,14 @@ async function copyDraft(){
     $('publishMsg').textContent='⚠️ اول یک بلاک متن بنویس؛ پست فقط با دکمه نمی‌شود.';
     return;
   }
-  const draft=botDraft(state);
+  const channel=$('channel').value.trim().replace(/^(?:https?:\/\/)?(?:t\.me\/)?@?/,'@');
+  if(!/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(channel)){
+    $('publishMsg').textContent='⚠️ آیدی کانال را درست بنویس؛ مثلاً @erffan_hub';
+    $('channel').focus();
+    return;
+  }
+  localStorage.setItem('post-builder-channel',channel);
+  const draft='کانال: '+channel+'\n\n'+botDraft(state);
   let ok=false;
   try{await navigator.clipboard.writeText(draft);ok=true;}catch(e){}
   if(!ok){
@@ -266,6 +275,7 @@ $('addText').onclick=()=>{state.blocks.push({type:'text',text:''});render();};
 $('addRow').onclick=()=>{state.blocks.push({type:'row',buttons:[{text:'دکمه جدید',type:'url',value:'https://example.com',color:'green'}]});render();};
 $('clearAll').onclick=()=>{state={blocks:[{type:'text',text:''}]};render();};
 $('copyBtn').onclick=copyDraft;
+try{$('channel').value=localStorage.getItem('post-builder-channel')||'';}catch(e){}
 render();
 </script>
 </body>
