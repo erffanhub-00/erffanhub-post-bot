@@ -52,12 +52,18 @@ pre{background:#0b141c;border:1px solid var(--border);border-radius:10px;padding
 footer{text-align:center;color:var(--muted);padding:18px;font-size:.85rem}
 footer a{color:var(--accent)}
 .guide li{margin:4px 0}
+.publish{border:2px solid var(--green);border-radius:14px;padding:14px;background:rgba(49,181,69,.08)}
+.publish ol{margin:8px 0;padding-inline-start:22px}.publish li{margin:3px 0}
+button.big{width:100%;padding:14px;font-size:1.05rem;font-weight:700;border-radius:12px;background:var(--green);color:#fff;border-color:var(--green)}
+.warn{border:1px solid #b58900;background:rgba(240,180,0,.1);border-radius:12px;padding:12px;margin:12px 0;font-size:.9rem}
+.warn .row{margin-top:8px}
+#publishMsg{margin-top:8px;font-size:.9rem}
 </style>
 </head>
 <body>
 <header>
 <h1>📣 پیام‌ساز Erffan Hub</h1>
-<p>پیام تلگرامت را بساز، دکمه‌ها را ردیف‌ردیف بچین، پیش‌نمایش زنده ببین و برای ربات خودت خروجی بگیر.</p>
+<p>پیام تلگرامت را بساز، دکمه‌ها را ردیف‌ردیف بچین و با یک دکمه در کانال خودت منتشرش کن.</p>
 </header>
 <main>
 <div>
@@ -95,7 +101,22 @@ footer a{color:var(--accent)}
 </section>
 
 <section style="margin-top:16px">
-<h2>۴. خروجی — ببر توی رباتت</h2>
+<h2>۴. انتشار در کانال من 🚀</h2>
+<div class="publish">
+<p style="margin:0"><b>ساده‌ترین راه:</b> پیام را همین‌جا بساز، با یک دکمه ببرش توی ربات پست‌ساز و در کانال خودت منتشرش کن. نه کد لازم است، نه توکن.</p>
+<ol>
+<li>فقط بار اول: در ربات «کانال من» را بزن و کانالت را ثبت کن؛ بعد ربات را در کانالت ادمین کن (فقط اجازه ارسال پیام کافی است).</li>
+<li>دکمه سبز زیر را بزن: پیش‌نویس کپی و ربات باز می‌شود.</li>
+<li>در ربات حالت «دکمه داخل متن» را بزن، پیش‌نویس را بچسبان و بفرست.</li>
+<li>پیش‌نمایش را ببین و «انتشار» را بزن؛ پست در کانال خودت منتشر می‌شود.</li>
+</ol>
+<div id="publishWarn"></div>
+<button id="publishBtn" class="big">📋 کپی پیش‌نویس و باز کردن ربات</button>
+<p id="publishMsg" class="help"></p>
+</div>
+
+<h2 style="margin-top:20px">۵. برای ربات خودت — خروجی کد و JSON</h2>
+<p class="help">اگر ربات خودت را داری، این خروجی‌ها برای توست: JSON و کد آماده با همه نوع دکمه و حالت Rich.</p>
 <div id="exports"></div>
 <h3>وارد کردن</h3>
 <p class="help">پیش‌نویس ربات یا JSON خروجی را اینجا بچسبان تا دوباره در ویرایشگر باز شود. وضعیت فعلی هم خودکار ذخیره می‌شود و با دکمه «اشتراک‌گذاری» در لینک صفحه می‌نشیند.</p>
@@ -114,7 +135,7 @@ footer a{color:var(--accent)}
 <li><b>Rich داخل حباب</b> دکمه‌ها را داخل خود پیام می‌گذارد، ولی فونت و چیدمان کل پیام را عوض می‌کند؛ برای منو و پیام‌های ربات خوب است.</li>
 <li><b>ردیف‌ها:</b> اول تصمیم بگیر هر ردیف چند دکمه دارد؛ دکمه‌های یک ردیف کنار هم و ردیف‌ها زیر هم می‌نشینند. دکمه کمتر، پیام تمیزتر.</li>
 <li><b>نوع دکمه:</b> لینک برای بازکردن آدرس، callback برای وقتی رباتت باید واکنش نشان دهد، کپی متن برای کپی‌کردن یک متن، و نشان غیرفعال فقط نمایش است و کاری نمی‌کند.</li>
-<li><b>خروجی ربات پست‌ساز</b> را در <a href="https://t.me/erffanhub_post_bot">@erffanhub_post_bot</a> بفرست تا در کانال خودت منتشر شود. خروجی‌های JSON و کد برای ربات خودت است؛ توکنت را هیچ‌وقت اینجا وارد نکن، این سایت توکن نمی‌خواهد.</li>
+<li><b>انتشار:</b> بخش «انتشار در کانال من» راه اصلی است: پیش‌نویس با یک دکمه کپی و ربات <a href="https://t.me/erffanhub_post_bot">@erffanhub_post_bot</a> باز می‌شود؛ بچسبان، پیش‌نمایش ببین، منتشر کن. این راه دکمه‌های لینکی را در پیام معمولی می‌برد؛ دکمه callback و کپی متن و نشان غیرفعال و حالت Rich فقط با خروجی کد در ربات خودت می‌آید. توکنت را هیچ‌وقت اینجا وارد نکن، این سایت توکن نمی‌خواهد.</li>
 </ul>
 </section>
 </main>
@@ -162,6 +183,14 @@ function botDraft(state){
     if(parts.length)lines.push(parts.join(' + '));
   }
   return lines.join('\n');
+}
+function routeOneIssues(state){
+  const typeFa={callback:'callback',copy:'کپی متن',disabled:'نشان غیرفعال'};
+  const nonLink=[];
+  for(const row of state.rows)for(const b of row)
+    if(b.type!=='url')nonLink.push((b.text||'دکمه')+' ('+typeFa[b.type]+')');
+  return{nonLink,rich:state.mode==='rich',
+    formatting:/<(b|i|code|u|s|a|tg-spoiler)[\s>]/.test(state.text)};
 }
 function jsSnippet(state){
   return `// npm i node-telegram-bot-api  —  توکن را از متغیر محیطی بخوان، هرگز در کد ننویس
@@ -328,18 +357,63 @@ function renderExports(){
     wrap.appendChild(div);
   }
 }
+let skipConfirmed=false;
+function renderPublish(){
+  const box=$('publishWarn');const issues=routeOneIssues(state);
+  const notes=[];
+  if(issues.rich)notes.push('حالت <b>Rich</b> انتخاب شده؛ راه انتشار در کانال، پیام را <b>معمولی</b> با دکمه‌های رنگی زیرش منتشر می‌کند، نه داخل حباب.');
+  if(issues.nonLink.length)notes.push('این دکمه‌ها لینکی نیستند و در پیش‌نویس ربات نمی‌آیند: <b>'+issues.nonLink.map(esc).join('، ')+'</b>. یا تبدیلشان کن به دکمه لینکی، یا بدون آن‌ها ادامه بده؛ برای نگه‌داشتنشان خروجی کد بخش «برای ربات خودت» را بگیر.');
+  if(issues.formatting)notes.push('متنت قالب‌بندی HTML دارد؛ در پیش‌نویس ربات متن ساده می‌رود و تگ‌ها ممکن است همان‌طور دیده شوند. برای انتشار در کانال، متن ساده بنویس.');
+  if(!notes.length){box.innerHTML='';skipConfirmed=false;return;}
+  box.innerHTML=`<div class="warn">⚠️ ${notes.join('<br>')}
+    <div class="row">
+    ${issues.nonLink.length?'<button id="convertBtn">🔗 تبدیل همه به دکمه لینکی</button>':''}
+    ${issues.rich?'<button id="normalBtn">پیام معمولی کن</button>':''}
+    <button id="skipBtn">${skipConfirmed?'✅ بدون آن‌ها ادامه می‌دهم':'بدون آن‌ها ادامه بده'}</button>
+    </div></div>`;
+  const cb=$('convertBtn');if(cb)cb.onclick=()=>{
+    for(const row of state.rows)for(const b of row)
+      if(b.type!=='url'){b.type='url';if(!/^https?:\/\//.test(b.value))b.value='https://example.com';}
+    skipConfirmed=false;render();
+    $('publishMsg').textContent='تبدیل شدند؛ حالا لینک هر کدام را در بخش دکمه‌ها درست کن، بعد دکمه سبز را بزن.';
+  };
+  const nb=$('normalBtn');if(nb)nb.onclick=()=>{state.mode='normal';render();};
+  $('skipBtn').onclick=()=>{skipConfirmed=true;renderPublish();
+    $('publishMsg').textContent='باشه؛ حالا دکمه سبز را بزن تا پیش‌نویس بدون آن‌ها کپی شود.';};
+}
+async function publish(){
+  const issues=routeOneIssues(state);
+  if((issues.nonLink.length||issues.rich||issues.formatting)&&!skipConfirmed){
+    $('publishMsg').textContent='اول هشدار بالا را بخوان و یکی از گزینه‌ها را انتخاب کن؛ هیچ دکمه‌ای بی‌خبر حذف نمی‌شود.';
+    $('publishWarn').scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  const draft=botDraft(state);
+  const win=window.open('https://t.me/erffanhub_post_bot','_blank');
+  try{
+    await navigator.clipboard.writeText(draft);
+    $('publishMsg').innerHTML='✅ پیش‌نویس کپی شد و ربات باز شد. در ربات «دکمه داخل متن» را بزن، بچسبان و بفرست؛ بعد پیش‌نمایش و «انتشار».';
+    showToast();
+  }catch(e){
+    $('publishMsg').innerHTML='⚠️ کپی خودکار نشد. پیش‌نویس را از خروجی اول بخش «برای ربات خودت» دستی کپی کن و در <a href="https://t.me/erffanhub_post_bot" target="_blank" rel="noopener">ربات پست‌ساز</a> بچسبان.';
+    if(!win)$('publishMsg').innerHTML+=' بازکردن ربات هم توسط مرورگر بسته شد؛ روی همین لینک بزن.';
+  }
+}
 function copy(t){
-  navigator.clipboard?.writeText(t).then(showToast).catch(showToast);
+  navigator.clipboard?.writeText(t).then(showToast).catch(()=>{
+    $('publishMsg').textContent='⚠️ کپی خودکار نشد؛ متن را دستی انتخاب و کپی کن.';
+  });
 }
 function showToast(){const t=$('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
 function render(rebuildRows=true){
   $('text').value=state.text;$('skip').checked=state.skip;
   seg('dirSeg','dir');seg('alignSeg','align');seg('modeSeg','mode');
   if(rebuildRows)renderRows();
-  renderPreview();renderExports();save();
+  renderPreview();renderPublish();renderExports();save();
 }
 $('text').oninput=e=>{state.text=e.target.value;render(false);};
 $('skip').onchange=e=>{state.skip=e.target.checked;render(false);};
+$('publishBtn').onclick=publish;
 $('addRow').onclick=()=>{state.rows.push([{text:'دکمه جدید',type:'url',value:'https://example.com',color:'green'}]);render();};
 $('clearAll').onclick=()=>{state={text:'',dir:'rtl',align:'right',skip:false,mode:'normal',rows:[]};render();};
 $('importBtn').onclick=()=>{

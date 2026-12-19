@@ -5,7 +5,7 @@ import test from 'node:test';
 const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
 const pure = html.match(/\/\*PURE-START\*\/([\s\S]*?)\/\*PURE-END\*\//)[1];
 const api = new Function(
-  `${pure}; return { botDraft, sendMessageJson, richJson, inlineKeyboard, parseImport };`,
+  `${pure}; return { botDraft, sendMessageJson, richJson, inlineKeyboard, parseImport, routeOneIssues };`,
 )();
 
 const state = {
@@ -40,4 +40,16 @@ test('site import round-trips a bot draft', () => {
   assert.equal(parsed.rows.length, 1);
   assert.equal(parsed.rows[0].length, 2);
   assert.match(parsed.text, /#Tools@erffan_hub/);
+});
+
+test('route one warns about non-link buttons, rich mode and formatting', () => {
+  const issues = api.routeOneIssues(state);
+  assert.deepEqual(issues.nonLink, ['کپی (کپی متن)']);
+  assert.equal(issues.rich, false);
+  assert.equal(issues.formatting, false);
+  const rich = api.routeOneIssues({ ...state, mode: 'rich', text: '<b>عنوان</b>' });
+  assert.equal(rich.rich, true);
+  assert.equal(rich.formatting, true);
+  assert.match(html, /کپی پیش‌نویس و باز کردن ربات/);
+  assert.match(html, /انتشار در کانال من/);
 });

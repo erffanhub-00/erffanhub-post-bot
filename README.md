@@ -91,8 +91,15 @@ rows freely (any number of buttons per row, each with its own color
 — green, blue, red, grey or glass — and type: link, callback, copy
 text or disabled badge), and watch the live Telegram preview in both
 forms: a normal message with buttons under it, or a Rich message
-with buttons inside the bubble. Then take the result wherever you
-want: a draft for this bot's in-text mode, Bot API JSON for
+with buttons inside the bubble. The main path is publishing to your own channel: one
+«copy draft and open the bot» button copies the draft and opens
+@erffanhub_post_bot — paste it in the in-text mode, preview, and
+publish. Register your channel once in «کانال من» and make the bot
+an admin there first. That route carries link buttons in a normal
+message; the site warns before skipping callback, copy-text or
+disabled buttons, Rich mode, or HTML formatting, and offers
+converting them instead. For your own bot there are also Bot API
+JSON for
 `sendMessage` or `sendRichMessage`, ready JavaScript and Python
 snippets, and a fallback keyboard. Drafts and JSON import back into
 the editor, your work autosaves, and a share link carries the whole
