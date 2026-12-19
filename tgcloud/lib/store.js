@@ -1,5 +1,5 @@
-// Database helpers: settings only — per-user channel, wizard,
-// pending draft and notice id. An empty value means unset.
+// Database helpers: settings only — per-user channel, pending
+// draft, awaiting-answer state and notice id. An empty value means unset.
 
 import { db } from 'sdk';
 import { eq } from 'sdk/db';

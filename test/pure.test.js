@@ -90,20 +90,12 @@ test('buttons joined with + sit side by side in one row', () => {
 test('buttons without post text get a clear Persian error', () => {
   assert.throws(
     () => parseDraft('سبز | کانال | https://t.me/erffan_hub'),
-    /متن پست را هم بفرست/,
+    /متن پیام نیست/,
   );
 });
 
-test('plain button input and channel normalization', async () => {
-  const { normalizeChannel, parsePlainButton } = await import(
-    '../tgcloud/lib/pure.js'
-  );
-  assert.deepEqual(parsePlainButton('سایت | https://example.com'), {
-    text: 'سایت',
-    url: 'https://example.com',
-  });
-  assert.equal(parsePlainButton('بدون خط جدا'), null);
-  assert.throws(() => parsePlainButton('سایت | example.com'), DraftError);
+test('channel normalization', async () => {
+  const { normalizeChannel } = await import('../tgcloud/lib/pure.js');
   assert.equal(normalizeChannel('@erffan_hub'), '@erffan_hub');
   assert.equal(normalizeChannel('erffan_hub'), '@erffan_hub');
   assert.equal(normalizeChannel('https://t.me/erffan_hub'), '@erffan_hub');
@@ -146,7 +138,7 @@ test('security: dangerous URL schemes and reserved callbacks rejected', () => {
     'متن\nسبز | x | javascript:alert(1)',
     'متن\nسبز | x | data:text/html,hi',
     'متن\nسبز | x | callback:publish',
-    'متن\nسبز | x | callback:menu:ready',
+    'متن\nسبز | x | callback:menu:home',
     `متن\nسبز | ${'x'.repeat(65)} | https://example.com`,
     `متن\nسبز | x | copy:${'y'.repeat(300)}`,
   ]) {

@@ -1,5 +1,5 @@
 {
-  "description": "Public Telegram bot that builds channel posts with colored or glass buttons, each user publishing to their own channel (Telegram Serverless).",
+  "description": "Public Telegram publisher bot: build the message on the website, publish it to your own channel with colored or glass buttons (Telegram Serverless).",
   "devDependencies": {
     "@tgcloud/cli": "^0.2.0"
   },
@@ -13,5 +13,5 @@
     "test": "node --test \"test/*.test.js\""
   },
   "type": "module",
-  "version": "2.1.0"
+  "version": "2.2.0"
 }

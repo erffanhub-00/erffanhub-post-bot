@@ -37,26 +37,13 @@ Buttons in the middle of the text publish inside the message;
 buttons only at the end publish as a normal Telegram message
 with colored buttons under it, exactly like a hand-written post.
 
-## Or build inside the bot
+## The bot only publishes
 
-`/start` opens the menu with two modes:
-
-- **Ready text + buttons** — send the complete post text; the
-  bot never touches it and only manages the buttons. Add each
-  button as `button text | link`, pick its color, then its
-  place: «کنار دکمه قبلی» (same row) or «ردیف جدید» (new row).
-  Row by row, any arrangement. «حذف آخرین دکمه» removes the
-  last one; «تمام شد» shows the final preview.
-- **Buttons inside the text** — one message: post text plus
-  button lines `color | button text | link` wherever a button
-  belongs. One line is one row; buttons joined with ` + ` sit
-  side by side. Colors: سبز، آبی، قرمز، خاکستری، شیشه‌ای
-  (English names work too). A malformed button line gets a
-  Persian warning and publishes nothing.
-
-First time in the bot, register your channel from «کانال من»
-and make the bot an admin there with only the **post messages**
-permission.
+`/start` is one short menu: build on the website, «کانال من»
+(your channel: view, change or remove it) and the guide. Paste
+the website output any time and the exact preview appears with
+«انتشار» (publish), «ویرایش در سایت» (edit on the website) and
+«لغو» (cancel). The bot never builds or edits messages itself.
 
 ## Choosing colors
 
@@ -83,18 +70,21 @@ one «منتشر شد» message with a view-post button remains.
    npx tgcloud migrate
    ```
 
-3. Open your bot, register your channel, and add the bot as a
-   channel admin with only the **post messages** permission.
+3. Open your bot and follow the guide: add the bot as a
+   channel admin with only the **post messages** permission,
+   build on the website and paste the output to publish.
+   (Your own copy publishes through your bot; the website
+   output names the channel, and ownership is verified.)
 
 ## Project layout
 
 - `docs/index.html` — message-builder website (static, no build step).
 - `tgcloud/handlers/` — thin wiring from the platform `sdk` into the logic.
-- `tgcloud/lib/flow.js` — all bot logic: menu, both modes, preview, publish.
-- `tgcloud/lib/pure.js` — draft/button parsing, channel validation, texts.
+- `tgcloud/lib/flow.js` — all bot logic: menu, channel, preview, publish.
+- `tgcloud/lib/pure.js` — site-output parsing, channel validation, texts.
 - `tgcloud/lib/buttons.js` — colored-button builders and post sending.
 - `tgcloud/lib/store.js` + `tgcloud/schema.js` — one `settings`
-  table: each user's channel, building state, draft and notice id.
+  table: each user's channel, pending draft and notice id.
 - `test/` — parsing, flow and website tests.
 
 ## Development

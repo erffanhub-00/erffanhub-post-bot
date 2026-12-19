@@ -1,4 +1,4 @@
-// Callback handler: menu, wizard and «انتشار» / «لغو» buttons.
+// Callback handler: menu, channel and «انتشار» / «لغو» buttons.
 
 import { api } from 'sdk';
 import * as store from '../lib/store.js';
