@@ -1,0 +1,5 @@
+{
+  // The $schema line is for editor help only; tgcloud reads the rest.
+  // Chat-only bot: no static files.
+  "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json"
+}

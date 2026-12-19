@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { DraftError, parseDraft } from '../tgcloud/lib/pure.js';
+
+test('parses colored buttons, one per row, after the text', () => {
+  const draft = parseDraft(
+    [
+      'عنوان پست',
+      '',
+      'متن پست اینجاست.',
+      'سبز | خواندن چیت‌شیت | https://example.com/cheat',
+      'آبی | گیت‌هاب | https://github.com/erffanhub-00',
+      'قرمز | مهم | https://example.com/important',
+      'خاکستری | بایگانی | https://example.com/archive',
+    ].join('\n'),
+  );
+  assert.equal(draft.text, 'عنوان پست\n\nمتن پست اینجاست.');
+  assert.deepEqual(draft.rows, [
+    [{ text: 'خواندن چیت‌شیت', url: 'https://example.com/cheat', style: 'success' }],
+    [{ text: 'گیت‌هاب', url: 'https://github.com/erffanhub-00', style: 'primary' }],
+    [{ text: 'مهم', url: 'https://example.com/important', style: 'danger' }],
+    [{ text: 'بایگانی', url: 'https://example.com/archive' }],
+  ]);
+});
+
+test('accepts English color names', () => {
+  const draft = parseDraft('green | Read | https://example.com\ngray | Old | https://example.com/old');
+  assert.equal(draft.text, '');
+  assert.deepEqual(draft.rows, [
+    [{ text: 'Read', url: 'https://example.com', style: 'success' }],
+    [{ text: 'Old', url: 'https://example.com/old' }],
+  ]);
+});
+
+test('text-only draft keeps blank lines as paragraphs', () => {
+  const draft = parseDraft('\n\nپاراگراف اول\n\nپاراگراف دوم\n\n');
+  assert.equal(draft.text, 'پاراگراف اول\n\nپاراگراف دوم');
+  assert.deepEqual(draft.rows, []);
+});
+
+test('malformed button line is an error, not post text', () => {
+  assert.throws(() => parseDraft('متن\nسبز | خواندن | example.com'), DraftError);
+  assert.throws(() => parseDraft('بنفش | خواندن | https://example.com'), DraftError);
+  assert.throws(() => parseDraft('سبز | خواندن | ftp://example.com'), DraftError);
+  assert.throws(() => parseDraft('سبز | تست | example'), DraftError);
+  // Old bracket form and bare labels (URL stripped in transit) error too.
+  assert.throws(() => parseDraft('[سبز: خواندن](https://example.com)'), DraftError);
+  assert.throws(() => parseDraft('سبز: تست'), DraftError);
+});
+
+test('parses without a URL global, like the tgcloud runtime', () => {
+  const saved = globalThis.URL;
+  globalThis.URL = undefined;
+  try {
+    const draft = parseDraft('سبز | سایت | https://example.com/path?q=1');
+    assert.equal(draft.rows[0][0].url, 'https://example.com/path?q=1');
+    assert.throws(() => parseDraft('سبز | تست | example'), DraftError);
+  } finally {
+    globalThis.URL = saved;
+  }
+});
+
+test('empty and over-long drafts are errors', () => {
+  assert.throws(() => parseDraft('  \n\n '), DraftError);
+  assert.throws(() => parseDraft('ا'.repeat(4001)), DraftError);
+});
