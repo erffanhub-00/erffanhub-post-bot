@@ -69,14 +69,14 @@ export function richMessage(text, rows = [], { rtl = true, items = null } = {}) 
       return {
         type: 'table',
         is_compact: true,
-        cells: [[{ text: line, align: 'left', valign: 'middle' }]],
+        cells: [[{ text: line, align: 'right', valign: 'middle' }]],
       };
     }
     return { type: 'paragraph', text: line };
   };
   const buttonBlock = (buttons) => ({
     type: 'buttons',
-    align: 'right',
+    align: 'left',
     buttons,
   });
   if (Array.isArray(items) && items.length) {
