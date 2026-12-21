@@ -28,7 +28,11 @@ their own channel.
    buttons can sit in the middle of the text. Each row holds up
    to 8 buttons; each button has its own color (green, blue,
    red, grey or glass) and type (link, callback, copy text or
-   disabled badge). Put the hashtag in the last text block and
+   disabled badge) — the site explains each type in place, new
+   buttons and text blocks start empty with only a faint hint,
+   and clear move controls arrange blocks, rows and buttons.
+   «🗑 پاک کردن همه‌چیز و شروع از اول» clears everything after
+   a confirmation. Put the hashtag in the last text block and
    it sits at the bottom-left of the post.
 3. Tap «1. copy draft», then «2. open the bot», paste and send.
    The channel travels inside the draft and the bot sets it
