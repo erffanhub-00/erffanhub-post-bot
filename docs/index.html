@@ -19,6 +19,10 @@ textarea{min-height:90px;resize:vertical}
 button{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:8px 12px;font:inherit;font-size:.88rem;cursor:pointer}
 button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 button.danger{color:#ff8a8a}.small{padding:4px 8px;font-size:.8rem;border-radius:8px}
+.move{display:flex;gap:6px;flex-wrap:wrap}.move button,.bactions button{min-height:44px;padding:9px 12px;font-size:.86rem}
+.move button:disabled,.bactions button:disabled{opacity:.35;cursor:default}
+.type-hint{margin:8px 0 0;background:rgba(46,166,255,.09);border-radius:8px;padding:7px 10px}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.row-actions button{flex:1;min-height:44px}
 .help{color:var(--muted);font-size:.83rem}
 .block{border:1px dashed var(--border);border-radius:12px;padding:10px;margin:10px 0}
 .block-head{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.83rem;margin-bottom:8px}
@@ -74,7 +78,7 @@ footer a{color:var(--accent);text-decoration:none}footer a:hover{text-decoration
 <div class="row">
 <button id="addText" class="primary">➕ بلاک متن</button>
 <button id="addRow" class="primary">➕ ردیف دکمه</button>
-<button id="clearAll" class="danger">🆕 پست جدید</button>
+<button id="clearAll" class="danger">🗑 پاک کردن همه‌چیز و شروع از اول</button>
 </div>
 </section>
 </div>
@@ -107,9 +111,9 @@ footer a{color:var(--accent);text-decoration:none}footer a:hover{text-decoration
 <h2>📖 یاد بگیر چطور بسازی</h2>
 <ul class="guide">
 <li><b>شروع سریع:</b> متن کامل پست را در کادر بالای صفحه بچسبان تا متن، هشتگ و دکمه‌ها خودشان جدا شوند؛ بعد فقط مدیریتشان کن.</li>
-<li><b>ترتیب:</b> متن و ردیف دکمه را با ⬆️⬇️ بچین. ردیف دکمه بین دو متن یعنی دکمه وسط پیام؛ همه دکمه‌ها آخر پیام یعنی پیام معمولی با دکمه زیرش.</li>
+<li><b>چینش:</b> هر بلاک و ردیف را با «⬆️ بالا» و «⬇️ پایین» جابه‌جا کن؛ هر دکمه را با «➡️ به راست» و «⬅️ به چپ» در ردیفش بچین، یا با «⬇️ ببر به ردیف جدید» زیر بقیه بگذار. ردیف دکمه بین دو متن یعنی دکمه وسط پیام؛ همه دکمه‌ها آخر پیام یعنی پیام معمولی با دکمه زیرش.</li>
 <li><b>رنگ:</b> سبز اقدام اصلی، آبی لینک دوم، خاکستری و شیشه‌ای خنثی، قرمز فقط هشدار واقعی. دکمه کمتر، پیام تمیزتر.</li>
-<li><b>نوع دکمه:</b> لینک، واکنشی، کپی متن یا نشان غیرفعال.</li>
+<li><b>نوع دکمه:</b> لینک آدرس باز می‌کند؛ کپی متن یک متن را کپی می‌کند، مثل کد تخفیف یا دستور؛ نشان غیرفعال فقط نمایش است و کاری نمی‌کند، مثل «تمام شد»؛ واکنشی یعنی ربات به کلیک واکنش نشان می‌دهد.</li>
 <li><b>هشتگ:</b> آخرین بلاک متن باشد تا پایین پیام سمت چپ بنشیند.</li>
 <li><b>انتشار:</b> کانال داخل پیش‌نویس می‌رود و ربات بررسی می‌کند خودت سازنده یا ادمین همان کانال باشی؛ هیچ‌کس در کانال دیگری منتشر نمی‌کند. کارت اینجا ذخیره می‌شود؛ سایت توکن نمی‌خواهد.</li>
 </ul>
@@ -257,10 +261,23 @@ function load(){
 function save(){try{localStorage.setItem('post-builder-blocks',JSON.stringify(state));}catch(e){}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const TYPE_HINT={
+  url:'🔗 <b>لینک:</b> با کلیک، آدرسی که می‌نویسی باز می‌شود؛ مثل کانال، سایت یا گیت‌هاب.',
+  callback:'⚡ <b>واکنشی:</b> با کلیک، ربات واکنش نشان می‌دهد؛ مقدارش یک کلمه کوتاه باشد که رباتت می‌شناسد.',
+  copy:'📋 <b>کپی متن:</b> با کلیک، متنی که می‌نویسی کپی می‌شود؛ مثل کد تخفیف یا یک دستور.',
+  disabled:'🏷 <b>نشان غیرفعال:</b> فقط برای نمایش است و کاری نمی‌کند؛ مثل «تمام شد» یا «به‌زودی». مقداری لازم نیست.',
+};
+const TYPE_PLACEHOLDER={
+  url:'آدرس را بنویس؛ مثلاً https://t.me/erffan_hub',
+  callback:'مقدار کوتاه؛ مثلاً join',
+  copy:'متنی که کپی شود؛ مثلاً کد تخفیف',
+  disabled:'مقداری لازم نیست',
+};
 function head(label,i){
-  return `<div class="block-head"><span>${label}</span><span>
-    <button class="small" data-a="up">⬆️</button> <button class="small" data-a="down">⬇️</button>
-    <button class="small danger" data-a="del">حذف</button></span></div>`;
+  return `<div class="block-head"><span>${label}</span><span class="move">
+    <button data-a="up" ${i===0?'disabled':''}>⬆️ بالا</button>
+    <button data-a="down" ${i===state.blocks.length-1?'disabled':''}>⬇️ پایین</button>
+    <button class="danger" data-a="del">🗑 حذف</button></span></div>`;
 }
 function wireHead(div,i){
   div.querySelector('[data-a=del]').onclick=()=>{state.blocks.splice(i,1);render();};
@@ -272,47 +289,87 @@ function renderBlocks(){
   state.blocks.forEach((block,i)=>{
     const div=document.createElement('div');div.className='block';
     if(block.type==='text'){
-      div.innerHTML=head('📝 بلاک متن',i)+`<textarea placeholder="متن این بخش را بنویس…">${esc(block.text)}</textarea>`;
+      div.innerHTML=head('📝 بلاک متن',i)+`<textarea placeholder="متن این بخش را اینجا بنویس…">${esc(block.text)}</textarea>`;
       div.querySelector('textarea').oninput=e=>{block.text=e.target.value;render(false);};
     }else{
       div.innerHTML=head('🔘 ردیف دکمه — '+block.buttons.length+' دکمه',i);
       block.buttons.forEach((b,bi)=>{
         const card=document.createElement('div');card.className='bcard';
         card.innerHTML=`<div class="grid">
-          <input data-f="text" placeholder="متن دکمه" value="${esc(b.text)}">
-          <select data-f="type">
-            <option value="url">🔗 لینک</option><option value="callback">⚡ واکنشی</option>
-            <option value="copy">📋 کپی متن</option><option value="disabled">🏷 نشان غیرفعال</option>
+          <input data-f="text" placeholder="متن دکمه را بنویس؛ مثلاً کانال من" value="${esc(b.text)}">
+          <select data-f="type" aria-label="نوع دکمه">
+            <option value="url">🔗 لینک — آدرس باز می‌کند</option>
+            <option value="copy">📋 کپی متن — متن را کپی می‌کند</option>
+            <option value="disabled">🏷 نشان غیرفعال — فقط نمایش</option>
+            <option value="callback">⚡ واکنشی — ربات واکنش نشان می‌دهد</option>
           </select>
-          <input data-f="value" placeholder="${b.type==='url'?'https://…':b.type==='callback'?'مقدار دکمه':'متن برای کپی'}" value="${esc(b.value)}" style="direction:ltr;text-align:left">
+          <input data-f="value" placeholder="${TYPE_PLACEHOLDER[b.type]}" value="${esc(b.value)}" ${b.type==='disabled'?'disabled':''} style="direction:${b.type==='copy'?'rtl':'ltr'};text-align:${b.type==='copy'?'right':'left'}">
           <div class="bactions">
-            <button class="small" data-a="left">⬅️</button><button class="small" data-a="right">➡️</button>
-            <button class="small" data-a="dup">⧉ تکثیر</button><button class="small danger" data-a="del">🗑 حذف</button>
+            <button data-a="right" ${bi===0?'disabled':''}>➡️ به راست</button>
+            <button data-a="left" ${bi===block.buttons.length-1?'disabled':''}>⬅️ به چپ</button>
+            <button data-a="newrow" ${block.buttons.length<2?'disabled':''}>⬇️ ببر به ردیف جدید</button>
+            <button data-a="dup" ${block.buttons.length>=8?'disabled':''}>⧉ تکثیر</button>
+            <button class="danger" data-a="del">🗑 حذف دکمه</button>
           </div></div>
+          <p class="help type-hint">${TYPE_HINT[b.type]}</p>
           <div class="swatches">${Object.keys(COLOR_FA).map(c=>`<button class="sw ${c} ${b.color===c?'on':''}" data-c="${c}">${COLOR_FA[c]}</button>`).join('')}</div>`;
         card.querySelector('[data-f=type]').value=b.type;
         card.querySelectorAll('[data-f]').forEach(inp=>{
-          inp.oninput=inp.onchange=()=>{b[inp.dataset.f]=inp.value;render(false);};
+          inp.oninput=inp.onchange=()=>{
+            b[inp.dataset.f]=inp.value;
+            // Type change swaps the hint, placeholder and value box.
+            render(inp.dataset.f==='type');
+          };
         });
         card.querySelectorAll('.sw').forEach(sw=>sw.onclick=()=>{b.color=sw.dataset.c;render();});
         card.querySelector('[data-a=del]').onclick=()=>{block.buttons.splice(bi,1);render();};
         card.querySelector('[data-a=dup]').onclick=()=>{if(block.buttons.length<8)block.buttons.splice(bi+1,0,{...b});render();};
-        card.querySelector('[data-a=left]').onclick=()=>{if(bi>0)[block.buttons[bi-1],block.buttons[bi]]=[block.buttons[bi],block.buttons[bi-1]];render();};
-        card.querySelector('[data-a=right]').onclick=()=>{if(bi<block.buttons.length-1)[block.buttons[bi+1],block.buttons[bi]]=[block.buttons[bi],block.buttons[bi+1]];render();};
+        // First button sits at the visual right in RTL: moving
+        // right means earlier in the row, left means later.
+        card.querySelector('[data-a=right]').onclick=()=>{if(bi>0)[block.buttons[bi-1],block.buttons[bi]]=[block.buttons[bi],block.buttons[bi-1]];render();};
+        card.querySelector('[data-a=left]').onclick=()=>{if(bi<block.buttons.length-1)[block.buttons[bi+1],block.buttons[bi]]=[block.buttons[bi],block.buttons[bi+1]];render();};
+        card.querySelector('[data-a=newrow]').onclick=()=>{
+          if(block.buttons.length<2)return;
+          const [moved]=block.buttons.splice(bi,1);
+          state.blocks.splice(i+1,0,{type:'row',buttons:[moved]});
+          render();
+        };
         div.appendChild(card);
       });
+      const actions=document.createElement('div');actions.className='row-actions';
       const add=document.createElement('button');
       add.textContent='➕ دکمه کنار این‌ها';
       add.disabled=block.buttons.length>=8;
-      add.onclick=()=>{block.buttons.push({text:'دکمه جدید',type:'url',value:'https://example.com',color:'blue'});render();};
-      div.appendChild(add);
+      add.onclick=()=>{
+        block.buttons.push({text:'',type:'url',value:'',color:'blue'});
+        render();focusLastButton();
+      };
+      actions.appendChild(add);
+      const prev=state.blocks[i-1];
+      if(prev&&prev.type==='row'&&prev.buttons.length+block.buttons.length<=8){
+        const merge=document.createElement('button');
+        merge.textContent='↔️ بیار کنار ردیف قبلی';
+        merge.onclick=()=>{
+          prev.buttons.push(...block.buttons);
+          state.blocks.splice(i,1);render();
+        };
+        actions.appendChild(merge);
+      }
+      const below=document.createElement('button');
+      below.textContent='⬇️ ردیف جدید زیر این';
+      below.onclick=()=>{
+        state.blocks.splice(i+1,0,{type:'row',buttons:[{text:'',type:'url',value:'',color:'green'}]});
+        render();focusLastButton();
+      };
+      actions.appendChild(below);
+      div.appendChild(actions);
     }
     wireHead(div,i);
     wrap.appendChild(div);
   });
 }
 function btnHtml(b){
-  return `<div class="tgbtn ${b.color} ${b.type==='disabled'?'dis':''}">${esc(b.text||'دکمه')}</div>`;
+  return `<div class="tgbtn ${b.color} ${b.type==='disabled'?'dis':''}">${esc(b.text||'متن دکمه…')}</div>`;
 }
 function renderPreview(){
   const interleaved=isInterleaved(state);
@@ -375,13 +432,32 @@ async function copyDraft(){
     $('publishMsg').innerHTML='⚠️ کپی خودکار نشد. روی متن زیر نگه دار و کپی کن، بعد ربات را باز کن:<br><textarea readonly onclick="this.select()">'+esc(draft)+'</textarea>';
   }
 }
+function focusLastButton(){
+  const inputs=document.querySelectorAll('.bcard [data-f=text]');
+  const last=inputs[inputs.length-1];
+  if(last){last.focus();last.scrollIntoView({behavior:'smooth',block:'center'});}
+}
 function render(rebuild=true){
   if(rebuild)renderBlocks();
   renderPreview();save();
 }
-$('addText').onclick=()=>{state.blocks.push({type:'text',text:''});render();};
-$('addRow').onclick=()=>{state.blocks.push({type:'row',buttons:[{text:'دکمه جدید',type:'url',value:'https://example.com',color:'green'}]});render();};
-$('clearAll').onclick=()=>{state={blocks:[{type:'text',text:''}]};render();};
+$('addText').onclick=()=>{
+  state.blocks.push({type:'text',text:''});render();
+  const areas=document.querySelectorAll('#blocks textarea');
+  const last=areas[areas.length-1];
+  if(last){last.focus();last.scrollIntoView({behavior:'smooth',block:'center'});}
+};
+$('addRow').onclick=()=>{
+  state.blocks.push({type:'row',buttons:[{text:'',type:'url',value:'',color:'green'}]});
+  render();focusLastButton();
+};
+$('clearAll').onclick=()=>{
+  if(!confirm('همه‌چیز پاک می‌شود: متن، دکمه‌ها و کادر متن کامل. کانال ذخیره‌شده می‌ماند. شروع از اول؟'))return;
+  state={blocks:[{type:'text',text:''}]};
+  $('fullText').value='';$('splitMsg').textContent='';$('publishMsg').textContent='';
+  $('copyBtn').textContent='۱. 📋 کپی پیش‌نویس';
+  render();showToast();
+};
 $('copyBtn').onclick=copyDraft;
 $('splitBtn').onclick=()=>{
   let parsed;

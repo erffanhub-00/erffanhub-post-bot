@@ -121,6 +121,26 @@ test('full post paste rejects malformed button lines in Persian', () => {
   assert.throws(() => api.parseFullPost('   '), /چیزی نچسباندی/);
 });
 
+test('site explains button types and starts new buttons empty', () => {
+  assert.match(html, /لینک:<\/b> با کلیک، آدرسی که می‌نویسی باز می‌شود/);
+  assert.match(html, /کپی متن:<\/b> با کلیک، متنی که می‌نویسی کپی می‌شود؛ مثل کد تخفیف/);
+  assert.match(html, /نشان غیرفعال:<\/b> فقط برای نمایش است و کاری نمی‌کند؛ مثل «تمام شد»/);
+  assert.match(html, /واکنشی:<\/b> با کلیک، ربات واکنش نشان می‌دهد/);
+  assert.match(html, /placeholder="متن دکمه را بنویس؛ مثلاً کانال من"/);
+  assert.doesNotMatch(html, /text:'دکمه جدید'|value:'https:\/\/example\.com',color/);
+  assert.match(html, /buttons:\[\{text:'',type:'url',value:'',color:'green'\}\]/);
+});
+
+test('site arrangement controls and clear-all are explicit', () => {
+  for (const label of [
+    '⬆️ بالا', '⬇️ پایین', '➡️ به راست', '⬅️ به چپ',
+    '⬇️ ببر به ردیف جدید', '↔️ بیار کنار ردیف قبلی', '⬇️ ردیف جدید زیر این',
+    '🗑 پاک کردن همه‌چیز و شروع از اول',
+  ]) assert.ok(html.includes(label), label);
+  assert.match(html, /confirm\('همه‌چیز پاک می‌شود/);
+  assert.doesNotMatch(html, /🆕 پست جدید/);
+});
+
 test('site has the full-post paste box', () => {
   assert.match(html, /متن کامل پست را بچسبان/);
   assert.match(html, /id="fullText"/);
