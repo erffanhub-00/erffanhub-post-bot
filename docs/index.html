@@ -49,6 +49,8 @@ button.big{width:100%;padding:14px;font-size:1.05rem;font-weight:700;border-radi
 footer{text-align:center;color:var(--muted);padding:18px;font-size:.85rem}
 footer a{color:var(--accent);text-decoration:none}footer a:hover{text-decoration:underline}.contact{margin-bottom:6px}.contact b{color:var(--text);margin-inline-end:8px}
 .guide li{margin:4px 0}
+.error{color:#ff8a8a;font-size:.88rem;min-height:1.2em}
+#fullText{min-height:170px}
 </style>
 </head>
 <body>
@@ -58,6 +60,13 @@ footer a{color:var(--accent);text-decoration:none}footer a:hover{text-decoration
 </header>
 <main>
 <div>
+<section style="margin-bottom:16px">
+<h2>✂️ متن کامل پست را بچسبان</h2>
+<p class="help">همه پست را یکجا بچسبان؛ متن، هشتگ و دکمه‌ها خودشان جدا می‌شوند. هر خط دکمه این‌طور باشد: <span dir="ltr">سبز | متن دکمه | https://…</span> رنگ‌ها: سبز، آبی، خاکستری، قرمز، شیشه‌ای. دکمه‌های کنار هم را با <span dir="ltr"> + </span> جدا کن. بعد فقط جابه‌جا، رنگ و حذف و اضافه کن.</p>
+<textarea id="fullText" placeholder="عنوان پست&#10;&#10;متن پست…&#10;&#10;سبز | کانال من | https://t.me/erffan_hub + شیشه‌ای | گیت‌هاب | https://github.com/erffanhub-00&#10;&#10;#Tools@erffan_hub"></textarea>
+<button id="splitBtn" class="primary" style="width:100%;margin-top:8px;padding:12px;font-weight:700">✂️ جدا کن و بساز</button>
+<p id="splitMsg" class="error"></p>
+</section>
 <section>
 <h2>۱. پیامت را بساز</h2>
 <p class="help">بلاک متن و ردیف دکمه را به هر ترتیبی بچین. هر ردیف تا ۸ دکمه می‌گیرد و رنگ هر دکمه جداست.</p>
@@ -97,6 +106,7 @@ footer a{color:var(--accent);text-decoration:none}footer a:hover{text-decoration
 <section style="grid-column:1/-1">
 <h2>📖 یاد بگیر چطور بسازی</h2>
 <ul class="guide">
+<li><b>شروع سریع:</b> متن کامل پست را در کادر بالای صفحه بچسبان تا متن، هشتگ و دکمه‌ها خودشان جدا شوند؛ بعد فقط مدیریتشان کن.</li>
 <li><b>ترتیب:</b> متن و ردیف دکمه را با ⬆️⬇️ بچین. ردیف دکمه بین دو متن یعنی دکمه وسط پیام؛ همه دکمه‌ها آخر پیام یعنی پیام معمولی با دکمه زیرش.</li>
 <li><b>رنگ:</b> سبز اقدام اصلی، آبی لینک دوم، خاکستری و شیشه‌ای خنثی، قرمز فقط هشدار واقعی. دکمه کمتر، پیام تمیزتر.</li>
 <li><b>نوع دکمه:</b> لینک، واکنشی، کپی متن یا نشان غیرفعال.</li>
@@ -143,6 +153,73 @@ function isInterleaved(state){
     .map(b=>b.type);
   const lastText=types.lastIndexOf('text');
   return types.some((t,i)=>t==='row'&&i<lastText);
+}
+
+const COLOR_IN={'سبز':'green','آبی':'blue','قرمز':'red','خاکستری':'grey','شیشه‌ای':'glass',
+  green:'green',blue:'blue',red:'red',grey:'grey',gray:'grey',glass:'glass'};
+const BUTTON_IN=/^(سبز|آبی|قرمز|خاکستری|شیشه‌ای|green|blue|red|grey|gray|glass)\s*\|\s*([^|]+?)\s*\|\s*(\S+)$/i;
+const LOOKS_BUTTON=/^(\[[^\]]*(:|\]\()|(سبز|آبی|قرمز|خاکستری|شیشه‌ای|green|blue|red|grey|gray|glass)\s*[:|]|[^|]+\|[^|]+\|\s*\S+$)/i;
+const URL_IN=/^(?:https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?|tg:\/\/[A-Za-z0-9_]+(?:\?\S*)?)$/;
+// Whole pasted post → ordered blocks. Paragraphs become text
+// blocks, a lone hashtag line its own final-style block, each
+// button line a row in its exact place. Malformed button lines
+// throw a Persian error; nothing is silently dropped.
+function parseFullPost(input){
+  const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+  const lines=String(input??'').replace(/\r\n?/g,'\n').split('\n');
+  const blocks=[];let paragraph=[];let buttons=0;
+  const flush=()=>{
+    const text=paragraph.join('\n').trim();paragraph=[];
+    if(!text)return;
+    const ls=text.split('\n');
+    if(ls.length>1&&/^#[\w@]+$/.test(ls[ls.length-1].trim())){
+      const tag=ls.pop().trim(),body=ls.join('\n').trim();
+      if(body)blocks.push({type:'text',text:body});
+      blocks.push({type:'text',text:tag});
+    }else blocks.push({type:'text',text});
+  };
+  lines.forEach((raw,i)=>{
+    const line=raw.trim();
+    if(!line){flush();return;}
+    if(/^#[\w@]+$/.test(line)){flush();blocks.push({type:'text',text:line});return;}
+    const segments=line.split(' + ').map(x=>x.trim());
+    if(segments.every(x=>BUTTON_IN.test(x))){
+      if(segments.length>8)throw new Error('خط '+fa(i+1)+': در هر ردیف حداکثر ۸ دکمه می‌شود؛ ردیف را دو خط کن.');
+      flush();
+      const row=segments.map(seg=>{
+        const m=seg.match(BUTTON_IN);
+        const text=m[2].trim(),value=m[3],color=COLOR_IN[m[1].toLowerCase()];
+        if(text.length>64)throw new Error('خط '+fa(i+1)+': متن دکمه «'+text+'» خیلی بلند است؛ کوتاه‌ترش کن.');
+        buttons++;
+        if(value.startsWith('callback:')){
+          const v=value.slice(9);
+          if(!v||v.length>64)throw new Error('خط '+fa(i+1)+': مقدار دکمه «'+text+'» درست نیست.');
+          return{text,type:'callback',value:v,color};
+        }
+        if(value.startsWith('copy:')){
+          let v='';try{v=decodeURIComponent(value.slice(5));}catch(e){}
+          if(!v||v.length>256)throw new Error('خط '+fa(i+1)+': متن کپی دکمه «'+text+'» خالی یا خیلی بلند است.');
+          return{text,type:'copy',value:v,color};
+        }
+        if(value==='disabled')return{text,type:'disabled',value:'',color};
+        if(!URL_IN.test(value))throw new Error('خط '+fa(i+1)+': لینک دکمه «'+text+'» درست نیست؛ باید با https شروع شود.');
+        return{text,type:'url',value,color};
+      });
+      blocks.push({type:'row',buttons:row});
+      return;
+    }
+    if(segments.some(x=>BUTTON_IN.test(x)||LOOKS_BUTTON.test(x))){
+      throw new Error('خط '+fa(i+1)+' دکمه‌اش درست نیست: «'+line+'» — قالب درست: سبز | متن دکمه | https://… و دکمه‌های کنار هم با + جدا می‌شوند.');
+    }
+    paragraph.push(raw.replace(/\s+$/,''));
+  });
+  flush();
+  if(buttons>100)throw new Error('دکمه‌ها خیلی زیادند؛ کمترشان کن.');
+  const textLen=blocks.filter(b=>b.type==='text').reduce((n,b)=>n+b.text.length,0);
+  if(!blocks.some(b=>b.type==='text'&&b.text.trim()))
+    throw new Error(buttons?'متن پست نیست؛ پست فقط با دکمه نمی‌شود. متن را هم بچسبان.':'چیزی نچسباندی؛ متن کامل پست را در کادر بالا بگذار.');
+  if(textLen>4000)throw new Error('متن پست خیلی بلند است؛ کوتاهش کن.');
+  return{blocks};
 }
 /*PURE-END*/
 
@@ -306,6 +383,17 @@ $('addText').onclick=()=>{state.blocks.push({type:'text',text:''});render();};
 $('addRow').onclick=()=>{state.blocks.push({type:'row',buttons:[{text:'دکمه جدید',type:'url',value:'https://example.com',color:'green'}]});render();};
 $('clearAll').onclick=()=>{state={blocks:[{type:'text',text:''}]};render();};
 $('copyBtn').onclick=copyDraft;
+$('splitBtn').onclick=()=>{
+  let parsed;
+  try{parsed=parseFullPost($('fullText').value);}
+  catch(e){$('splitMsg').textContent='⚠️ '+e.message;return;}
+  const hasWork=JSON.stringify(state)!==JSON.stringify(DEFAULT)
+    &&state.blocks.some(b=>b.type==='text'?b.text.trim():b.buttons.length);
+  if(hasWork&&!confirm('بلاک‌های فعلی با متن جدید جایگزین می‌شوند. ادامه می‌دهی؟'))return;
+  state=parsed;$('splitMsg').textContent='';render();showToast();
+  $('blocks').scrollIntoView({behavior:'smooth',block:'start'});
+};
+
 try{$('channel').value=localStorage.getItem('post-builder-channel')||'';}catch(e){}
 render();
 </script>

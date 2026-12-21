@@ -6,7 +6,7 @@ import { parseDraft } from '../tgcloud/lib/pure.js';
 
 const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
 const pure = html.match(/\/\*PURE-START\*\/([\s\S]*?)\/\*PURE-END\*\//)[1];
-const api = new Function(`${pure}; return { botDraft, isInterleaved };`)();
+const api = new Function(`${pure}; return { botDraft, isInterleaved, parseFullPost };`)();
 
 const state = {
   blocks: [
@@ -75,4 +75,54 @@ test('site has the standard contact footer', () => {
     'https://gist.github.com/erffanhub-00',
   ]) assert.ok(html.includes(`href="${url}"`), url);
   assert.match(html, /<b>Contact<\/b>/);
+});
+
+test('full post paste splits text, middle buttons, + row, hashtag', () => {
+  const parsed = api.parseFullPost([
+    'عنوان پست', '', 'متن اول', 'ادامه متن', '',
+    'سبز | کانال | https://t.me/erffan_hub + شیشه‌ای | گیت‌هاب | https://github.com/erffanhub-00',
+    '', 'متن دوم', '', 'آبی | سایت | https://example.com', '', '#Tools@erffan_hub',
+  ].join('\n'));
+  assert.deepEqual(parsed.blocks.map((b) => b.type),
+    ['text', 'text', 'row', 'text', 'row', 'text']);
+  assert.equal(parsed.blocks[0].text, 'عنوان پست');
+  assert.equal(parsed.blocks[2].buttons.length, 2);
+  assert.equal(parsed.blocks[2].buttons[0].color, 'green');
+  assert.equal(parsed.blocks[2].buttons[1].color, 'glass');
+  assert.equal(parsed.blocks[4].buttons[0].color, 'blue');
+  assert.equal(parsed.blocks.at(-1).text, '#Tools@erffan_hub');
+  assert.equal(api.isInterleaved(parsed), true);
+  // Round-trip: split output parses in the bot, hashtag last.
+  const bot = parseDraft(api.botDraft(parsed));
+  assert.equal(bot.interleaved, true);
+  assert.equal(bot.blocks.at(-1).text, '#Tools@erffan_hub');
+});
+
+test('full post paste: hashtag trailing paragraph, grey/red, types', () => {
+  const parsed = api.parseFullPost(
+    'متن\n#Learn@erffan_hub\n\nخاکستری | آرشیو | https://example.com\nقرمز | هشدار | disabled',
+  );
+  assert.deepEqual(parsed.blocks.map((b) => b.type), ['text', 'text', 'row', 'row']);
+  assert.equal(parsed.blocks[1].text, '#Learn@erffan_hub');
+  assert.equal(parsed.blocks[2].buttons[0].color, 'grey');
+  assert.equal(parsed.blocks[3].buttons[0].color, 'red');
+  assert.equal(parsed.blocks[3].buttons[0].type, 'disabled');
+});
+
+test('full post paste rejects malformed button lines in Persian', () => {
+  assert.throws(() => api.parseFullPost('متن\n\nسبز | کانال | example'),
+    /خط ۳.*لینک دکمه/);
+  assert.throws(() => api.parseFullPost('متن\n\nبنفش | کانال | https://example.com'),
+    /خط ۳.*دکمه‌اش درست نیست/);
+  assert.throws(() => api.parseFullPost('متن\n\nسبز: کانال'),
+    /دکمه‌اش درست نیست/);
+  assert.throws(() => api.parseFullPost('سبز | کانال | https://example.com'),
+    /متن پست نیست/);
+  assert.throws(() => api.parseFullPost('   '), /چیزی نچسباندی/);
+});
+
+test('site has the full-post paste box', () => {
+  assert.match(html, /متن کامل پست را بچسبان/);
+  assert.match(html, /id="fullText"/);
+  assert.match(html, /جدا کن و بساز/);
 });
