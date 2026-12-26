@@ -9,7 +9,7 @@ const script = html.match(/<script>\n([\s\S]*)\n<\/script>/)[1];
 test('nav is four tabs; settings holds channels, guide and language', () => {
   assert.doesNotMatch(script, /function\s+head\s*\(/);
   assert.match(script, /\(\(\) => \{/); // IIFE: nothing leaks to window
-  assert.match(html, /name="app-version" content="4\.0\.0"/);
+  assert.match(html, /name="app-version" content="4\.1\.0"/);
   const tabs = [...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(tabs, ['home', 'build', 'templates', 'settings']);
   // No duplicate sections left behind.
@@ -42,6 +42,38 @@ test('nav is four tabs; settings holds channels, guide and language', () => {
   const faKeys = [...script.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]);
   assert.ok(faKeys.length > 100);
   assert.doesNotMatch(html, /آمار کلیک|click stats|data\.stats/);
+  // Builder: four managed steps, paste tucked, preview aside,
+  // no duplicate text area / save button / media form clutter.
+  const build = html.slice(html.indexOf('id="tab-build"'),
+    html.indexOf('id="tab-templates"'));
+  for (const id of ['textBlocks', 'pasteBox', 'fullText', 'buttonBlocks',
+    'addRow', 'selectedMedia', 'captionBox', 'inboxDetails', 'mediaInbox',
+    'clearFreeMedia', 'linkDetails', 'mediaUrl', 'publishChannels',
+    'publishBtn', 'previewDetails', 'preview']) {
+    assert.match(build, new RegExp(`id="${id}"`), id);
+  }
+  for (const gone of ['id="blocks"', 'saveDraftBtn', 'mediaKind',
+    'mediaName', 'mediaDetails', 'step1Help', 'addBelowButton',
+    'mergeRow', "data-a=\"dup\""]) {
+    assert.doesNotMatch(build, new RegExp(gone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), gone);
+  }
+  const order = ['textBlocks', 'buttonBlocks', 'selectedMedia',
+    'publishChannels'].map((id) => build.indexOf(`id="${id}"`));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  // No native confirm/prompt anywhere: in-app dialog only.
+  assert.doesNotMatch(script, /[^\w.]confirm\(/);
+  assert.doesNotMatch(script, /[^\w.]prompt\(/);
+  assert.match(script, /askConfirm/);
+  // Templates: search + filter + real preview cards, save-current tucked.
+  const tpl = html.slice(html.indexOf('id="tab-templates"'),
+    html.indexOf('id="tab-settings"'));
+  for (const id of ['templateSearch', 'templateFilters', 'readyTemplates',
+    'myTemplates', 'saveTplBox', 'templateName', 'saveTemplateBtn']) {
+    assert.match(tpl, new RegExp(`id="${id}"`), id);
+  }
+  assert.match(script, /contentPreviewHtml\(tpl\.content\)/);
+  assert.match(script, /mediaAttachedTitle/);
+  assert.match(script, /mediaIds: list\.map/);
   assert.doesNotMatch(html, /زمان‌بندی|schedule/i);
 });
 
@@ -205,6 +237,6 @@ test('english language renders LTR with English strings', async () => {
   assert.equal(document.documentElement.lang, 'en');
   assert.equal(document.documentElement.dir, 'ltr');
   assert.match(byId.get('greeting').textContent, /Hi Erfan/);
-  assert.match(byId.get('version').textContent, /Version 4\.0\.0/);
+  assert.match(byId.get('version').textContent, /Version 4\.1\.0/);
   assert.match(byId.get('guideBox').innerHTML, /Add a channel/);
 });

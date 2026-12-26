@@ -25,15 +25,21 @@ Settings and it is saved to your account.
   its live channel publications. Deleted posts leave the list
   for good — deleting from a channel removes the record, and
   the post returns to draft so you can delete or republish it.
-- **New post** is the builder: paste a whole post and it
-  splits itself into text, hashtag and button rows, or build
-  block by block. Buttons sit in the middle of the text or at
-  the end, each with its own color (green, blue, red, grey,
-  glass) and type (link, callback, copy text, disabled
-  badge), explained in place. Drafts autosave on the server.
+- **New post** is the builder, in four managed steps:
+  1 text, 2 buttons, 3 media and caption, 4 publish. Paste
+  a whole post (tucked under step 1) and it splits itself
+  into text, hashtag and button rows. Buttons sit in the
+  middle of the text or at the end, each with its own color
+  (green, blue, red, grey, glass) and type (link, callback,
+  copy text, disabled badge), explained in place. The live
+  preview sits beside the builder on wide screens and folds
+  away on phones. Drafts autosave on the server.
 - **Templates**: ready sales, news, crypto, download and
-  announcement templates with preview and one-tap use, plus
-  personal templates you save, rename, duplicate and delete.
+  announcement templates plus your personal ones, with
+  search, an all/ready/mine filter and a real preview of the
+  text and colored buttons as they will look. One tap opens
+  a template in the builder; personal templates save from
+  the current post and rename, duplicate and delete.
 - **Settings**: language (Persian/English), your channels,
   the full step-by-step guide, and about/version — one place,
   no duplicate sections.
@@ -75,10 +81,12 @@ post. A trailing hashtag block stays at the very bottom.
 
 - Send or forward a photo, video, file or album to the bot;
   it becomes its own draft and also lands in your media
-  inbox inside the builder, grouped per album in arrival
-  order. From the inbox you attach, detach, replace or
-  delete items; deleting media or a draft never breaks other
-  posts. Media can also be added by URL.
+  inbox in step 3 of the builder, grouped per album in
+  arrival order. Every item shows whether it is free or
+  attached to which post; attach, detach, replace or delete
+  it, or clear all free media at once. Deleting from the
+  inbox really removes it there and never breaks posts —
+  they keep their own copy. Media can also be added by URL.
 - The caption is kept separate from the post text, edited in
   its own box under the media, so a photo's caption never
   mixes with a post body. A single media item carries the

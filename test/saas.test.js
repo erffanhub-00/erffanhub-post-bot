@@ -579,9 +579,12 @@ test('media delete/detach and draft delete do not break other posts', async () =
   const boot = await service.dispatch('bootstrap', {}, user);
   assert.equal(boot.media.length, 0);
   const own = boot.posts.find((p) => p.id === imported.post.id);
-  assert.equal(own.content.media.items.length, 0);
-  // Caption survived as plain text instead of vanishing.
-  assert.match(JSON.stringify(own.content.blocks), /کپشن مهم/);
+  // Consistent semantics: every post keeps its file snapshot,
+  // only the inbox row and reference are gone.
+  assert.equal(own.content.media.items.length, 1);
+  assert.equal(own.content.media.items[0].fileId, 'keep');
+  assert.equal(own.content.media.items[0].mediaId, null);
+  assert.equal(own.content.caption.text, 'کپشن مهم');
   const kept = boot.posts.find((p) => p.id === other.post.id);
   assert.equal(kept.content.media.items[0].fileId, 'keep');
   assert.equal(kept.content.media.items[0].mediaId, null);
@@ -748,4 +751,30 @@ test('language persists and localizes bot, templates and errors', async () => {
   await service.dispatch('setLanguage', { language: 'fa' }, user);
   await service.handleMessage(priv(user, { text: '/start' }));
   assert.match(api.calls.at(-1).params.text, /سلام/);
+});
+
+test('batch delete removes album and free media in one call', async () => {
+  const { store, service, user } = await setup();
+  await service.dispatch('bootstrap', {}, user);
+  // Album of two + one free item sitting in the inbox.
+  const a = await store.insertMedia({ userId: 1, kind: 'photo',
+    fileId: 'a', mediaGroupId: 'alb', postId: null, createdAt: 1 });
+  const b = await store.insertMedia({ userId: 1, kind: 'photo',
+    fileId: 'b', mediaGroupId: 'alb', postId: null, createdAt: 2 });
+  const free = await store.insertMedia({ userId: 1, kind: 'document',
+    fileId: 'free', mediaGroupId: null, postId: null, createdAt: 3 });
+  const keep = await store.insertMedia({ userId: 1, kind: 'photo',
+    fileId: 'keep2', mediaGroupId: null, postId: null, createdAt: 4 });
+  const res = await service.dispatch('deleteMedia',
+    { mediaIds: [a.id, b.id, free.id] }, user);
+  assert.deepEqual(res.mediaIds, [a.id, b.id, free.id]);
+  const boot = await service.dispatch('bootstrap', {}, user);
+  assert.deepEqual(boot.media.map((m) => m.id), [keep.id]);
+  // Unknown id in a batch deletes nothing.
+  await assert.rejects(
+    service.dispatch('deleteMedia', { mediaIds: [keep.id, 424242] }, user),
+    /پیدا نشد|not found/i,
+  );
+  const after = await service.dispatch('bootstrap', {}, user);
+  assert.deepEqual(after.media.map((m) => m.id), [keep.id]);
 });

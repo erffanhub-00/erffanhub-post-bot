@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>پست‌ساز Erffan Hub</title>
-<meta name="app-version" content="4.0.0">
+<meta name="app-version" content="4.1.0">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
@@ -118,6 +118,12 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 .tpl .ttl{font-weight:800;font-size:1rem}
 .tpl .prev{white-space:pre-wrap;color:var(--muted);font-size:.85rem;background:rgba(0,0,0,.18);border-radius:10px;padding:9px 11px;margin:9px 0;max-height:128px;overflow:hidden}
 .tpl .actions{display:flex;gap:6px;flex-wrap:wrap}.tpl .actions button{flex:1}
+.tpl-head{display:flex;align-items:center;gap:10px}
+.tpl-head .ic{font-size:1.7rem}
+.tpl .phone{margin:10px 0;padding:10px;min-height:0}
+.tpl .use{width:100%;padding:12px;font-weight:800}
+.tpl .mini-actions{display:flex;gap:6px;margin-top:8px}
+.tpl .mini-actions button{flex:1}
 .search{margin-bottom:12px}
 .guide-sec{border:1px solid var(--border);border-radius:12px;padding:4px 14px;margin:10px 0;background:var(--panel2)}
 .guide-sec summary{font-weight:800}
@@ -137,6 +143,34 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
   .bcard .grid{grid-template-columns:1fr 1fr}
 }
 @media(max-width:420px){main{padding:9px}section{padding:12px}nav.tabs button{font-size:.76rem}.move button,.bactions button{padding:7px 8px}}
+/* Builder: one managed column + preview aside */
+.builder-grid{display:block}
+.step-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.step-head h2{margin:0}
+.step-num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem}
+.step-opt{color:var(--muted);font-size:.8rem;font-weight:400}
+.subbox{border:1px solid var(--border);border-radius:12px;padding:2px 12px 10px;margin-top:12px;background:rgba(0,0,0,.12)}
+.subbox>summary{font-weight:700}
+.preview-wrap{margin-bottom:14px}
+.preview-wrap details{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:6px 14px 14px}
+.preview-wrap summary{font-weight:800;font-size:1.02rem}
+.iconbtn{min-width:44px;padding:7px 9px}
+.media-card .meta{color:var(--muted);font-size:.82rem;margin-top:2px}
+.badge.free{background:rgba(138,155,168,.18);color:var(--muted)}
+.badge.attached{background:rgba(224,164,75,.18);color:#e8b45f}
+.inbox-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;max-width:420px;width:100%}
+.modal p{margin:0 0 14px;white-space:pre-wrap}
+.modal .row button{flex:1}
+@media(min-width:960px){
+  .builder-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+  .preview-wrap{position:sticky;top:12px}
+}
+@media(max-width:959px){
+  .preview-wrap{position:sticky;bottom:74px;z-index:6}
+  .preview-wrap .phone{max-height:46vh;overflow:auto}
+}
 </style>
 </head>
 <body>
@@ -174,88 +208,96 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 <div class="tabpage" id="tab-build">
 <div id="editBar" class="editbar hidden"></div>
 <div id="importNote" class="importnote hidden"></div>
+<div class="builder-grid">
+<div class="builder-main">
+
 <section>
-<h2 data-i18n="step1">۱. متن پست</h2>
-<p class="help" data-i18n="step1Help">متن را بنویس یا کل پست را بچسبان؛ دکمه‌ها و هشتگ خودشان جدا می‌شوند.</p>
+<div class="step-head"><span class="step-num">۱</span><h2 data-i18n="stepText">متن پست</h2></div>
+<div id="textBlocks"></div>
+<details class="subbox" id="pasteBox">
+<summary data-i18n="pasteWhole">📋 چسباندن کل پست</summary>
+<p class="help" data-i18n="pasteHelp">کل پست را بچسبان؛ متن، هشتگ و دکمه‌ها خودشان جدا می‌شوند.</p>
 <textarea id="fullText"></textarea>
-<button id="splitBtn" class="primary" style="width:100%;margin-top:8px;padding:12px" data-i18n="splitBtn">جدا کن و ادامه بده</button>
+<button id="splitBtn" class="primary" style="width:100%;margin-top:8px" data-i18n="splitBtn">جدا کن و ادامه بده</button>
 <p id="splitMsg" class="error"></p>
+</details>
 </section>
 
 <section>
-<h2 data-i18n="step2">۲. متن و دکمه‌ها</h2>
-<div id="blocks"></div>
-<div class="row">
-<button id="addText" class="primary" data-i18n="addText">➕ افزودن متن</button>
-<button id="addRow" class="primary" data-i18n="addButton">➕ افزودن دکمه</button>
-</div>
+<div class="step-head"><span class="step-num">۲</span><h2 data-i18n="stepButtons">دکمه‌ها</h2></div>
+<div id="buttonBlocks"></div>
+<button id="addRow" class="primary" style="width:100%" data-i18n="addButton">➕ افزودن دکمه</button>
+<button id="addText" class="small" style="width:100%;margin-top:8px" data-i18n="addTextAfter">➕ متن بعد از دکمه‌ها</button>
 </section>
 
 <section>
-<details id="mediaDetails">
-<summary data-i18n="mediaOptional">🖼 رسانه (اختیاری)</summary>
-<p class="help" data-i18n="mediaHelp">عکس، ویدیو، فایل یا آلبوم را برای ربات بفرست یا فوروارد کن؛ پیش‌نویسش ساخته می‌شود و در صندوق ورودی هم می‌ماند. با لینک هم می‌شود اضافه کرد.</p>
-<h3 data-i18n="postMedia">رسانه‌های این پست</h3>
+<div class="step-head"><span class="step-num">۳</span><h2><span data-i18n="stepMedia">رسانه و کپشن</span> <span class="step-opt" data-i18n="optional">(اختیاری)</span></h2></div>
 <div id="selectedMedia"></div>
 <div id="captionBox"></div>
 <div id="albumChoice"></div>
-<h3 data-i18n="mediaInbox">📥 صندوق ورودی رسانه</h3>
-<div id="mediaInbox"></div>
-<h3 data-i18n="addByLink">🔗 افزودن با لینک</h3>
-<label class="flabel" for="mediaUrl" data-i18n="mediaUrlLabel">لینک مستقیم فایل</label>
-<input id="mediaUrl" class="ltr" placeholder="https://example.com/photo.jpg">
-<div class="row" style="margin-top:8px">
-<select id="mediaKind">
-<option value="auto" data-i18n="kindAuto">نوع: خودکار از روی لینک</option>
-<option value="photo" data-i18n="kindPhoto">🖼 عکس</option>
-<option value="video" data-i18n="kindVideo">🎬 ویدیو</option>
-<option value="document" data-i18n="kindFile">📄 فایل</option>
-</select>
-<input id="mediaName" data-i18n-ph="mediaNamePh" placeholder="نام (اختیاری)">
+<details class="subbox" id="inboxDetails">
+<summary data-i18n="mediaInbox">📥 صندوق رسانه</summary>
+<div class="inbox-head">
+<p class="help" data-i18n="inboxHelp">رسانه‌ای که برای ربات بفرستی یا فوروارد کنی اینجا می‌آید.</p>
+<button id="clearFreeMedia" class="small danger hidden" data-i18n="clearFreeMedia">🧹 پاک کردن آزادها</button>
 </div>
+<div id="mediaInbox"></div>
+</details>
+<details class="subbox" id="linkDetails">
+<summary data-i18n="addByLink">🔗 افزودن با لینک</summary>
+<input id="mediaUrl" class="ltr" placeholder="https://example.com/photo.jpg" style="margin-top:8px">
 <button id="addMediaUrl" class="primary" style="width:100%;margin-top:8px" data-i18n="addThisMedia">➕ افزودن این رسانه</button>
 <p id="mediaMsg" class="error"></p>
 </details>
 </section>
 
 <section>
-<h2 data-i18n="preview">👀 پیش‌نمایش</h2>
-<p class="help" id="formHelp"></p>
-<div class="phone" id="preview"></div>
-</section>
-
-<section>
-<h2 id="publishTitle">۳. انتشار</h2>
+<div class="step-head"><span class="step-num">۴</span><h2 id="publishTitle">انتشار</h2></div>
 <p class="savestat" id="saveStat"></p>
-<h3 data-i18n="wherePublish">کجا منتشر شود؟</h3>
 <div id="publishChannels"></div>
-<button id="publishBtn" class="big sticky" style="margin-top:10px" data-i18n="publish">🚀 انتشار</button>
+<button id="publishBtn" class="big" style="margin-top:10px" data-i18n="publish">🚀 انتشار</button>
 <div id="editActions" class="hidden">
-<button id="applyEditBtn" class="big sticky" style="margin-top:10px" data-i18n="applyEdit">✅ ذخیره و اعمال روی پست</button>
+<button id="applyEditBtn" class="big" style="margin-top:10px" data-i18n="applyEdit">✅ ذخیره و اعمال روی پست</button>
 <button id="cancelEditBtn" class="danger" style="width:100%;margin-top:8px" data-i18n="cancelEdit">لغو ویرایش</button>
 </div>
-<div class="row" style="margin-top:8px">
-<button id="saveDraftBtn" data-i18n="saveDraft">ذخیره پیش‌نویس</button>
-<button id="clearAll" class="danger" data-i18n="clearAll">🗑 پاک کردن همه‌چیز و شروع از اول</button>
-</div>
+<button id="clearAll" class="small danger" style="width:100%;margin-top:8px" data-i18n="clearAll">🗑 پاک کردن همه‌چیز و شروع از اول</button>
 <div id="publishResults"></div>
 </section>
+
+</div>
+<aside class="preview-wrap">
+<details id="previewDetails" open>
+<summary data-i18n="preview">👀 پیش‌نمایش</summary>
+<p class="help" id="formHelp"></p>
+<div class="phone" id="preview"></div>
+</details>
+</aside>
+</div>
 </div>
 
 <!-- ===== قالب‌ها ===== -->
 <div class="tabpage" id="tab-templates">
 <section>
-<h2 data-i18n="readyTemplates">🧩 قالب‌های آماده</h2>
-<p class="help" data-i18n="readyTemplatesHelp">یک قالب را انتخاب کن؛ متن و دکمه‌هایش در سازنده باز می‌شود و فقط جاهای خالی را پر می‌کنی.</p>
+<div class="step-head"><h2 data-i18n="templatesTitle">🧩 قالب‌ها</h2></div>
 <input id="templateSearch" class="search" data-i18n-ph="templateSearchPh" placeholder="🔎 جستجو در قالب‌ها…">
+<div class="chips" id="templateFilters">
+<button data-tfilter="all" class="on" data-i18n="filterAll">همه</button>
+<button data-tfilter="ready" data-i18n="readyTemplates">قالب‌های آماده</button>
+<button data-tfilter="mine" data-i18n="myTemplates">قالب‌های من</button>
+</div>
+<div id="readyWrap">
+<h3 data-i18n="readyTemplates">قالب‌های آماده</h3>
 <div id="readyTemplates" class="tpl-grid"></div>
-</section>
-<section>
-<h2 data-i18n="myTemplates">⭐ قالب‌های من</h2>
-<p class="help" data-i18n="myTemplatesHelp">قالب شخصی از پست فعلی سازنده ساخته می‌شود؛ بعداً با یک لمس دوباره استفاده‌اش کن.</p>
-<div class="row"><input id="templateName" data-i18n-ph="templateNamePh" placeholder="نام قالب شخصی"><button id="saveTemplateBtn" class="primary" data-i18n="saveCurrentPost">ذخیره پست فعلی</button></div>
+</div>
+<div id="mineWrap">
+<h3 data-i18n="myTemplates">⭐ قالب‌های من</h3>
+<details class="subbox" id="saveTplBox">
+<summary data-i18n="saveCurrentAsTemplate">⭐ ذخیره پست فعلی به‌عنوان قالب</summary>
+<div class="row" style="margin-top:8px"><input id="templateName" data-i18n-ph="templateNamePh" placeholder="نام قالب شخصی"><button id="saveTemplateBtn" class="primary" data-i18n="saveCurrentPost">ذخیره</button></div>
 <p id="templateMsg" class="error"></p>
+</details>
 <div id="myTemplates" class="tpl-grid" style="margin-top:10px"></div>
+</div>
 </section>
 </div>
 
@@ -297,6 +339,7 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 </nav>
 <div class="version" id="version"></div>
 <div class="toast" id="toast"></div>
+<div id="modalMount"></div>
 <script>
 'use strict';
 (() => {
@@ -310,21 +353,31 @@ fa:{
   forwardHint:'📩 پستی از کانال دیگری خوشت آمد؟ برای ربات فورواردش کن؛ پیش‌نویس قابل ویرایشش همین‌جا می‌آید.',
   noChannelTitle:'📣 اول کانالت را اضافه کن', noChannelBody:'ربات را در کانالت ادمین کن و آیدی کانال را در تنظیمات اضافه کن تا بتوانی منتشر کنی.',
   goSettings:'رفتن به تنظیمات', noPosts:'هنوز پستی نداری؛ «ساخت پست جدید» را بزن.', noPostsFound:'پستی پیدا نشد.',
-  step1:'۱. متن پست', step1Help:'متن را بنویس یا کل پست را بچسبان؛ دکمه‌ها و هشتگ خودشان جدا می‌شوند.',
+  stepText:'متن پست', pasteWhole:'📋 چسباندن کل پست',
+  pasteHelp:'کل پست را بچسبان؛ متن، هشتگ و دکمه‌ها خودشان جدا می‌شوند.',
+  stepButtons:'دکمه‌ها', stepMedia:'رسانه و کپشن', optional:'(اختیاری)',
+  addTextAfter:'➕ متن بعد از دکمه‌ها', noButtons:'دکمه‌ای نیست؛ اگر می‌خواهی، یکی اضافه کن.',
+  afterButtonsBadge:'بعد از دکمه‌ها',
   fullTextPh:'عنوان پست\n\nمتن پست…\n\nسبز | کانال من | https://t.me/erffan_hub + شیشه‌ای | گیت‌هاب | https://github.com/erffanhub-00\n\n#Tools@erffan_hub',
-  splitBtn:'جدا کن و ادامه بده', step2:'۲. متن و دکمه‌ها', addText:'➕ افزودن متن', addButton:'➕ افزودن دکمه',
-  mediaOptional:'🖼 رسانه (اختیاری)',
-  mediaHelp:'عکس، ویدیو، فایل یا آلبوم را برای ربات بفرست یا فوروارد کن؛ پیش‌نویسش ساخته می‌شود و در صندوق ورودی هم می‌ماند. با لینک هم می‌شود اضافه کرد.',
-  postMedia:'رسانه‌های این پست', mediaInbox:'📥 صندوق ورودی رسانه', addByLink:'🔗 افزودن با لینک',
-  mediaUrlLabel:'لینک مستقیم فایل', kindAuto:'نوع: خودکار از روی لینک', kindPhoto:'🖼 عکس', kindVideo:'🎬 ویدیو', kindFile:'📄 فایل', kindGif:'🎞 گیف',
-  mediaNamePh:'نام (اختیاری)', addThisMedia:'➕ افزودن این رسانه',
-  preview:'👀 پیش‌نمایش', publishStep:'۳. انتشار', editStep:'۳. اعمال ویرایش', wherePublish:'کجا منتشر شود؟',
+  splitBtn:'جدا کن و ادامه بده', addButton:'➕ افزودن دکمه',
+  mediaInbox:'📥 صندوق رسانه', addByLink:'🔗 افزودن با لینک',
+  inboxHelp:'رسانه‌ای که برای ربات بفرستی یا فوروارد کنی اینجا می‌آید.',
+  kindPhoto:'🖼 عکس', kindVideo:'🎬 ویدیو', kindFile:'📄 فایل', kindGif:'🎞 گیف',
+  addThisMedia:'➕ افزودن این رسانه',
+  mediaFree:'آزاد', mediaInThisPost:'در همین پست', mediaAttachedTo:'چسبیده به: {title}',
+  clearFreeMedia:'🧹 پاک کردن آزادها',
+  confirmClearFree:'{n} رسانه آزاد از صندوق حذف شود؟ رسانه‌های چسبیده به پست‌ها دست نمی‌خورند.',
+  freeMediaCleared:'رسانه‌های آزاد پاک شدند ✅',
+  confirmDeleteAttached:'{label} به «{title}» چسبیده است. از صندوق حذف شود؟ خود پست نسخه‌اش را نگه می‌دارد و خراب نمی‌شود.',
+  confirmYes:'بله، انجام بده', confirmNo:'لغو',
+  preview:'👀 پیش‌نمایش', publishStep:'انتشار', editStep:'اعمال ویرایش',
   publish:'🚀 انتشار', applyEdit:'✅ ذخیره و اعمال روی پست', cancelEdit:'لغو ویرایش',
-  saveDraft:'ذخیره پیش‌نویس', clearAll:'🗑 پاک کردن همه‌چیز و شروع از اول',
-  readyTemplates:'🧩 قالب‌های آماده',
-  readyTemplatesHelp:'یک قالب را انتخاب کن؛ متن و دکمه‌هایش در سازنده باز می‌شود و فقط جاهای خالی را پر می‌کنی.',
+  clearAll:'🗑 پاک کردن همه‌چیز و شروع از اول',
+  templatesTitle:'🧩 قالب‌ها', readyTemplates:'قالب‌های آماده',
+  saveCurrentAsTemplate:'⭐ ذخیره پست فعلی به‌عنوان قالب',
+  noMyTemplatesHelp:'هنوز قالب شخصی نداری. یک پست در سازنده بساز و از بالا ذخیره‌اش کن تا دفعه بعد با یک لمس آماده باشد.',
+  goBuilder:'رفتن به ساخت پست',
   templateSearchPh:'🔎 جستجو در قالب‌ها…', myTemplates:'⭐ قالب‌های من',
-  myTemplatesHelp:'قالب شخصی از پست فعلی سازنده ساخته می‌شود؛ بعداً با یک لمس دوباره استفاده‌اش کن.',
   templateNamePh:'نام قالب شخصی', saveCurrentPost:'ذخیره پست فعلی',
   language:'🌐 زبان / Language', myChannels:'📣 کانال‌های من',
   channelHelp:'ربات <span dir="ltr">@erffanhub_post_bot</span> را در کانالت ادمین کن؛ اجازه‌های <b>ارسال، ویرایش و حذف پیام</b> لازم است.',
@@ -382,11 +435,9 @@ fa:{
   hintDisabled:'🏷 <b>نشان غیرفعال:</b> فقط برای نمایش است و کاری نمی‌کند؛ مثل «تمام شد» یا «به‌زودی». مقداری لازم نیست.',
   valueUrlPh:'آدرس را بنویس؛ مثلاً https://t.me/erffan_hub', valueCallbackPh:'پیامی که با کلیک نشان داده می‌شود',
   valueCopyPh:'متنی که کپی شود؛ مثلاً کد تخفیف', valueDisabledPh:'مقداری لازم نیست',
-  newRow:'⬇️ ردیف جدا', addSideButton:'➕ دکمه کنار هم', mergeRow:'↔️ کنار ردیف قبلی', addBelowButton:'⬇️ دکمه زیر این',
+  newRow:'⬇️ ردیف جدا', addSideButton:'➕ دکمه کنار هم',
   colorGreen:'سبز', colorBlue:'آبی', colorRed:'قرمز', colorGrey:'خاکستری', colorGlass:'شیشه‌ای',
   previewButtonPh:'متن دکمه…', previewTextPh:'متن پست اینجا دیده می‌شود…',
-  albumLabel:'آلبوم', albumFollowupLabel:'پیام جدا زیر آلبوم', singleMediaLabel:'رسانه تکی',
-  middleButtonsLabel:'دکمه وسط پیام', normalLabel:'پیام معمولی',
   helpAlbumFollowup:'آلبوم: تلگرام روی خود آلبوم دکمه نمی‌گذارد، پس دکمه‌ها در یک پیام جدا درست زیر آلبوم می‌آیند و دکمه وسط متن در این حالت ممکن نیست.',
   helpAlbumNone:'آلبوم بدون دکمه منتشر می‌شود؛ دکمه‌هایت در پیش‌نویس می‌مانند ولی همراه آلبوم فرستاده نمی‌شوند.',
   helpSingleMedia:'رسانه تکی: متن کپشن رسانه می‌شود و دکمه‌ها زیر رسانه می‌آیند؛ دکمه وسط متن در این حالت ممکن نیست.',
@@ -395,26 +446,23 @@ fa:{
   singleBadge:'تکی', albumOfBadge:'آلبوم — {i} از {n}', replacePickBadge:'از صندوق ورودی جایگزینش را انتخاب کن',
   replace:'🔁 جایگزینی', removeFromPost:'🗑 برداشتن از پست', mediaWord:'رسانه',
   captionTitle:'✍️ کپشن رسانه',
-  captionHelp:'این نوشته زیر {where} می‌آید و از متن پست جداست.', captionAlbum:'آلبوم', captionMedia:'رسانه',
   captionFormatted:' قالب‌بندی‌اش حفظ شده؛ با ویرایش، ساده می‌شود.',
-  captionPh:'کپشن را اینجا بنویس…', captionCount:'{n} از ۱۰۲۴ نویسه',
+  captionPh:'کپشن را اینجا بنویس…',
   albumButtonsQ:'دکمه‌های آلبوم چه شوند؟',
-  albumButtonsHelp:'محدودیت خود تلگرام است: روی آلبوم نمی‌شود دکمه گذاشت. دو راه داری:',
-  albumFollowupTitle:'پیام جدا زیر آلبوم', albumFollowupBody:'دکمه‌ها بلافاصله بعد از آلبوم در یک پیام جدا می‌آیند.',
-  albumNoneTitle:'بدون دکمه', albumNoneBody:'فقط آلبوم و کپشن منتشر می‌شود؛ دکمه‌ها فرستاده نمی‌شوند.',
-  inboxEmpty:'صندوق ورودی خالی است. عکس، ویدیو، فایل یا آلبوم را برای ربات بفرست یا فوروارد کن و بعد این صفحه را دوباره باز کن؛ یا پایین با لینک اضافه کن.',
+  albumFollowupTitle:'پیام جدا زیر آلبوم',
+  albumNoneTitle:'بدون دکمه',
+  inboxEmpty:'صندوق خالی است؛ عکس، ویدیو یا فایل را برای ربات بفرست یا فوروارد کن.',
   albumCount:'آلبوم {n}تایی', replaceThis:'🔁 جایگزین این شود', inPostRemove:'✅ در پست هست — برداشتن',
-  addAlbumToPost:'➕ افزودن همه آلبوم به پست', addToPost:'➕ افزودن به پست', deleteFromInbox:'🗑 حذف از صندوق',
+  addAlbumToPost:'➕ افزودن همه آلبوم به پست', addToPost:'➕ افزودن به پست', deleteFromInbox:'🗑 حذف',
   maxMedia:'حداکثر ۱۰ رسانه در یک پست می‌شود.',
-  confirmDeleteMedia:'{label} از صندوق ورودی حذف شود؟ پست‌های دیگری که این رسانه را دارند خراب نمی‌شوند.',
   thisAlbum:'این آلبوم', thisMedia:'این رسانه', mediaDeleted:'رسانه حذف شد ✅',
   mediaUrlBad:'⚠️ لینک مستقیم فایل را درست بنویس؛ باید با https شروع شود.', mediaAdded:'رسانه اضافه شد ✅',
-  useTemplate:'استفاده از قالب', rename:'✏️ تغییر نام', duplicate:'⧉ کپی', delete:'🗑 حذف',
+  useTemplate:'✏️ استفاده در سازنده', rename:'✏️ تغییر نام', duplicate:'⧉ کپی', delete:'🗑 حذف',
   confirmUseTemplate:'قالب «{name}» جای پست فعلی سازنده می‌نشیند. پست فعلی ذخیره‌شده در «پست‌های من» می‌ماند. ادامه می‌دهی؟',
   templateReady:'قالب آماده است؛ فقط جاهای خالی را پر کن ✅',
   renamePrompt:'نام جدید قالب:', templateRenamed:'نام قالب عوض شد ✅', templateCopied:'کپی قالب ساخته شد ✅',
   confirmDeleteTemplate:'قالب «{name}» حذف شود؟', templateDeleted:'قالب حذف شد ✅',
-  noTemplateFound:'قالبی پیدا نشد.', noMyTemplates:'هنوز قالب شخصی نداری؛ پست فعلی سازنده را بالا ذخیره کن.',
+  noTemplateFound:'قالبی پیدا نشد.', noMyTemplates:'هنوز قالب شخصی نداری.',
   templateNameFirst:'⚠️ اول برای قالب یک نام بنویس.', builderEmpty:'⚠️ پست سازنده خالی است؛ اول چیزی بساز.',
   templateSaved:'قالب ذخیره شد ✅',
   validateEmpty:'اول متن بنویس یا رسانه بگذار؛ پست فقط با دکمه نمی‌شود.',
@@ -445,21 +493,31 @@ en:{
   forwardHint:'📩 Like a post from another channel? Forward it to the bot; its editable draft appears here.',
   noChannelTitle:'📣 Add your channel first', noChannelBody:'Make the bot an admin in your channel and add the channel id in Settings so you can publish.',
   goSettings:'Go to Settings', noPosts:'No posts yet; tap “New post”.', noPostsFound:'No posts found.',
-  step1:'1. Post text', step1Help:'Write the text or paste the whole post; buttons and hashtag split themselves.',
+  stepText:'Post text', pasteWhole:'📋 Paste the whole post',
+  pasteHelp:'Paste the whole post; text, hashtag and buttons split themselves.',
+  stepButtons:'Buttons', stepMedia:'Media and caption', optional:'(optional)',
+  addTextAfter:'➕ Text after the buttons', noButtons:'No buttons yet; add one if you want.',
+  afterButtonsBadge:'After the buttons',
   fullTextPh:'Post title\n\nPost text…\n\ngreen | My channel | https://t.me/erffan_hub + glass | GitHub | https://github.com/erffanhub-00\n\n#Tools@erffan_hub',
-  splitBtn:'Split and continue', step2:'2. Text and buttons', addText:'➕ Add text', addButton:'➕ Add button',
-  mediaOptional:'🖼 Media (optional)',
-  mediaHelp:'Send or forward a photo, video, file or album to the bot; it becomes a draft and also stays in the inbox. You can also add by link.',
-  postMedia:'Media in this post', mediaInbox:'📥 Media inbox', addByLink:'🔗 Add by link',
-  mediaUrlLabel:'Direct file link', kindAuto:'Type: auto from link', kindPhoto:'🖼 Photo', kindVideo:'🎬 Video', kindFile:'📄 File', kindGif:'🎞 GIF',
-  mediaNamePh:'Name (optional)', addThisMedia:'➕ Add this media',
-  preview:'👀 Preview', publishStep:'3. Publish', editStep:'3. Apply edit', wherePublish:'Publish where?',
+  splitBtn:'Split and continue', addButton:'➕ Add button',
+  mediaInbox:'📥 Media inbox', addByLink:'🔗 Add by link',
+  inboxHelp:'Media you send or forward to the bot lands here.',
+  kindPhoto:'🖼 Photo', kindVideo:'🎬 Video', kindFile:'📄 File', kindGif:'🎞 GIF',
+  addThisMedia:'➕ Add this media',
+  mediaFree:'Free', mediaInThisPost:'In this post', mediaAttachedTo:'Attached to: {title}',
+  clearFreeMedia:'🧹 Clear free media',
+  confirmClearFree:'Delete {n} free media items from the inbox? Media attached to posts is not touched.',
+  freeMediaCleared:'Free media cleared ✅',
+  confirmDeleteAttached:'{label} is attached to “{title}”. Delete it from the inbox? The post keeps its own copy and is not broken.',
+  confirmYes:'Yes, do it', confirmNo:'Cancel',
+  preview:'👀 Preview', publishStep:'Publish', editStep:'Apply edit',
   publish:'🚀 Publish', applyEdit:'✅ Save and apply to post', cancelEdit:'Cancel edit',
-  saveDraft:'Save draft', clearAll:'🗑 Clear everything and start over',
-  readyTemplates:'🧩 Ready templates',
-  readyTemplatesHelp:'Pick a template; its text and buttons open in the builder and you only fill the blanks.',
+  clearAll:'🗑 Clear everything and start over',
+  templatesTitle:'🧩 Templates', readyTemplates:'Ready templates',
+  saveCurrentAsTemplate:'⭐ Save current post as template',
+  noMyTemplatesHelp:'No personal templates yet. Build a post in the builder and save it above, so next time it is ready with one tap.',
+  goBuilder:'Go to post builder',
   templateSearchPh:'🔎 Search templates…', myTemplates:'⭐ My templates',
-  myTemplatesHelp:'A personal template is saved from the current builder post; reuse it later with one tap.',
   templateNamePh:'Personal template name', saveCurrentPost:'Save current post',
   language:'🌐 Language / زبان', myChannels:'📣 My channels',
   channelHelp:'Make <span dir="ltr">@erffanhub_post_bot</span> an admin in your channel; <b>post, edit and delete messages</b> permission is needed.',
@@ -517,11 +575,9 @@ en:{
   hintDisabled:'🏷 <b>Disabled badge:</b> display only, does nothing; e.g. “Sold out” or “Soon”. No value needed.',
   valueUrlPh:'Write the address; e.g. https://t.me/erffan_hub', valueCallbackPh:'Message shown on tap',
   valueCopyPh:'Text to copy; e.g. a discount code', valueDisabledPh:'No value needed',
-  newRow:'⬇️ Own row', addSideButton:'➕ Button beside', mergeRow:'↔️ Join row above', addBelowButton:'⬇️ Button below',
+  newRow:'⬇️ Own row', addSideButton:'➕ Button beside',
   colorGreen:'Green', colorBlue:'Blue', colorRed:'Red', colorGrey:'Grey', colorGlass:'Glass',
   previewButtonPh:'Button text…', previewTextPh:'Post text shows here…',
-  albumLabel:'Album', albumFollowupLabel:'Separate message under album', singleMediaLabel:'Single media',
-  middleButtonsLabel:'Buttons inside message', normalLabel:'Normal message',
   helpAlbumFollowup:'Album: Telegram puts no buttons on the album itself, so buttons come in a separate message right under it; middle buttons are not possible here.',
   helpAlbumNone:'The album publishes without buttons; your buttons stay in the draft but are not sent with the album.',
   helpSingleMedia:'Single media: the text becomes the caption and buttons sit under the media; middle buttons are not possible here.',
@@ -530,26 +586,23 @@ en:{
   singleBadge:'Single', albumOfBadge:'Album — {i} of {n}', replacePickBadge:'Pick its replacement from the inbox',
   replace:'🔁 Replace', removeFromPost:'🗑 Remove from post', mediaWord:'Media',
   captionTitle:'✍️ Media caption',
-  captionHelp:'This text sits under the {where} and is separate from the post text.', captionAlbum:'album', captionMedia:'media',
   captionFormatted:' Its formatting is kept; editing makes it plain.',
-  captionPh:'Write the caption here…', captionCount:'{n} of 1024 characters',
+  captionPh:'Write the caption here…',
   albumButtonsQ:'What happens to album buttons?',
-  albumButtonsHelp:'A Telegram limitation: buttons cannot sit on an album. Two ways:',
-  albumFollowupTitle:'Separate message under album', albumFollowupBody:'Buttons come right after the album in a separate message.',
-  albumNoneTitle:'No buttons', albumNoneBody:'Only the album and caption publish; buttons are not sent.',
-  inboxEmpty:'The inbox is empty. Send or forward a photo, video, file or album to the bot and reopen this page; or add by link below.',
+  albumFollowupTitle:'Separate message under album',
+  albumNoneTitle:'No buttons',
+  inboxEmpty:'The inbox is empty; send or forward a photo, video or file to the bot.',
   albumCount:'Album of {n}', replaceThis:'🔁 Replace with this', inPostRemove:'✅ In post — remove',
-  addAlbumToPost:'➕ Add whole album to post', addToPost:'➕ Add to post', deleteFromInbox:'🗑 Delete from inbox',
+  addAlbumToPost:'➕ Add whole album to post', addToPost:'➕ Add to post', deleteFromInbox:'🗑 Delete',
   maxMedia:'At most 10 media items in one post.',
-  confirmDeleteMedia:'Delete {label} from the inbox? Other posts using this media are not broken.',
   thisAlbum:'this album', thisMedia:'this media', mediaDeleted:'Media deleted ✅',
   mediaUrlBad:'⚠️ Write a direct file link; it must start with https.', mediaAdded:'Media added ✅',
-  useTemplate:'Use template', rename:'✏️ Rename', duplicate:'⧉ Copy', delete:'🗑 Delete',
+  useTemplate:'✏️ Use in builder', rename:'✏️ Rename', duplicate:'⧉ Copy', delete:'🗑 Delete',
   confirmUseTemplate:'Template “{name}” replaces the current builder post. The saved post stays in “My posts”. Continue?',
   templateReady:'Template ready; just fill the blanks ✅',
   renamePrompt:'New template name:', templateRenamed:'Template renamed ✅', templateCopied:'Template copied ✅',
   confirmDeleteTemplate:'Delete template “{name}”?', templateDeleted:'Template deleted ✅',
-  noTemplateFound:'No template found.', noMyTemplates:'No personal templates yet; save the current builder post above.',
+  noTemplateFound:'No template found.', noMyTemplates:'No personal templates yet.',
   templateNameFirst:'⚠️ Write a template name first.', builderEmpty:'⚠️ The builder post is empty; build something first.',
   templateSaved:'Template saved ✅',
   validateEmpty:'Write text or add media first; a post cannot be buttons only.',
@@ -579,7 +632,7 @@ fa:[
   'در «تنظیمات» آیدی کانال را بنویس و «افزودن کانال» را بزن.',
   'فقط سازنده یا ادمین کانال می‌تواند در آن منتشر کند؛ قبل از هر انتشار، ویرایش و حذف دوباره بررسی می‌شود.']],
  ['۲. ساخت پست',[
-  '«ساخت پست جدید» را بزن. متن را بنویس، یا کل پست را در کادر بالا بچسبان تا متن، هشتگ و دکمه‌ها خودشان جدا شوند.',
+  '«ساخت پست جدید» را بزن و چهار قدم را برو: ۱ متن، ۲ دکمه‌ها، ۳ رسانه و کپشن، ۴ انتشار. کل پست را هم می‌توانی در «چسباندن کل پست» بچسبانی تا خودش جدا شود.',
   'پیش‌نمایش را ببین؛ پیش‌نویس خودکار ذخیره می‌شود و در داشبورد «خانه» پیدایش می‌کنی.']],
  ['۳. دکمه و رنگ',[
   '«افزودن دکمه» را بزن، متن و لینکش را بنویس و رنگش را انتخاب کن: سبز کار اصلی، آبی لینک دوم، خاکستری یا شیشه‌ای خنثی، قرمز فقط هشدار واقعی.',
@@ -593,11 +646,11 @@ fa:[
   'متن یا رسانه‌ای را که خودت برای ربات بفرستی هم پیش‌نویس می‌شود.']],
  ['۵. رسانه، آلبوم و کپشن',[
   'هر رسانه‌ای برای ربات بفرستی، پیش‌نویس خودش را می‌سازد و در «صندوق ورودی رسانه» هم می‌ماند.',
-  'از صندوق ورودی می‌توانی رسانه را به پست بچسبانی، برداری، جایگزین یا حذف کنی؛ آلبوم یکجا و با همان ترتیب می‌آید.',
+  'در قدم «رسانه و کپشن»، صندوق رسانه را باز کن: هر رسانه معلوم است آزاد است یا به کدام پست چسبیده؛ بچسبان، بردار، جایگزین یا حذفش کن. حذف از صندوق، پست‌ها را خراب نمی‌کند.',
   'کپشن از متن پست جداست و زیر رسانه می‌آید؛ حداکثر ۱۰۲۴ نویسه. ترتیب رسانه‌های آلبوم با بالا/پایین عوض می‌شود.',
   'روی آلبوم تلگرام دکمه نمی‌گذارد؛ انتخاب می‌کنی دکمه‌ها در پیام جدا زیر آلبوم بیایند یا نباشند.']],
  ['۶. قالب‌ها',[
-  'قالب آماده فروش، خبر، کریپتو، دانلود و اطلاعیه در بخش «قالب‌ها» با پیش‌نمایش هست؛ با یک لمس در سازنده باز می‌شود.',
+  'قالب آماده فروش، خبر، کریپتو، دانلود و اطلاعیه در بخش «قالب‌ها» با پیش‌نمایش واقعی متن و دکمه‌ها هست؛ «استفاده در سازنده» را بزن و فقط جاهای خالی را پر کن.',
   'پست فعلی سازنده را با یک نام ذخیره کن تا قالب شخصی‌ات شود؛ تغییر نام، کپی و حذف هم دارد.']],
  ['۷. انتشار در چند کانال',[
   'در قدم «انتشار» کانال‌ها را انتخاب کن و «انتشار» را بزن؛ نتیجه هر کانال جدا نشان داده می‌شود و خرابی یکی، بقیه را نگه نمی‌دارد.']],
@@ -614,7 +667,7 @@ en:[
   'In Settings, write the channel id and tap “Add channel”.',
   'Only the channel creator or an admin can publish there; it is re-checked before every publish, edit and delete.']],
  ['2. Build a post',[
-  'Tap “New post”. Write the text, or paste the whole post in the top box and text, hashtag and buttons split themselves.',
+  'Tap “New post” and follow four steps: 1 text, 2 buttons, 3 media and caption, 4 publish. You can also paste the whole post under “Paste the whole post” and it splits itself.',
   'Check the preview; drafts autosave and live on the Home dashboard.']],
  ['3. Buttons and colors',[
   'Tap “Add button”, write its text and link and pick a color: green for the main action, blue for a second link, grey or glass neutral, red only for a real warning.',
@@ -628,11 +681,11 @@ en:[
   'Text or media you send the bot directly becomes a draft too.']],
  ['5. Media, albums and captions',[
   'Any media you send the bot becomes its own draft and also stays in the media inbox.',
-  'From the inbox you attach, detach, replace or delete media; an album arrives as one, in order.',
+  'In step “Media and caption”, open the media inbox: each item shows whether it is free or attached to which post; attach, detach, replace or delete it. Deleting from the inbox never breaks posts.',
   'The caption is separate from the post text and sits under the media; max 1024 characters. Album order changes with up/down.',
   'Telegram puts no buttons on an album; choose buttons in a follow-up message under the album, or none.']],
  ['6. Templates',[
-  'Ready sales, news, crypto, download and announcement templates live in Templates with preview; one tap opens them in the builder.',
+  'Ready sales, news, crypto, download and announcement templates live in Templates with a real text-and-buttons preview; tap “Use in builder” and fill the blanks.',
   'Save the current builder post under a name as your personal template; rename, duplicate and delete are there too.']],
  ['7. Publish to several channels',[
   'In the Publish step pick the channels and tap “Publish”; each channel gets its own result and one failure never blocks the rest.']],
@@ -790,6 +843,34 @@ function toast(msg, isErr = false) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
+// In-app dialogs: native browser dialogs silently fail in
+// some Telegram clients, which made delete buttons look dead.
+function askDialog(message, initial = null) {
+  return new Promise((resolve) => {
+    const mount = $('modalMount');
+    mount.innerHTML = `<div class="modal-back"><div class="modal" role="dialog" aria-modal="true">
+      <p>${esc(message)}</p>
+      ${initial === null ? '' : `<input id="modalInput" value="${esc(initial)}" style="margin-bottom:12px">`}
+      <div class="row">
+        <button id="modalNo">${t('confirmNo')}</button>
+        <button id="modalYes" class="primary">${t('confirmYes')}</button>
+      </div></div></div>`;
+    const done = (value) => { mount.innerHTML = ''; resolve(value); };
+    mount.querySelector('#modalNo').onclick = () =>
+      done(initial === null ? false : null);
+    mount.querySelector('#modalYes').onclick = () =>
+      done(initial === null ? true : mount.querySelector('#modalInput').value);
+    mount.querySelector('.modal-back').onclick = (e) => {
+      if (e.target.classList.contains('modal-back'))
+        done(initial === null ? false : null);
+    };
+    const input = mount.querySelector('#modalInput');
+    if (input) { input.focus(); input.select(); }
+    else mount.querySelector('#modalYes').focus();
+  });
+}
+const askConfirm = (message) => askDialog(message);
+const askPrompt = (message, initial) => askDialog(message, initial);
 const errText = (e) => {
   const m = e && e.message ? String(e.message) : '';
   // Server messages are user-facing in the saved language; raw
@@ -912,11 +993,11 @@ function renderSaveStat() {
     : current.postId && !dirty ? t('saveStatSaved')
     : hasWork() ? t('saveStatAuto') : '';
 }
-function blockHead(label, i, total) {
-  return `<div class="block-head"><span>${label}</span><span class="move">
-    <button data-a="up" ${i === 0 ? 'disabled' : ''}>${t('up')}</button>
-    <button data-a="down" ${i === total - 1 ? 'disabled' : ''}>${t('down')}</button>
-    <button class="danger" data-a="del">${t('del')}</button></span></div>`;
+function blockHead(label, i, total, extra = '') {
+  return `<div class="block-head"><span>${label}${extra}</span><span class="move">
+    <button class="iconbtn" data-a="up" title="${t('up')}" ${i === 0 ? 'disabled' : ''}>⬆️</button>
+    <button class="iconbtn" data-a="down" title="${t('down')}" ${i === total - 1 ? 'disabled' : ''}>⬇️</button>
+    <button class="iconbtn danger" data-a="del" title="${t('del')}">🗑</button></span></div>`;
 }
 function focusLastButton() {
   const inputs = document.querySelectorAll('.bcard [data-f=text]');
@@ -926,12 +1007,16 @@ function focusLastButton() {
 const TYPE_HINT_KEY = { url:'hintUrl', callback:'hintCallback', copy:'hintCopy', disabled:'hintDisabled' };
 const TYPE_PH_KEY = { url:'valueUrlPh', callback:'valueCallbackPh', copy:'valueCopyPh', disabled:'valueDisabledPh' };
 function renderBlocks() {
-  const wrap = $('blocks'); wrap.innerHTML = '';
+  const textWrap = $('textBlocks'); textWrap.innerHTML = '';
+  const btnWrap = $('buttonBlocks'); btnWrap.innerHTML = '';
   const blocks = current.content.blocks;
+  let seenRow = false, rowCount = 0;
   blocks.forEach((block, i) => {
     const div = document.createElement('div'); div.className = 'block';
     if (block.type === 'text') {
-      div.innerHTML = blockHead(t('textBlock'), i, blocks.length)
+      const extra = seenRow && block.text.trim()
+        ? ` <span class="badge">${t('afterButtonsBadge')}</span>` : '';
+      div.innerHTML = blockHead(t('textBlock'), i, blocks.length, extra)
         + (block.entities?.length ? `<p class="help">${t('formattedNote')}</p>` : '')
         + `<textarea placeholder="${esc(t('textPh'))}">${esc(block.text)}</textarea>`;
       div.querySelector('textarea').oninput = (e) => {
@@ -939,13 +1024,18 @@ function renderBlocks() {
         if (block.entities) delete block.entities;
         markDirty();
       };
+      textWrap.appendChild(div);
     } else {
+      seenRow = true; rowCount++;
       div.innerHTML = blockHead(t('buttonBlock'), i, blocks.length);
       block.buttons.forEach((b, bi) => {
         const card = document.createElement('div'); card.className = 'bcard';
         const valueDir = b.type === 'copy' ? (lang === 'fa' ? 'rtl' : 'ltr') : 'ltr';
         card.innerHTML = `<div class="grid">
           <input data-f="text" placeholder="${esc(t('buttonTextPh'))}" value="${esc(b.text)}">
+          <input data-f="value" placeholder="${esc(t(TYPE_PH_KEY[b.type]))}" value="${esc(b.value)}" ${b.type === 'disabled' ? 'disabled' : ''} style="direction:${valueDir};text-align:${valueDir === 'rtl' ? 'right' : 'left'}">
+          </div>
+          <div class="swatches">${Object.keys(COLOR_KEYS).map((c) => `<button class="sw ${c} ${b.color === c ? 'on' : ''}" data-c="${c}">${t(COLOR_KEYS[c])}</button>`).join('')}</div>
           <details><summary class="help">${t('advancedType')}</summary>
           <select data-f="type">
             <option value="url">${t('typeUrl')}</option>
@@ -954,15 +1044,12 @@ function renderBlocks() {
             <option value="callback">${t('typeCallback')}</option>
           </select>
           <p class="help type-hint">${t(TYPE_HINT_KEY[b.type])}</p></details>
-          <input data-f="value" placeholder="${esc(t(TYPE_PH_KEY[b.type]))}" value="${esc(b.value)}" ${b.type === 'disabled' ? 'disabled' : ''} style="direction:${valueDir};text-align:${valueDir === 'rtl' ? 'right' : 'left'}">
-          <div class="bactions">
-            <button data-a="prev" ${bi === 0 ? 'disabled' : ''}>${lang === 'fa' ? '➡️' : '⬅️'}</button>
-            <button data-a="next" ${bi === block.buttons.length - 1 ? 'disabled' : ''}>${lang === 'fa' ? '⬅️' : '➡️'}</button>
+          <div class="bactions" style="margin-top:8px">
+            <button data-a="prev" title="${t('up')}" ${bi === 0 ? 'disabled' : ''}>${lang === 'fa' ? '➡️' : '⬅️'}</button>
+            <button data-a="next" title="${t('down')}" ${bi === block.buttons.length - 1 ? 'disabled' : ''}>${lang === 'fa' ? '⬅️' : '➡️'}</button>
             <button data-a="newrow" ${block.buttons.length < 2 ? 'disabled' : ''}>${t('newRow')}</button>
-            <button data-a="dup" ${block.buttons.length >= 8 ? 'disabled' : ''}>⧉</button>
             <button class="danger" data-a="del">🗑</button>
-          </div></div>
-          <div class="swatches">${Object.keys(COLOR_KEYS).map((c) => `<button class="sw ${c} ${b.color === c ? 'on' : ''}" data-c="${c}">${t(COLOR_KEYS[c])}</button>`).join('')}</div>`;
+          </div>`;
         card.querySelector('[data-f=type]').value = b.type;
         card.querySelectorAll('[data-f]').forEach((inp) => {
           inp.oninput = inp.onchange = () => {
@@ -973,7 +1060,6 @@ function renderBlocks() {
         });
         card.querySelectorAll('.sw').forEach((sw) => sw.onclick = () => { b.color = sw.dataset.c; renderBlocks(); markDirty(); });
         card.querySelector('[data-a=del]').onclick = () => { block.buttons.splice(bi, 1); renderBlocks(); markDirty(); };
-        card.querySelector('[data-a=dup]').onclick = () => { if (block.buttons.length < 8) block.buttons.splice(bi + 1, 0, { ...b }); renderBlocks(); markDirty(); };
         card.querySelector('[data-a=prev]').onclick = () => { if (bi > 0) [block.buttons[bi - 1], block.buttons[bi]] = [block.buttons[bi], block.buttons[bi - 1]]; renderBlocks(); markDirty(); };
         card.querySelector('[data-a=next]').onclick = () => { if (bi < block.buttons.length - 1) [block.buttons[bi + 1], block.buttons[bi]] = [block.buttons[bi], block.buttons[bi + 1]]; renderBlocks(); markDirty(); };
         card.querySelector('[data-a=newrow]').onclick = () => {
@@ -990,24 +1076,14 @@ function renderBlocks() {
       add.disabled = block.buttons.length >= 8;
       add.onclick = () => { block.buttons.push({ text:'', type:'url', value:'', color:'blue' }); renderBlocks(); markDirty(); focusLastButton(); };
       actions.appendChild(add);
-      const prev = blocks[i - 1];
-      if (prev && prev.type === 'row' && prev.buttons.length + block.buttons.length <= 8) {
-        const merge = document.createElement('button');
-        merge.textContent = t('mergeRow');
-        merge.onclick = () => { prev.buttons.push(...block.buttons); blocks.splice(i, 1); renderBlocks(); markDirty(); };
-        actions.appendChild(merge);
-      }
-      const below = document.createElement('button');
-      below.textContent = t('addBelowButton');
-      below.onclick = () => { blocks.splice(i + 1, 0, { type:'row', buttons:[{ text:'', type:'url', value:'', color:'green' }] }); renderBlocks(); markDirty(); focusLastButton(); };
-      actions.appendChild(below);
       div.appendChild(actions);
+      btnWrap.appendChild(div);
     }
     div.querySelector('[data-a=del]').onclick = () => { blocks.splice(i, 1); if (!blocks.length) blocks.push({ type:'text', text:'' }); renderBlocks(); markDirty(); };
     div.querySelector('[data-a=up]').onclick = () => { if (i > 0) [blocks[i - 1], blocks[i]] = [blocks[i], blocks[i - 1]]; renderBlocks(); markDirty(); };
     div.querySelector('[data-a=down]').onclick = () => { if (i < blocks.length - 1) [blocks[i + 1], blocks[i]] = [blocks[i], blocks[i + 1]]; renderBlocks(); markDirty(); };
-    wrap.appendChild(div);
   });
+  if (!rowCount) btnWrap.innerHTML = `<p class="help">${t('noButtons')}</p>`;
 }
 
 /* ===== Preview ===== */
@@ -1045,12 +1121,42 @@ function textHtml(block) {
     ? `<div class="hashtag">${esc(line.trim())}</div>`
     : esc(line).replace(/(#[\w@]+)/g, '<span style="color:#6ab3f3">$1</span>')).join('\n');
 }
-function captionHtml() {
-  const cap = effectiveCaption();
+function captionHtml(content = current.content) {
+  const cap = content.caption?.text
+    || (content.media.items.length
+      ? content.blocks.filter((b) => b.type === 'text')
+        .map((b) => b.text.trim()).filter(Boolean).join('\n\n') : '');
   if (!cap) return '';
-  return current.content.caption?.entities?.length
-    ? entitiesHtml(current.content.caption.text, current.content.caption.entities)
+  return content.caption?.entities?.length
+    ? entitiesHtml(content.caption.text, content.caption.entities)
     : esc(cap);
+}
+// Real preview of any content (builder + template cards):
+// text bubble, media, caption and colored buttons as published.
+function contentPreviewHtml(content) {
+  const c = sanitizeContent(content);
+  const rows = c.blocks.filter((b) => b.type === 'row' && b.buttons.length)
+    .map((b) => `<div class="tgrow">${b.buttons.map(btnHtml).join('')}</div>`);
+  const texts = c.blocks.filter((b) => b.type === 'text').map(textHtml).filter(Boolean);
+  const grid = c.media.items.length
+    ? `<div class="media-grid">${c.media.items.map(mediaCell).join('')}</div>` : '';
+  if (c.media.items.length > 1) {
+    let html = `<div class="bubble">${grid}${captionHtml(c)}</div>`;
+    if (c.media.albumButtons === 'followup' && rows.length)
+      html += `<div class="bubble">${rows.join('')}</div>`;
+    return html;
+  }
+  if (c.media.items.length === 1) {
+    return `<div class="bubble">${grid}${captionHtml(c)}</div>`
+      + (rows.length ? `<div class="under">${rows.join('')}</div>` : '');
+  }
+  if (isInterleaved(c.blocks)) {
+    const parts = c.blocks.map((b) => b.type === 'text' ? textHtml(b)
+      : (b.buttons.length ? `<div class="tgrow">${b.buttons.map(btnHtml).join('')}</div>` : '')).filter(Boolean);
+    return `<div class="bubble">${parts.join('\n')}</div>`;
+  }
+  return `<div class="bubble">${texts.join('\n\n') || `<span style="color:#8a9ba8">${t('previewTextPh')}</span>`}</div>`
+    + (rows.length ? `<div class="under">${rows.join('')}</div>` : '');
 }
 function mediaCell(it) {
   const name = esc(it.name || kindLabel(it.kind));
@@ -1060,33 +1166,14 @@ function mediaCell(it) {
 }
 function renderPreview() {
   const { blocks, media } = current.content;
-  const rows = blocks.filter((b) => b.type === 'row' && b.buttons.length)
-    .map((b) => `<div class="tgrow">${b.buttons.map(btnHtml).join('')}</div>`);
-  const texts = blocks.filter((b) => b.type === 'text').map(textHtml).filter(Boolean);
-  const grid = media.items.length
-    ? `<div class="media-grid">${media.items.map(mediaCell).join('')}</div>` : '';
-  let html = '', help = '';
-  if (media.items.length > 1) {
-    html = `<div class="bubble">${grid}${captionHtml()}<span class="time">${t('albumLabel')}</span></div>`;
-    if (media.albumButtons === 'followup' && rows.length) {
-      html += `<div class="bubble">${rows.join('')}<span class="time">${t('albumFollowupLabel')}</span></div>`;
-      help = t('helpAlbumFollowup');
-    } else help = t('helpAlbumNone');
-  } else if (media.items.length === 1) {
-    html = `<div class="bubble">${grid}${captionHtml()}<span class="time">${t('singleMediaLabel')}</span></div>`
-      + (rows.length ? `<div class="under">${rows.join('')}</div>` : '');
-    help = t('helpSingleMedia');
-  } else if (isInterleaved(blocks)) {
-    const parts = blocks.map((b) => b.type === 'text' ? textHtml(b)
-      : (b.buttons.length ? `<div class="tgrow">${b.buttons.map(btnHtml).join('')}</div>` : '')).filter(Boolean);
-    html = `<div class="bubble">${parts.join('\n')}<span class="time">${t('middleButtonsLabel')}</span></div>`;
-    help = t('helpMiddle');
-  } else {
-    html = `<div class="bubble">${texts.join('\n\n') || `<span style="color:#8a9ba8">${t('previewTextPh')}</span>`}<span class="time">${t('normalLabel')}</span></div>`
-      + (rows.length ? `<div class="under">${rows.join('')}</div>` : '');
-    help = t('helpNormal');
-  }
-  $('preview').innerHTML = html;
+  const rows = blocks.some((b) => b.type === 'row' && b.buttons.length);
+  let help = '';
+  if (media.items.length > 1)
+    help = t(media.albumButtons === 'followup' && rows ? 'helpAlbumFollowup' : 'helpAlbumNone');
+  else if (media.items.length === 1) help = t('helpSingleMedia');
+  else if (isInterleaved(blocks)) help = t('helpMiddle');
+  else help = t('helpNormal');
+  $('preview').innerHTML = contentPreviewHtml(current.content);
   $('formHelp').textContent = help;
 }
 
@@ -1115,10 +1202,10 @@ function renderCaptionBox() {
   const cap = effectiveCaption();
   const hasEntities = !!current.content.caption?.entities?.length;
   box.innerHTML = `<div class="caption-box">
-    <b>${t('captionTitle')}</b>
-    <p class="help">${t('captionHelp', { where: t(items.length > 1 ? 'captionAlbum' : 'captionMedia') })}${hasEntities ? t('captionFormatted') : ''}</p>
+    <div class="inbox-head"><b>${t('captionTitle')}</b>
+    <span class="help"><span id="captionCount">${num(cap.length)}</span> ${lang === 'fa' ? 'از ۱۰۲۴' : 'of 1024'}</span></div>
+    ${hasEntities ? `<p class="help">${t('captionFormatted')}</p>` : ''}
     <textarea id="captionText" maxlength="1024" placeholder="${esc(t('captionPh'))}">${esc(cap)}</textarea>
-    <p class="help"><span id="captionCount">${num(cap.length)}</span> ${lang === 'fa' ? 'از ۱۰۲۴ نویسه' : 'of 1024 characters'}</p>
   </div>`;
   const area = box.querySelector('#captionText');
   area.oninput = () => {
@@ -1132,27 +1219,66 @@ function renderCaptionBox() {
   };
   area.onchange = () => renderBlocks();
 }
+// Which saved post/template uses these inbox ids (null = free).
+function mediaAttachedTitle(list) {
+  const ids = new Set(list.map((m) => String(m.id)));
+  const uses = (content) => (content?.media?.items || [])
+    .some((it) => ids.has(String(it.mediaId)));
+  if (uses(current.content)) return t('mediaInThisPost');
+  const post = data.posts.find((x) => uses(x.content));
+  if (post) return post.title || t('untitled');
+  const tpl = data.templates.find((x) => uses(x.content));
+  if (tpl) return tpl.name;
+  return null;
+}
+function inboxEntries() {
+  const groups = new Map(); const singles = [];
+  [...data.media].sort((a, b) => Number(b.id) - Number(a.id)).forEach((m) => {
+    if (m.mediaGroupId) {
+      if (!groups.has(String(m.mediaGroupId))) groups.set(String(m.mediaGroupId), []);
+      groups.get(String(m.mediaGroupId)).push(m);
+    } else singles.push(m);
+  });
+  return [
+    ...[...groups.values()].map((list) => ({
+      list: list.sort((a, b) => Number(a.id) - Number(b.id)), album:true })),
+    ...singles.map((m) => ({ list:[m], album:false })),
+  ].sort((a, b) => Math.max(...b.list.map((x) => Number(x.id)))
+    - Math.max(...a.list.map((x) => Number(x.id))));
+}
+// Delete inbox rows for real (one batch call). Posts/templates
+// keep their fileId snapshot, so nothing breaks; only the
+// inbox reference is cleared everywhere.
 async function deleteInboxMedia(list, label) {
-  if (!confirm(t('confirmDeleteMedia', { label }))) return;
+  const attached = mediaAttachedTitle(list);
+  if (attached && !(await askConfirm(
+    t('confirmDeleteAttached', { label, title: attached })))) return;
   try {
-    for (const m of list) await api('deleteMedia', { mediaId: m.id });
+    await api('deleteMedia', { mediaIds: list.map((m) => m.id) });
     const ids = new Set(list.map((m) => String(m.id)));
     data.media = data.media.filter((m) => !ids.has(String(m.id)));
     const sweep = (content) => {
       if (!content?.media?.items) return;
-      content.media.items = content.media.items
-        .map((it) => ids.has(String(it.mediaId)) ? { ...it, mediaId: undefined } : it);
+      content.media.items = content.media.items.map((it) =>
+        ids.has(String(it.mediaId)) ? { ...it, mediaId: undefined } : it);
     };
     data.posts.forEach((post) => sweep(post.content));
     data.templates.forEach((tpl) => sweep(tpl.content));
-    const before = current.content.media.items.length;
-    current.content.media.items = current.content.media.items
-      .filter((it) => !ids.has(String(it.mediaId))
-        || !list.some((m) => String(m.postId) === String(current.postId)));
     sweep(current.content);
-    if (before && !current.content.media.items.length) captionToText();
     renderMedia(); renderDashboard(); markDirty();
     toast(t('mediaDeleted'));
+  } catch (e) { toast(errText(e), true); }
+}
+async function clearFreeMedia() {
+  const free = inboxEntries().filter(({ list }) => !mediaAttachedTitle(list));
+  if (!free.length) return;
+  const list = free.flatMap(({ list }) => list);
+  if (!(await askConfirm(t('confirmClearFree', { n: num(list.length) })))) return;
+  try {
+    await api('deleteMedia', { mediaIds: list.map((m) => m.id) });
+    const ids = new Set(list.map((m) => String(m.id)));
+    data.media = data.media.filter((m) => !ids.has(String(m.id)));
+    renderMedia(); toast(t('freeMediaCleared'));
   } catch (e) { toast(errText(e), true); }
 }
 function renderMedia() {
@@ -1163,15 +1289,15 @@ function renderMedia() {
   } else {
     sel.innerHTML = '';
     items.forEach((it, i) => {
-      const card = document.createElement('div'); card.className = 'card';
+      const card = document.createElement('div'); card.className = 'card media-card';
       card.innerHTML = `<span class="mediathumb">${kindLabel(it.kind).split(' ')[0]}</span>
         <span class="ttl">${esc(it.name || kindLabel(it.kind))}</span>
         <span class="badge">${items.length === 1 ? t('singleBadge') : t('albumOfBadge', { i: num(i + 1), n: num(items.length) })}</span>
         ${replaceTarget === i ? `<span class="badge ok">${t('replacePickBadge')}</span>` : ''}
-        ${it.url ? `<div class="help ltr">${esc(it.url)}</div>` : ''}
+        ${it.url ? `<div class="meta ltr">${esc(it.url)}</div>` : ''}
         <div class="actions">
-          <button class="small" data-a="up" ${i === 0 ? 'disabled' : ''}>${t('up')}</button>
-          <button class="small" data-a="down" ${i === items.length - 1 ? 'disabled' : ''}>${t('down')}</button>
+          <button class="small iconbtn" data-a="up" title="${t('up')}" ${i === 0 ? 'disabled' : ''}>⬆️</button>
+          <button class="small iconbtn" data-a="down" title="${t('down')}" ${i === items.length - 1 ? 'disabled' : ''}>⬇️</button>
           <button class="small" data-a="replace">${t('replace')}</button>
           <button class="small danger" data-a="del">${t('removeFromPost')}</button>
         </div>`;
@@ -1180,7 +1306,10 @@ function renderMedia() {
       card.querySelector('[data-a=replace]').onclick = () => {
         replaceTarget = replaceTarget === i ? null : i;
         renderMedia();
-        if (replaceTarget !== null) $('mediaInbox').scrollIntoView({ behavior:'smooth' });
+        if (replaceTarget !== null) {
+          $('inboxDetails').open = true;
+          $('mediaInbox').scrollIntoView({ behavior:'smooth' });
+        }
       };
       card.querySelector('[data-a=del]').onclick = () => detachMediaAt(i);
       sel.appendChild(card);
@@ -1191,19 +1320,19 @@ function renderMedia() {
   if (items.length > 1) {
     const cur = current.content.media.albumButtons;
     ac.innerHTML = `<h3>${t('albumButtonsQ')}</h3>
-      <p class="help">${t('albumButtonsHelp')}</p>
-      <div class="radio-row">
-        <label><input type="radio" name="albumButtons" value="followup" ${cur === 'followup' ? 'checked' : ''}>
-          <span><b>${t('albumFollowupTitle')}</b><br><span class="help">${t('albumFollowupBody')}</span></span></label>
-        <label><input type="radio" name="albumButtons" value="none" ${cur === 'none' ? 'checked' : ''}>
-          <span><b>${t('albumNoneTitle')}</b><br><span class="help">${t('albumNoneBody')}</span></span></label>
+      <div class="seg">
+        <button data-v="followup" class="${cur === 'followup' ? 'on' : ''}">${t('albumFollowupTitle')}</button>
+        <button data-v="none" class="${cur === 'none' ? 'on' : ''}">${t('albumNoneTitle')}</button>
       </div>`;
-    ac.querySelectorAll('input').forEach((r) => r.onchange = () => {
-      current.content.media.albumButtons = r.value; markDirty(); });
+    ac.querySelectorAll('button').forEach((b) => b.onclick = () => {
+      current.content.media.albumButtons = b.dataset.v; renderMedia(); markDirty(); });
   } else ac.innerHTML = '';
 
   const inbox = $('mediaInbox');
-  if (!data.media.length) {
+  const entries = inboxEntries();
+  const freeCount = entries.filter(({ list }) => !mediaAttachedTitle(list)).length;
+  $('clearFreeMedia').classList.toggle('hidden', !freeCount);
+  if (!entries.length) {
     inbox.innerHTML = `<p class="help">${t('inboxEmpty')}</p>`;
     return;
   }
@@ -1229,28 +1358,17 @@ function renderMedia() {
     if (!items.length) captionToText();
     renderMedia(); markDirty();
   };
-  const groups = new Map();
-  const singles = [];
-  [...data.media].sort((a, b) => Number(b.id) - Number(a.id)).forEach((m) => {
-    if (m.mediaGroupId) {
-      if (!groups.has(String(m.mediaGroupId))) groups.set(String(m.mediaGroupId), []);
-      groups.get(String(m.mediaGroupId)).push(m);
-    } else singles.push(m);
-  });
-  const entries = [
-    ...[...groups.values()].map((list) => ({
-      list: list.sort((a, b) => Number(a.id) - Number(b.id)), album:true })),
-    ...singles.map((m) => ({ list:[m], album:false })),
-  ].sort((a, b) => Math.max(...b.list.map((x) => Number(x.id)))
-    - Math.max(...a.list.map((x) => Number(x.id))));
   entries.forEach(({ list, album }) => {
     const allChosen = list.every((m) => chosen.has('id:' + m.id));
-    const card = document.createElement('div'); card.className = 'card';
+    const attached = mediaAttachedTitle(list);
+    const card = document.createElement('div'); card.className = 'card media-card';
     const first = list[0];
     card.innerHTML = `<span class="mediathumb">${album ? '🖼' : kindLabel(first.kind).split(' ')[0]}</span>
       <span class="ttl">${album ? t('albumCount', { n: num(list.length) }) : esc(first.name || kindLabel(first.kind))}</span>
-      ${album ? `<span class="badge">${list.map((m) => kindLabel(m.kind)).join(' · ')}</span>` : ''}
-      ${first.createdAt ? `<div class="help">${esc(fmtDate(first.createdAt))}</div>` : ''}
+      <span class="badge ${attached ? 'attached' : 'free'}">${attached
+        ? (attached === t('mediaInThisPost') ? attached : t('mediaAttachedTo', { title: attached }))
+        : t('mediaFree')}</span>
+      <div class="meta">${esc(kindLabel(first.kind))}${first.createdAt ? ' · ' + esc(fmtDate(first.createdAt)) : ''}</div>
       ${album ? `<ul class="album-items">${list.map((m, i) => `<li>${num(i + 1)}. ${esc(m.name || kindLabel(m.kind))}</li>`).join('')}</ul>` : ''}
       <div class="actions">
         <button class="small" data-a="toggle">${replaceTarget !== null && !album ? t('replaceThis') : allChosen ? t('inPostRemove') : album ? t('addAlbumToPost') : t('addToPost')}</button>
@@ -1307,7 +1425,7 @@ function renderChannels() {
     card.innerHTML = `<span class="ttl">${channelLabel(c)}</span>
       <div class="actions"><button class="small danger" data-a="del">${t('deleteChannel')}</button></div>`;
     card.querySelector('[data-a=del]').onclick = async () => {
-      if (!confirm(t('confirmDeleteChannel', { channel: channelName(c) }))) return;
+      if (!(await askConfirm(t('confirmDeleteChannel', { channel: channelName(c) })))) return;
       try {
         await api('removeChannel', { channelId: c.id });
         data.channels = data.channels.filter((x) => String(x.id) !== String(c.id));
@@ -1340,14 +1458,8 @@ function postPreviewLine(content) {
   return esc(first ? first.text.trim().split('\n')[0] : '')
     + (btns ? ' <span class="badge">' + t('buttonsCount', { n: num(btns) }) + '</span>' : '');
 }
-function templateFullPreview(content) {
-  const c = sanitizeContent(content);
-  const text = (c.caption?.text || c.blocks.filter((b) => b.type === 'text').map((b) => b.text.trim()).filter(Boolean).join('\n\n'));
-  const btns = c.blocks.filter((b) => b.type === 'row').flatMap((b) => b.buttons.map((x) => x.text)).filter(Boolean);
-  return esc(text.slice(0, 420)) + (btns.length ? '\n\n🔘 ' + esc(btns.join(' · ')) : '');
-}
-function useTemplate(tpl) {
-  if (hasWork() && !confirm(t('confirmUseTemplate', { name: tpl.name }))) return;
+async function useTemplate(tpl) {
+  if (hasWork() && !(await askConfirm(t('confirmUseTemplate', { name: tpl.name })))) return;
   editing = null; replaceTarget = null;
   current = { postId:null, title:tpl.name || '', source:null, note:null, content:sanitizeContent(tpl.content) };
   renderImportNote();
@@ -1357,20 +1469,21 @@ function useTemplate(tpl) {
 }
 function templateCard(tpl, personal) {
   const card = document.createElement('div'); card.className = 'tpl';
-  card.innerHTML = `<div class="ic">${esc(tpl.icon || '⭐')}</div>
-    <div class="ttl">${esc(tpl.name)}</div>
-    ${tpl.description ? `<div class="help">${esc(tpl.description)}</div>` : ''}
-    <div class="prev">${templateFullPreview(tpl.content)}</div>
-    <div class="actions">
-      <button class="primary" data-a="use">${t('useTemplate')}</button>
-      ${personal ? `<button data-a="rename">${t('rename')}</button>
-      <button data-a="dup">${t('duplicate')}</button>
-      <button class="danger" data-a="del">${t('delete')}</button>` : ''}
-    </div>`;
+  card.innerHTML = `<div class="tpl-head"><span class="ic">${esc(tpl.icon || '⭐')}</span>
+    <span><span class="ttl">${esc(tpl.name)}</span>
+    ${tpl.category && tpl.category !== tpl.name ? `<span class="badge">${esc(tpl.category)}</span>` : ''}
+    ${tpl.description ? `<div class="help">${esc(tpl.description)}</div>` : ''}</span></div>
+    <div class="phone">${contentPreviewHtml(tpl.content)}</div>
+    <button class="primary use" data-a="use">${t('useTemplate')}</button>
+    ${personal ? `<div class="mini-actions">
+      <button class="small" data-a="rename">${t('rename')}</button>
+      <button class="small" data-a="dup">${t('duplicate')}</button>
+      <button class="small danger" data-a="del">${t('delete')}</button>
+    </div>` : ''}`;
   card.querySelector('[data-a=use]').onclick = () => useTemplate(tpl);
   if (personal) {
     card.querySelector('[data-a=rename]').onclick = async () => {
-      const name = prompt(t('renamePrompt'), tpl.name);
+      const name = await askPrompt(t('renamePrompt'), tpl.name);
       if (!name || !name.trim() || name.trim() === tpl.name) return;
       try {
         const res = await api('renameTemplate', { templateId: tpl.id, name: name.trim() });
@@ -1386,7 +1499,7 @@ function templateCard(tpl, personal) {
       } catch (e) { toast(errText(e), true); }
     };
     card.querySelector('[data-a=del]').onclick = async () => {
-      if (!confirm(t('confirmDeleteTemplate', { name: tpl.name }))) return;
+      if (!(await askConfirm(t('confirmDeleteTemplate', { name: tpl.name })))) return;
       try {
         await api('deleteTemplate', { templateId: tpl.id });
         data.templates = data.templates.filter((x) => String(x.id) !== String(tpl.id));
@@ -1396,16 +1509,30 @@ function templateCard(tpl, personal) {
   }
   return card;
 }
+let templateFilter = 'all';
 function renderTemplates() {
+  document.querySelectorAll('#templateFilters button').forEach((b) =>
+    b.classList.toggle('on', b.dataset.tfilter === templateFilter));
+  $('readyWrap').classList.toggle('hidden', templateFilter === 'mine');
+  $('mineWrap').classList.toggle('hidden', templateFilter === 'ready');
   const q = ($('templateSearch')?.value || '').trim().toLowerCase();
-  const match = (tpl) => !q || (tpl.name + ' ' + (tpl.description || '')).toLowerCase().includes(q);
+  const match = (tpl) => !q
+    || (tpl.name + ' ' + (tpl.description || '') + ' ' + (tpl.category || ''))
+      .toLowerCase().includes(q);
   const ready = $('readyTemplates'); ready.innerHTML = '';
   const readyList = data.readyTemplates.filter(match);
   if (!readyList.length) ready.innerHTML = `<div class="empty">${t('noTemplateFound')}</div>`;
   readyList.forEach((tpl) => ready.appendChild(templateCard(tpl, false)));
   const mine = $('myTemplates'); mine.innerHTML = '';
   const mineList = data.templates.filter(match);
-  if (!mineList.length) mine.innerHTML = `<div class="empty">${t('noMyTemplates')}</div>`;
+  if (!mineList.length) {
+    mine.innerHTML = q
+      ? `<div class="empty">${t('noTemplateFound')}</div>`
+      : `<div class="empty">${t('noMyTemplatesHelp')}<br>
+         <button id="tplGoBuilder" class="primary" style="margin-top:10px">${t('goBuilder')}</button></div>`;
+    const go = $('tplGoBuilder');
+    if (go) go.onclick = () => switchTab('build');
+  }
   mineList.forEach((tpl) => mine.appendChild(templateCard(tpl, true)));
 }
 
@@ -1421,9 +1548,9 @@ function renderImportNote() {
   el.classList.toggle('hidden', !lines.length);
   el.textContent = lines.join('\n');
 }
-function loadPost(post, pubId) {
+async function loadPost(post, pubId) {
   if (hasWork() && String(current.postId) !== String(post.id)
-    && !confirm(t('confirmOpenPost', { title: post.title || t('untitled') }))) return;
+    && !(await askConfirm(t('confirmOpenPost', { title: post.title || t('untitled') })))) return;
   const pubs = livePubs(post.id);
   editing = pubs.length ? { postId: post.id,
     pubIds: new Set(pubId ? [String(pubId)] : pubs.map((x) => String(x.id))),
@@ -1431,7 +1558,7 @@ function loadPost(post, pubId) {
   current = { postId: post.id, title: post.title || '', source: post.source || null,
     note: post.note || null, content: sanitizeContent(post.content) };
   replaceTarget = null; renderImportNote();
-  $('mediaDetails').open = current.content.media.items.length > 0;
+  $('inboxDetails').open = false;
   $('fullText').value = '';
   dirty = false; clearTimeout(autosaveTimer);
   renderEditBar(); renderBlocks(); renderMedia(); renderPreview(); renderSaveStat();
@@ -1541,13 +1668,13 @@ function renderDashboard() {
     card.querySelector('[data-a=publish]').onclick = () => publishPost(post);
     const del = card.querySelector('[data-a=del]');
     if (del) del.onclick = async () => {
-      if (!confirm(t('confirmDeleteDraft', { title: post.title || t('untitled') }))) return;
+      if (!(await askConfirm(t('confirmDeleteDraft', { title: post.title || t('untitled') })))) return;
       try {
         await api('deleteDraft', { postId: post.id });
         data.posts = data.posts.filter((x) => String(x.id) !== String(post.id));
         data.publications = data.publications.filter((x) => String(x.postId) !== String(post.id));
         data.media = data.media.filter((m) => String(m.postId) !== String(post.id));
-        if (String(current.postId) === String(post.id)) resetBuilder(false);
+        if (String(current.postId) === String(post.id)) await resetBuilder(false);
         renderDashboard(); renderMedia(); toast(t('draftDeleted'));
       } catch (e) { toast(errText(e), true); }
     };
@@ -1565,7 +1692,7 @@ function renderDashboard() {
         </div>`;
       div.querySelector('[data-a=edit]').onclick = () => loadPost(post, pub.id);
       div.querySelector('[data-a=delpub]').onclick = async () => {
-        if (!confirm(t('confirmDeletePub', { channel: name }))) return;
+        if (!(await askConfirm(t('confirmDeletePub', { channel: name })))) return;
         try {
           const res = await api('deletePublication', { publicationId: pub.id });
           data.publications = data.publications.filter((x) => String(x.id) !== String(pub.id));
@@ -1661,8 +1788,8 @@ async function publishPost(post) {
   } catch (e) { toast(errText(e), true); }
   finally { btns.forEach((b) => b.disabled = false); }
 }
-function resetBuilder(confirmFirst = true) {
-  if (confirmFirst && !confirm(t('confirmClear'))) return false;
+async function resetBuilder(confirmFirst = true) {
+  if (confirmFirst && !(await askConfirm(t('confirmClear')))) return false;
   editing = null; replaceTarget = null;
   current = { postId:null, title:'', source:null, note:null, content:emptyContent() };
   renderImportNote();
@@ -1691,9 +1818,10 @@ function applyLang() {
     el.placeholder = t(el.dataset.i18nPh);
   });
   $('fullText').placeholder = t('fullTextPh');
+  document.querySelectorAll('.step-num').forEach((el, i) => { el.textContent = num(i + 1); });
   $('channelHelp').innerHTML = t('channelHelp');
-  $('aboutText').textContent = t('aboutText', { v: num('4.0.0') });
-  $('version').textContent = t('version', { v: num('4.0.0') });
+  $('aboutText').textContent = t('aboutText', { v: num('4.1.0') });
+  $('version').textContent = t('version', { v: num('4.1.0') });
   $('langFa').classList.toggle('on', lang === 'fa');
   $('langEn').classList.toggle('on', lang === 'en');
   const name = data.user && (data.user.firstName || data.user.first_name);
@@ -1735,22 +1863,22 @@ document.querySelectorAll('#postFilters button').forEach((b) =>
 $('statChannels').onclick = () => switchTab('settings');
 $('statDrafts').onclick = () => { postFilter = 'draft'; renderDashboard(); };
 $('statPublished').onclick = () => { postFilter = 'published'; renderDashboard(); };
-$('homeNewBtn').onclick = () => { if (resetBuilder(hasWork())) switchTab('build'); };
+$('homeNewBtn').onclick = async () => { if (await resetBuilder(hasWork())) switchTab('build'); };
 
-$('splitBtn').onclick = () => {
+$('splitBtn').onclick = async () => {
   let parsed;
   try { parsed = parseFullPost($('fullText').value); }
   catch (e) { $('splitMsg').textContent = '⚠️ ' + e.message; return; }
-  if (hasWork() && !confirm(t('confirmSplit'))) return;
+  if (hasWork() && !(await askConfirm(t('confirmSplit')))) return;
   current.content.blocks = parsed.blocks;
   $('splitMsg').textContent = '';
   renderBlocks(); markDirty(); toast(t('splitDone'));
-  $('blocks').scrollIntoView({ behavior:'smooth', block:'start' });
+  $('pasteBox').open = false; $('textBlocks').scrollIntoView({ behavior:'smooth', block:'start' });
 };
 $('addText').onclick = () => {
   current.content.blocks.push({ type:'text', text:'' });
   renderBlocks(); markDirty();
-  const areas = document.querySelectorAll('#blocks textarea');
+  const areas = document.querySelectorAll('#textBlocks textarea');
   const last = areas[areas.length - 1];
   if (last) { last.focus(); last.scrollIntoView({ behavior:'smooth', block:'center' }); }
 };
@@ -1758,7 +1886,7 @@ $('addRow').onclick = () => {
   current.content.blocks.push({ type:'row', buttons:[{ text:'', type:'url', value:'', color:'green' }] });
   renderBlocks(); markDirty(); focusLastButton();
 };
-$('clearAll').onclick = () => { if (resetBuilder(true)) toast(t('cleared')); };
+$('clearAll').onclick = async () => { if (await resetBuilder(true)) toast(t('cleared')); };
 $('addMediaUrl').onclick = () => {
   const url = $('mediaUrl').value.trim();
   const items = current.content.media.items;
@@ -1766,21 +1894,20 @@ $('addMediaUrl').onclick = () => {
     $('mediaMsg').textContent = t('mediaUrlBad'); return;
   }
   if (items.length >= 10) { $('mediaMsg').textContent = '⚠️ ' + t('maxMedia'); return; }
-  const kind = $('mediaKind').value === 'auto' ? guessKind(url) : $('mediaKind').value;
-  let name = $('mediaName').value.trim();
+  const kind = guessKind(url);
+  let name = '';
   if (!name) {
     try { name = decodeURIComponent(url.split('/').pop().split(/[?#]/)[0] || ''); } catch (e) { name = ''; }
   }
   items.push({ kind, fileId:'', url, name: name || t('mediaWord') });
-  $('mediaUrl').value = ''; $('mediaName').value = ''; $('mediaMsg').textContent = '';
+  $('mediaUrl').value = ''; $('mediaMsg').textContent = ''; $('linkDetails').open = false;
   renderMedia(); markDirty(); toast(t('mediaAdded'));
 };
 $('publishBtn').onclick = publishCurrent;
 $('applyEditBtn').onclick = applyCurrentEdit;
-$('saveDraftBtn').onclick = () => savePost(true).catch(() => {});
-$('cancelEditBtn').onclick = () => {
+$('cancelEditBtn').onclick = async () => {
   if (!editing) return;
-  if (dirty && !confirm(t('confirmCancelEdit'))) return;
+  if (dirty && !(await askConfirm(t('confirmCancelEdit')))) return;
   const snap = editing.snapshot; editing = null;
   current = { ...current, title: snap.title, content: structuredClone(snap.content) };
   dirty = false; clearTimeout(autosaveTimer);
@@ -1795,6 +1922,9 @@ $('addChannelBtn').onclick = async () => {
   finally { btn.disabled = false; }
 };
 $('templateSearch').oninput = () => renderTemplates();
+document.querySelectorAll('#templateFilters button').forEach((b) =>
+  b.onclick = () => { templateFilter = b.dataset.tfilter; renderTemplates(); });
+$('clearFreeMedia').onclick = () => clearFreeMedia();
 $('saveTemplateBtn').onclick = async () => {
   const name = $('templateName').value.trim();
   if (!name) { $('templateMsg').textContent = t('templateNameFirst'); return; }
@@ -1816,6 +1946,10 @@ function renderAll() {
   renderChannels(); renderTemplates(); renderDashboard(); renderEditBar();
 }
 async function boot() {
+  try {
+    if (window.innerWidth && window.innerWidth < 960)
+      $('previewDetails').open = false;
+  } catch (e) {}
   applyLang();
   if (!serverless) {
     const n = $('notice');

@@ -552,63 +552,42 @@ export function createService({ api, store, now = Date.now }) {
     return { ok: true, postId };
   }
 
-  // Remove one inbox item. Its own imported draft loses the
-  // item; other posts/templates that attached it keep the
-  // fileId snapshot (only the inbox reference is cleared), so
-  // deleting media never breaks an unrelated post.
+  // Remove inbox items (one id or a batch: album / clear-free).
+  // Every post/template keeps its fileId snapshot; only the
+  // inbox reference is cleared, so deleting media from the
+  // inbox never breaks a post and never gets stuck.
   async function deleteMedia(user, input) {
     const me = await ensureUser(user);
     const lang = langOf(me);
-    const mediaId = Number(input?.mediaId);
-    const item = await store.getMedia(me.id, mediaId);
-    if (!item) throw new AppError(t(lang, 'mediaNotFound'), 'NOT_FOUND');
+    const ids = [...new Set(
+      (Array.isArray(input?.mediaIds) ? input.mediaIds : [input?.mediaId])
+        .map(Number)
+        .filter(Number.isInteger),
+    )];
+    if (!ids.length) throw new AppError(t(lang, 'mediaNotFound'), 'NOT_FOUND');
+    for (const mediaId of ids) {
+      const item = await store.getMedia(me.id, mediaId);
+      if (!item) throw new AppError(t(lang, 'mediaNotFound'), 'NOT_FOUND');
+    }
+    const idSet = new Set(ids);
     const sweep = async (rows, update) => {
       for (const row of rows) {
         const items = row.content?.media?.items || [];
-        if (!items.some((entry) => Number(entry.mediaId) === mediaId)) {
-          continue;
-        }
+        if (!items.some((entry) => idSet.has(Number(entry.mediaId)))) continue;
         const content = cloneContent(row.content);
-        content.media.items = content.media.items
-          .filter(
-            (entry) =>
-              !(
-                Number(entry.mediaId) === mediaId &&
-                item.postId &&
-                Number(row.id) === Number(item.postId)
-              ),
-          )
-          .map((entry) =>
-            Number(entry.mediaId) === mediaId
-              ? { ...entry, mediaId: null }
-              : entry,
-          );
-        content.media.mode =
-          content.media.items.length === 0
-            ? 'none'
-            : content.media.items.length === 1
-              ? 'single'
-              : 'album';
-        // Last media gone: the caption becomes plain post text
-        // again instead of vanishing with the media.
-        if (content.media.mode === 'none' && content.caption?.text) {
-          content.blocks.unshift({
-            type: 'text',
-            text: content.caption.text,
-            ...(content.caption.entities?.length
-              ? { entities: content.caption.entities }
-              : {}),
-          });
-          content.caption = null;
-        }
+        content.media.items = content.media.items.map((entry) =>
+          idSet.has(Number(entry.mediaId))
+            ? { ...entry, mediaId: null }
+            : entry,
+        );
         try {
           await update(row.id, {
             content: validateContent(content, lang),
             updatedAt: now(),
           });
         } catch {
-          // A row that no longer validates (e.g. buttons only)
-          // keeps its old content; the inbox delete still stands.
+          // A row that no longer validates keeps its old
+          // content; the inbox delete still stands.
         }
       }
     };
@@ -618,8 +597,8 @@ export function createService({ api, store, now = Date.now }) {
     await sweep(await store.listTemplates(me.id), (id, patch) =>
       store.updateTemplate(me.id, id, patch),
     );
-    await store.deleteMedia(me.id, mediaId);
-    return { ok: true, mediaId };
+    for (const mediaId of ids) await store.deleteMedia(me.id, mediaId);
+    return { ok: true, mediaIds: ids };
   }
 
   // Sequential per channel: one channel failing never blocks
