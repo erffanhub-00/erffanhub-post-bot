@@ -3,68 +3,80 @@
 [فارسی](README_fa.md)
 
 [![Telegram Bot](https://img.shields.io/badge/Telegram-%40erffanhub__post__bot-2CA5E0?style=for-the-badge&logo=telegram)](https://t.me/erffanhub_post_bot)
-[![Message Builder](https://img.shields.io/badge/Website-Message%20Builder-2ea6ff?style=for-the-badge)](https://erffanhub-00.github.io/erffanhub-post-bot/)
+[![Mini App](https://img.shields.io/badge/Telegram-Mini%20App-2ea6ff?style=for-the-badge&logo=telegram)](https://app9129146372.tgcloud.ai/)
 
-A public Telegram bot for channel posts with colored or glass
-buttons. The website builds the complete message; the bot only
-publishes it. Anyone can use it, and everyone publishes only to
-their own channel.
+A public SaaS post builder for Telegram channels, running
+entirely on Telegram Serverless. Open the Mini App from the
+bot, build the post, and publish it to your own channels with
+colored or glass buttons — no copy-paste, no signup, no
+password. Everyone uses the same bot; everyone sees and
+publishes only their own channels and posts.
 
-- **Build:** [message-builder website](https://erffanhub-00.github.io/erffanhub-post-bot/)
-- **Publish:** [@erffanhub_post_bot](https://t.me/erffanhub_post_bot)
+- **Bot:** [@erffanhub_post_bot](https://t.me/erffanhub_post_bot)
+- **Mini App:** [app9129146372.tgcloud.ai](https://app9129146372.tgcloud.ai/)
+  (open it from inside the bot so Telegram can sign you in)
 
-## Build on the website, publish with the bot
+## How it works
 
-1. Add the bot as an admin in your channel, with only the
-   **post messages** permission. The bot verifies that you are
-   the channel's creator or an administrator — nobody can publish
-   to someone else's channel.
-2. On the website, write your channel id. Fastest start: paste
-   the whole post into the «متن کامل پست» box — paragraphs, the
-   hashtag line and button lines (`سبز | label | https://…`,
-   side-by-side buttons joined with ` + `) split into blocks by
-   themselves. Then just move, recolor, delete or add. Or build
-   the message block by block: text blocks and button rows in any order, so
-   buttons can sit in the middle of the text. Each row holds up
-   to 8 buttons; each button has its own color (green, blue,
-   red, grey or glass) and type (link, callback, copy text or
-   disabled badge) — the site explains each type in place, new
-   buttons and text blocks start empty with only a faint hint,
-   and clear move controls arrange blocks, rows and buttons.
-   «🗑 پاک کردن همه‌چیز و شروع از اول» clears everything after
-   a confirmation. Put the hashtag in the last text block and
-   it sits at the bottom-left of the post.
-3. Tap «1. copy draft», then «2. open the bot», paste and send.
-   The channel travels inside the draft and the bot sets it
-   automatically.
-4. Check the preview: «انتشار» publishes, «ویرایش» returns you
-   to the website to edit, «لغو» cancels. Nothing reaches your
-   channel before you publish.
+1. Open the bot and tap «🚀 باز کردن پیام‌ساز». The Mini App
+   opens inside Telegram and the platform verifies who you are.
+2. Add your channels in the «کانال‌ها» tab. Make the bot an
+   admin in each channel with **post, edit and delete
+   messages** permission. The bot verifies that you are the
+   channel's creator or an administrator — nobody can publish
+   to someone else's channel, and ownership is checked again
+   before every publish, edit and delete.
+3. Build the post in «ساخت پست»: paste the whole post and it
+   splits itself into text blocks, hashtag and button rows,
+   or build block by block. Buttons can sit in the middle of
+   the text or at the end, each with its own color (green,
+   blue, red, grey, glass) and type (link, callback, copy
+   text, disabled badge) — every type is explained in place,
+   new buttons and text blocks start empty, and clear move
+   controls arrange blocks, rows and buttons. Drafts autosave
+   on the server.
+4. Pick the channels and publish. The same post goes to every
+   selected channel, with a separate result per channel.
+5. Manage everything later in «پست‌های من»: reopen a draft,
+   edit a published post and apply the edit to the channel
+   message, delete it from the channel, and see callback
+   button click counts.
 
 Buttons in the middle of the text publish inside the message;
 buttons only at the end publish as a normal Telegram message
-with colored buttons under it, exactly like a hand-written post.
+with colored buttons under it, exactly like a hand-written
+post. A trailing hashtag block stays at the very bottom.
 
-## The bot only publishes
+## Media, templates, stats
 
-`/start` is one short menu: build on the website, «کانال من»
-(your channel: view, change or remove it) and the guide. Paste
-the website output any time and the exact preview appears with
-«انتشار» (publish), «ویرایش در سایت» (edit on the website) and
-«لغو» (cancel). The bot never builds or edits messages itself.
+- **Media:** send a photo, video, file or album to the bot and
+  it lands in your media inbox inside the Mini App, or add
+  media by URL. A single media item carries the caption and
+  buttons under it. An album cannot carry buttons in
+  Telegram, so you choose: buttons in a follow-up message
+  under the album, or no buttons.
+- **Templates:** ready templates for sales, news, crypto,
+  downloads and announcements, plus your own saved templates.
+- **Click stats:** callback buttons report their clicks and
+  the counts show per published post. Direct link buttons do
+  not report clicks to the bot, so link stats are not shown.
+- **Scheduling** is not in yet: Telegram Serverless has no
+  clock trigger, so timed publishing needs a small external
+  trigger and is a later phase — there are no fake schedule
+  buttons.
 
-## Choosing colors
+## Security
 
-Green is the main action, blue the second link, grey and glass
-are neutral, red is only for a real warning. Fewer buttons make
-a cleaner post; every button needs one clear job.
-
-## Preview and message management
-
-You always see the exact preview first. The chat keeps itself
-clean: one live preview, menus and warnings replace each other,
-your answers are deleted once used, and after publishing only
-one «منتشر شد» message with a view-post button remains.
+- Identity comes from Telegram itself (platform-verified Mini
+  App init data); every database query is scoped to the
+  signed-in user.
+- Channel ownership is verified when a channel is added and
+  again before publish, edit and delete.
+- Button and media URLs must be https (or tg:// for buttons);
+  user text is never treated as markup, so no hidden links or
+  formatting can be injected. Size caps and per-user rate
+  limits keep abuse down. No token or secret lives in the
+  Mini App or this repo.
 
 ## Run your own copy
 
@@ -78,22 +90,25 @@ one «منتشر شد» message with a view-post button remains.
    npx tgcloud migrate
    ```
 
-3. Open your bot and follow the guide: add the bot as a
-   channel admin with only the **post messages** permission,
-   build on the website and paste the output to publish.
-   (Your own copy publishes through your bot; the website
-   output names the channel, and ownership is verified.)
+3. Point `MINI_APP_URL` in `tgcloud/lib/model.js` at your own
+   app address, push again, and open your bot.
 
 ## Project layout
 
-- `docs/index.html` — message-builder website (static, no build step).
-- `tgcloud/handlers/` — thin wiring from the platform `sdk` into the logic.
-- `tgcloud/lib/flow.js` — all bot logic: menu, channel, preview, publish.
-- `tgcloud/lib/pure.js` — site-output parsing, channel validation, texts.
-- `tgcloud/lib/buttons.js` — colored-button builders and post sending.
-- `tgcloud/lib/store.js` + `tgcloud/schema.js` — one `settings`
-  table: each user's channel, pending draft and notice id.
-- `test/` — parsing, flow and website tests.
+- `app/index.html` — the Mini App (static, Persian RTL, no
+  build step), hosted by Telegram Serverless.
+- `tgcloud/endpoints/app.js` — the Mini App's server endpoint;
+  the platform verifies the caller before it runs.
+- `tgcloud/handlers/` — bot chat: `/start` guide with the
+  Mini App button, media inbox, callback click recording.
+- `tgcloud/lib/service.js` — all business logic: channels,
+  posts, publishing, editing, templates, stats.
+- `tgcloud/lib/model.js` — pure validation, rendering and
+  ready templates.
+- `tgcloud/lib/store.js` + `tgcloud/schema.js` — the database:
+  users, channels, posts, publications, templates, clicks
+  and media, every row owned by one user.
+- `test/` — service, security and rendering tests with fakes.
 
 ## Development
 

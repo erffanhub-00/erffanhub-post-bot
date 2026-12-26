@@ -1,11 +1,13 @@
-// Callback handler: menu, channel and «انتشار» / «لغو» buttons.
+// Callback handler: clicks on published posts
+// (clk:<publicationId>:<flatIndex>) are recorded and answered
+// with a toast; anything else is ignored safely.
 
 import { api } from 'sdk';
 import * as store from '../lib/store.js';
-import { createFlow } from '../lib/flow.js';
+import { createService } from '../lib/service.js';
 
-const flow = createFlow({ api, store });
+const service = createService({ api, store });
 
 export default async function (query) {
-  await flow.handleCallback(query);
+  await service.handleCallback(query);
 }

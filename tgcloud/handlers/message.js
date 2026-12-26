@@ -1,11 +1,13 @@
-// Message handler: wires the real sdk into lib/flow.js.
+// Message handler: /start + /help guide with the Mini App
+// button, and the media inbox (photo/video/document/animation
+// sent in private chat is stored for the builder).
 
 import { api } from 'sdk';
 import * as store from '../lib/store.js';
-import { createFlow } from '../lib/flow.js';
+import { createService } from '../lib/service.js';
 
-const flow = createFlow({ api, store });
+const service = createService({ api, store });
 
 export default async function (message) {
-  await flow.handleMessage(message);
+  await service.handleMessage(message);
 }
