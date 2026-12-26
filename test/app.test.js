@@ -9,7 +9,7 @@ const script = html.match(/<script>\n([\s\S]*)\n<\/script>/)[1];
 test('nav is four tabs; settings holds channels, guide and language', () => {
   assert.doesNotMatch(script, /function\s+head\s*\(/);
   assert.match(script, /\(\(\) => \{/); // IIFE: nothing leaks to window
-  assert.match(html, /name="app-version" content="4\.1\.0"/);
+  assert.match(html, /name="app-version" content="4\.2\.0"/);
   const tabs = [...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(tabs, ['home', 'build', 'templates', 'settings']);
   // No duplicate sections left behind.
@@ -20,7 +20,7 @@ test('nav is four tabs; settings holds channels, guide and language', () => {
   // Settings contains language switch, channel management,
   // the guide and about — one place, no duplicates.
   const settings = html.slice(html.indexOf('id="tab-settings"'));
-  for (const id of ['langFa', 'langEn', 'channelInput', 'addChannelBtn',
+  for (const id of ['langFa', 'langEn', 'themeDark', 'themeLight', 'channelInput', 'addChannelBtn',
     'channelList', 'guideBox', 'aboutText']) {
     assert.match(settings, new RegExp(`id="${id}"`));
   }
@@ -74,6 +74,21 @@ test('nav is four tabs; settings holds channels, guide and language', () => {
   assert.match(script, /contentPreviewHtml\(tpl\.content\)/);
   assert.match(script, /mediaAttachedTitle/);
   assert.match(script, /mediaIds: list\.map/);
+  // Premium design: palette, sidebar, theme, toolbar, toggle.
+  for (const token of ['#111318', '#8B7CFF', '#F7F8FA', '#6D5BE8',
+    'Vazirmatn', 'prefers-reduced-motion', 'focus-visible']) {
+    assert.match(html, new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), token);
+  }
+  for (const id of ['themeDark', 'themeLight', 'themeToggle',
+    'viewToggle', 'formatBar', 'charCount', 'hashtagChips',
+    'pickTemplateBtn', 'statTotalN', 'postSort', 'newTemplateBtn',
+    'defaultChannels']) {
+    assert.match(html, new RegExp(`id="${id}"`), id);
+  }
+  assert.doesNotMatch(html, /<span class="ic">[\u{1F300}-\u{1FAFF}]/u);
+  assert.match(html, /nav-logo/);
+  // No invented scheduled/analytics stat.
+  assert.doesNotMatch(html, /statScheduled|زمان‌بندی‌شده|Scheduled posts/);
   assert.doesNotMatch(html, /زمان‌بندی|schedule/i);
 });
 
@@ -127,7 +142,7 @@ function runApp(bootstrap, { lang = null } = {}) {
   });
   const document = {
     head: new El('head'),
-    documentElement: { lang: 'fa', dir: 'rtl' },
+    documentElement: { lang: 'fa', dir: 'rtl', dataset: {}, style: { setProperty() {} } },
     title: '',
     getElementById(id) {
       if (!byId.has(id)) byId.set(id, new El());
@@ -237,6 +252,6 @@ test('english language renders LTR with English strings', async () => {
   assert.equal(document.documentElement.lang, 'en');
   assert.equal(document.documentElement.dir, 'ltr');
   assert.match(byId.get('greeting').textContent, /Hi Erfan/);
-  assert.match(byId.get('version').textContent, /Version 4\.1\.0/);
+  assert.match(byId.get('version').textContent, /Version 4\.2\.0/);
   assert.match(byId.get('guideBox').innerHTML, /Add a channel/);
 });

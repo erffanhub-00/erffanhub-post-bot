@@ -4,17 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>پست‌ساز Erffan Hub</title>
-<meta name="app-version" content="4.1.0">
+<meta name="app-version" content="4.2.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+/* Premium minimal palette (dark primary, complete light) */
 :root{
-  --bg:var(--tg-theme-bg-color,#0e1621);
-  --panel:var(--tg-theme-secondary-bg-color,#17212b);
-  --panel2:#1c2a38;
-  --text:var(--tg-theme-text-color,#f5f5f5);
-  --muted:var(--tg-theme-hint-color,#8a9ba8);
-  --accent:var(--tg-theme-button-color,#2ea6ff);
-  --green:#31b545;--blue:#2f7de1;--red:#e04b4b;--border:#263544;
+  --bg:#111318;--sidebar:#14171D;--panel:#191C23;--panel2:#20242D;
+  --elevated:#20242D;--hover:#292E39;--border:#2A2F3A;--border-strong:#383F4D;
+  --text:#F1F3F7;--secondary:#A1A8B5;--muted:#737C8D;
+  --accent:#8B7CFF;--accent-hover:#A094FF;--accent-bg:#25213D;
+  --success:#42C995;--warning:#E5B85C;--error:#EF707A;--info:#65A9F5;
+  --green:#42C995;--blue:#65A9F5;--red:#EF707A;
+  --tg-bg:#0E1621;--tg-bubble:#182533;--tg-text:#F5F5F5;--tg-muted:#8A9BA8;
+  --shadow:0 12px 32px rgba(0,0,0,.35);
+}
+html[data-theme="light"]{
+  --bg:#F7F8FA;--sidebar:#FFFFFF;--panel:#FFFFFF;--panel2:#F1F3F7;
+  --elevated:#F1F3F7;--hover:#E8EBF1;--border:#E1E5EC;--border-strong:#C9D1DE;
+  --text:#20242D;--secondary:#606978;--muted:#8A93A2;
+  --accent:#6D5BE8;--accent-hover:#5B4BD6;--accent-bg:#ECE9FD;
+  --success:#239A6B;--warning:#C28B28;--error:#D94C5B;--info:#2F7DE1;
+  --green:#239A6B;--blue:#2F7DE1;--red:#D94C5B;
+  --tg-bg:#E6EBEE;--tg-bubble:#FFFFFF;--tg-text:#20242D;--tg-muted:#8A93A2;
+  --shadow:0 12px 32px rgba(32,36,45,.14);
 }
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;padding-bottom:86px}
@@ -171,11 +186,112 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
   .preview-wrap{position:sticky;bottom:74px;z-index:6}
   .preview-wrap .phone{max-height:46vh;overflow:auto}
 }
+
+/* ===== Design system layer ===== */
+body{font-family:"Vazirmatn","Inter",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+html[lang="en"] body{font-family:"Inter","Vazirmatn",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{max-width:1180px;text-align:start;padding:24px 20px 4px}
+header h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+header p{color:var(--secondary);font-size:14px}
+main{max-width:1180px;padding:16px 20px}
+section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+h2{font-size:19px;font-weight:700}h3{font-size:16px;font-weight:600}
+textarea,input,select{background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:15px;padding:10px 12px;transition:border-color .15s,box-shadow .15s}
+textarea:hover,input:hover,select:hover{border-color:var(--border-strong)}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+button{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:8px;font-size:14px;font-weight:500;min-height:44px;padding:9px 14px;transition:background .15s,border-color .15s,transform .15s}
+button:hover{background:var(--hover);border-color:var(--border-strong)}
+button:active{transform:translateY(1px)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+button.big{background:var(--success);border-color:var(--success);border-radius:8px;font-size:15px}
+button.big2{background:var(--accent);border-color:var(--accent);border-radius:8px;font-size:15px;padding:13px}
+button.big2:hover{background:var(--accent-hover)}
+button.danger{color:var(--error)}button.danger:hover{border-color:var(--error)}
+.help{color:var(--secondary);font-size:13px}.error{color:var(--error)}
+.card,.tpl,.bcard{background:var(--panel2);border-color:var(--border);border-radius:10px}
+.block{border:1px solid var(--border);border-radius:10px}
+.badge{background:var(--accent-bg);color:var(--accent);font-size:12px;font-weight:600}
+.badge.ok{background:rgba(66,201,149,.16);color:var(--success)}
+.badge.grey{background:var(--elevated);color:var(--secondary)}
+.badge.free{background:var(--elevated);color:var(--secondary)}
+.badge.attached{background:rgba(229,184,92,.16);color:var(--warning)}
+.chips button{border-radius:999px}
+.chips button.on{background:var(--accent);border-color:var(--accent)}
+.seg button.on{background:var(--accent);border-color:var(--accent)}
+.stat{background:var(--panel);border-color:var(--border);border-radius:12px;text-align:start;padding:16px}
+.stat b{font-size:26px;font-weight:800}.stat span{color:var(--secondary);font-size:13px}
+.stats{grid-template-columns:repeat(4,1fr)}
+.phone{background:var(--tg-bg);border-color:var(--border);border-radius:12px}
+.bubble{background:var(--tg-bubble);color:var(--tg-text);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.bubble .time{color:var(--tg-muted)}
+.hashtag{color:var(--info)}
+.media-grid .cell{background:var(--elevated);color:var(--secondary)}
+.notice,.importnote{border:1px solid var(--warning);background:rgba(229,184,92,.1);border-radius:12px}
+.editbar{border:1px solid var(--accent);background:var(--accent-bg);border-radius:12px}
+.caption-box{border:1px solid var(--border-strong);background:var(--panel2)}
+.subbox{background:var(--bg);border-color:var(--border);border-radius:10px}
+.guide-sec{background:var(--panel2);border-color:var(--border);border-radius:10px}
+.modal{background:var(--panel);border-color:var(--border);border-radius:16px;box-shadow:var(--shadow)}
+.toast{background:var(--elevated);color:var(--text);border:1px solid var(--border-strong);box-shadow:var(--shadow)}
+.toast.err{background:var(--error);color:#fff}
+nav.tabs{background:var(--sidebar);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{color:var(--muted);font-size:12px;min-height:60px;border-radius:0}
+nav.tabs button:hover{background:transparent}
+nav.tabs button.on{color:var(--accent)}
+nav.tabs .ic{display:inline-flex}
+nav.tabs .ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nav-logo,.nav-foot{display:none}
+.skeleton{border-radius:12px;border:1px solid var(--border);background:linear-gradient(100deg,var(--panel) 40%,var(--hover) 50%,var(--panel) 60%);background-size:200% 100%;animation:sk 1.4s infinite;height:96px;margin-bottom:12px}
+@keyframes sk{to{background-position:-200% 0}}
+.toolbar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.toolbar button{min-height:38px;min-width:42px;padding:6px 9px;font-weight:700}
+.charcount{text-align:end;color:var(--muted);font-size:12px;margin-top:4px}
+.charcount.near{color:var(--warning);font-weight:700}
+.viewtoggle{display:none}
+.pv-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.pv-avatar{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.pv-name{font-weight:700;color:var(--tg-text);font-size:14px;line-height:1.3}
+.pv-sub{color:var(--tg-muted);font-size:12px;line-height:1.3}
+.sheet-list{display:grid;gap:8px;max-height:55vh;overflow:auto;margin-bottom:12px}
+.sheet-list button{text-align:start;height:auto;padding:12px}
+@media(max-width:1023px){
+  .viewtoggle{display:flex;gap:8px;margin-bottom:14px}
+  .viewtoggle button{flex:1}
+  .viewtoggle button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  #tab-build[data-view="preview"] .builder-main{display:none}
+  #tab-build[data-view="edit"] .preview-wrap{display:none}
+  .preview-wrap{position:static}
+  header h1{font-size:23px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  main{padding:12px 14px calc(92px + env(safe-area-inset-bottom))}
+  body{padding-bottom:0}
+}
+@media(min-width:1024px){
+  body{padding-bottom:24px}
+  nav.tabs{top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;width:236px;flex-direction:column;border-top:none;border-inline-end:1px solid var(--border);padding:20px 14px calc(16px + env(safe-area-inset-bottom));gap:4px}
+  .nav-logo{display:flex;align-items:center;gap:10px;padding:4px 10px 20px;font-weight:800;font-size:16px}
+  .nav-logo .mark{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+  .nav-logo .mark svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  nav.tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:11px;min-height:46px;padding:10px 12px;border-radius:8px;font-size:14px;color:var(--secondary)}
+  nav.tabs button:hover{background:var(--hover)}
+  nav.tabs button.on{background:var(--accent-bg);color:var(--accent);font-weight:700}
+  .nav-foot{display:block;margin-top:auto;padding-top:14px;border-top:1px solid var(--border)}
+  .nav-foot button{width:100%}
+  .nav-foot .version{padding:10px 4px 0;text-align:start}
+  header,main{margin-inline-start:236px}
+  .builder-grid{grid-template-columns:minmax(0,57fr) minmax(0,43fr);gap:20px}
+  .preview-wrap{top:20px}
+  .tpl-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,1fr)}section{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <header>
-<h1 data-i18n="appTitle">📣 پست‌ساز Erffan Hub</h1>
+<h1 data-i18n="appTitle">پست‌ساز Erffan Hub</h1>
 <p id="greeting"></p>
 </header>
 <main>
@@ -186,6 +302,7 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 <div class="tabpage" id="tab-home">
 <button id="homeNewBtn" class="big2" data-i18n="newPost">✏️ ساخت پست جدید</button>
 <div class="stats">
+<button class="stat" id="statTotal"><b id="statTotalN">۰</b><span data-i18n="statTotal">همه پست‌ها</span></button>
 <button class="stat" id="statChannels"><b id="statChannelsN">۰</b><span data-i18n="statChannels">کانال</span></button>
 <button class="stat" id="statDrafts"><b id="statDraftsN">۰</b><span data-i18n="statDrafts">پیش‌نویس</span></button>
 <button class="stat" id="statPublished"><b id="statPublishedN">۰</b><span data-i18n="statPublished">منتشرشده</span></button>
@@ -193,7 +310,13 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 <div id="noChannelCard" class="notice hidden"></div>
 <section>
 <h2 data-i18n="myPosts">🗂 پست‌های من</h2>
-<input id="postSearch" class="search" data-i18n-ph="postSearchPh" placeholder="🔎 جستجو در پست‌ها…">
+<div class="row" style="align-items:flex-start">
+<input id="postSearch" class="search" data-i18n-ph="postSearchPh" placeholder="جستجو در پست‌ها…" style="flex:2">
+<select id="postSort" style="flex:1" aria-label="sort">
+<option value="new" data-i18n="sortNew">جدیدترین</option>
+<option value="old" data-i18n="sortOld">قدیمی‌ترین</option>
+<option value="title" data-i18n="sortTitle">عنوان</option>
+</select></div>
 <div class="chips" id="postFilters">
 <button data-filter="all" class="on" data-i18n="filterAll">همه</button>
 <button data-filter="draft" data-i18n="filterDrafts">پیش‌نویس‌ها</button>
@@ -208,12 +331,29 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 <div class="tabpage" id="tab-build">
 <div id="editBar" class="editbar hidden"></div>
 <div id="importNote" class="importnote hidden"></div>
+<div class="viewtoggle" id="viewToggle">
+<button data-view="edit" class="on" data-i18n="viewEdit">ویرایش</button>
+<button data-view="preview" data-i18n="viewPreview">پیش‌نمایش</button>
+</div>
 <div class="builder-grid">
 <div class="builder-main">
 
 <section>
-<div class="step-head"><span class="step-num">۱</span><h2 data-i18n="stepText">متن پست</h2></div>
+<div class="step-head"><span class="step-num">۱</span><h2 data-i18n="stepText">متن پست</h2>
+<button id="pickTemplateBtn" class="small" style="margin-inline-start:auto" data-i18n="fromTemplate">از قالب</button></div>
+<div class="toolbar" id="formatBar" role="toolbar">
+<button data-fmt="bold" title="Bold"><b>B</b></button>
+<button data-fmt="italic" title="Italic"><i>I</i></button>
+<button data-fmt="underline" title="Underline"><u>U</u></button>
+<button data-fmt="strikethrough" title="Strikethrough"><s>S</s></button>
+<button data-fmt="code" title="Code">&lt;/&gt;</button>
+<button data-fmt="blockquote" title="Quote">❝</button>
+<button data-fmt="text_link" title="Link">🔗</button>
+<button data-fmt="clear" data-i18n="fmtClear">پاک کردن قالب</button>
+</div>
 <div id="textBlocks"></div>
+<div class="charcount" id="charCount"></div>
+<div class="chips" id="hashtagChips"></div>
 <details class="subbox" id="pasteBox">
 <summary data-i18n="pasteWhole">📋 چسباندن کل پست</summary>
 <p class="help" data-i18n="pasteHelp">کل پست را بچسبان؛ متن، هشتگ و دکمه‌ها خودشان جدا می‌شوند.</p>
@@ -278,7 +418,8 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 <!-- ===== قالب‌ها ===== -->
 <div class="tabpage" id="tab-templates">
 <section>
-<div class="step-head"><h2 data-i18n="templatesTitle">🧩 قالب‌ها</h2></div>
+<div class="step-head"><h2 data-i18n="templatesTitle">قالب‌ها</h2>
+<button id="newTemplateBtn" class="primary" style="margin-inline-start:auto" data-i18n="newTemplate">قالب جدید</button></div>
 <input id="templateSearch" class="search" data-i18n-ph="templateSearchPh" placeholder="🔎 جستجو در قالب‌ها…">
 <div class="chips" id="templateFilters">
 <button data-tfilter="all" class="on" data-i18n="filterAll">همه</button>
@@ -304,40 +445,55 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 <!-- ===== تنظیمات ===== -->
 <div class="tabpage" id="tab-settings">
 <section>
-<h2 data-i18n="language">🌐 زبان / Language</h2>
+<h2 data-i18n="appearance">ظاهر</h2>
+<label class="flabel" data-i18n="theme">تم</label>
+<div class="seg">
+<button id="themeDark" data-i18n="themeDark">تیره</button>
+<button id="themeLight" data-i18n="themeLight">روشن</button>
+</div>
+<label class="flabel" data-i18n="language">زبان / Language</label>
 <div class="seg">
 <button id="langFa">فارسی</button>
 <button id="langEn">English</button>
 </div>
 </section>
 <section>
-<h2 data-i18n="myChannels">📣 کانال‌های من</h2>
+<h2 data-i18n="telegramSection">تلگرام — کانال‌ها</h2>
 <p class="help" id="channelHelp"></p>
 <label class="flabel" for="channelInput" data-i18n="channelIdLabel">آیدی کانال</label>
 <input id="channelInput" class="ltr" placeholder="@erffan_hub">
-<button id="addChannelBtn" class="primary" style="width:100%;margin-top:8px" data-i18n="addChannel">➕ افزودن کانال</button>
+<button id="addChannelBtn" class="primary" style="width:100%;margin-top:8px" data-i18n="addChannel">افزودن کانال</button>
 <p id="channelMsg" class="error"></p>
 <div id="channelList"></div>
 </section>
 <section>
-<h2 data-i18n="guide">📖 راهنما</h2>
+<h2 data-i18n="publishSection">انتشار</h2>
+<p class="help" data-i18n="publishDefaultsHelp">کانال‌هایی که برای انتشار از قبل انتخاب شده‌اند:</p>
+<div id="defaultChannels"></div>
+</section>
+<section>
+<h2 data-i18n="generalSection">عمومی — راهنما</h2>
 <p class="help" data-i18n="guideIntro">پست کانالت را اینجا می‌سازی و ربات در یک یا چند کانال خودت منتشرش می‌کند. هر کار، قدم‌به‌قدم:</p>
 <div id="guideBox"></div>
 </section>
 <section>
-<h2 data-i18n="about">ℹ️ درباره</h2>
+<h2 data-i18n="about">درباره</h2>
 <p class="help" id="aboutText"></p>
 </section>
 </div>
 </main>
 
 <nav class="tabs" id="tabs">
-<button data-tab="home" class="on"><span class="ic">🏠</span><span data-i18n="tabHome">خانه</span></button>
-<button data-tab="build"><span class="ic">✏️</span><span data-i18n="tabBuild">ساخت پست</span></button>
-<button data-tab="templates"><span class="ic">🧩</span><span data-i18n="tabTemplates">قالب‌ها</span></button>
-<button data-tab="settings"><span class="ic">⚙️</span><span data-i18n="tabSettings">تنظیمات</span></button>
-</nav>
+<div class="nav-logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span><span>Erffan Hub</span></div>
+<button data-tab="home" class="on"><span class="ic"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22v-8h6v8"/></svg></span><span data-i18n="tabHome">خانه</span></button>
+<button data-tab="build"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span data-i18n="tabBuild">ساخت پست</span></button>
+<button data-tab="templates"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="9" height="7" rx="1"/><rect x="16" y="14" width="5" height="7" rx="1"/></svg></span><span data-i18n="tabTemplates">قالب‌ها</span></button>
+<button data-tab="settings"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg></span><span data-i18n="tabSettings">تنظیمات</span></button>
+<div class="nav-foot">
+<button id="themeToggle" class="small"></button>
 <div class="version" id="version"></div>
+</div>
+</nav>
 <div class="toast" id="toast"></div>
 <div id="modalMount"></div>
 <script>
@@ -346,21 +502,21 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 /* ===== i18n ===== */
 const STR = {
 fa:{
-  appTitle:'📣 پست‌ساز Erffan Hub', greeting:'پست بساز، در کانالت منتشر کن.', hello:'سلام {name} 👋',
-  newPost:'✏️ ساخت پست جدید', statChannels:'کانال', statDrafts:'پیش‌نویس', statPublished:'منتشرشده',
-  myPosts:'🗂 پست‌های من', postSearchPh:'🔎 جستجو در پست‌ها…',
+  appTitle:'پست‌ساز Erffan Hub', greeting:'پست بساز، در کانالت منتشر کن.', hello:'سلام {name} 👋',
+  newPost:'ساخت پست جدید', statChannels:'کانال', statDrafts:'پیش‌نویس', statPublished:'منتشرشده',
+  myPosts:'پست‌های من', postSearchPh:'🔎 جستجو در پست‌ها…',
   filterAll:'همه', filterDrafts:'پیش‌نویس‌ها', filterPublished:'منتشرشده‌ها',
   forwardHint:'📩 پستی از کانال دیگری خوشت آمد؟ برای ربات فورواردش کن؛ پیش‌نویس قابل ویرایشش همین‌جا می‌آید.',
   noChannelTitle:'📣 اول کانالت را اضافه کن', noChannelBody:'ربات را در کانالت ادمین کن و آیدی کانال را در تنظیمات اضافه کن تا بتوانی منتشر کنی.',
   goSettings:'رفتن به تنظیمات', noPosts:'هنوز پستی نداری؛ «ساخت پست جدید» را بزن.', noPostsFound:'پستی پیدا نشد.',
-  stepText:'متن پست', pasteWhole:'📋 چسباندن کل پست',
+  stepText:'متن پست', pasteWhole:'چسباندن کل پست',
   pasteHelp:'کل پست را بچسبان؛ متن، هشتگ و دکمه‌ها خودشان جدا می‌شوند.',
   stepButtons:'دکمه‌ها', stepMedia:'رسانه و کپشن', optional:'(اختیاری)',
   addTextAfter:'➕ متن بعد از دکمه‌ها', noButtons:'دکمه‌ای نیست؛ اگر می‌خواهی، یکی اضافه کن.',
   afterButtonsBadge:'بعد از دکمه‌ها',
   fullTextPh:'عنوان پست\n\nمتن پست…\n\nسبز | کانال من | https://t.me/erffan_hub + شیشه‌ای | گیت‌هاب | https://github.com/erffanhub-00\n\n#Tools@erffan_hub',
   splitBtn:'جدا کن و ادامه بده', addButton:'➕ افزودن دکمه',
-  mediaInbox:'📥 صندوق رسانه', addByLink:'🔗 افزودن با لینک',
+  mediaInbox:'صندوق رسانه', addByLink:'افزودن با لینک',
   inboxHelp:'رسانه‌ای که برای ربات بفرستی یا فوروارد کنی اینجا می‌آید.',
   kindPhoto:'🖼 عکس', kindVideo:'🎬 ویدیو', kindFile:'📄 فایل', kindGif:'🎞 گیف',
   addThisMedia:'➕ افزودن این رسانه',
@@ -370,20 +526,31 @@ fa:{
   freeMediaCleared:'رسانه‌های آزاد پاک شدند ✅',
   confirmDeleteAttached:'{label} به «{title}» چسبیده است. از صندوق حذف شود؟ خود پست نسخه‌اش را نگه می‌دارد و خراب نمی‌شود.',
   confirmYes:'بله، انجام بده', confirmNo:'لغو',
-  preview:'👀 پیش‌نمایش', publishStep:'انتشار', editStep:'اعمال ویرایش',
-  publish:'🚀 انتشار', applyEdit:'✅ ذخیره و اعمال روی پست', cancelEdit:'لغو ویرایش',
+  preview:'پیش‌نمایش', publishStep:'انتشار', editStep:'اعمال ویرایش',
+  publish:'انتشار', applyEdit:'✅ ذخیره و اعمال روی پست', cancelEdit:'لغو ویرایش',
   clearAll:'🗑 پاک کردن همه‌چیز و شروع از اول',
-  templatesTitle:'🧩 قالب‌ها', readyTemplates:'قالب‌های آماده',
-  saveCurrentAsTemplate:'⭐ ذخیره پست فعلی به‌عنوان قالب',
+  templatesTitle:'قالب‌ها', readyTemplates:'قالب‌های آماده',
+  saveCurrentAsTemplate:'ذخیره پست فعلی به‌عنوان قالب',
   noMyTemplatesHelp:'هنوز قالب شخصی نداری. یک پست در سازنده بساز و از بالا ذخیره‌اش کن تا دفعه بعد با یک لمس آماده باشد.',
   goBuilder:'رفتن به ساخت پست',
-  templateSearchPh:'🔎 جستجو در قالب‌ها…', myTemplates:'⭐ قالب‌های من',
+  templateSearchPh:'🔎 جستجو در قالب‌ها…', myTemplates:'قالب‌های من',
   templateNamePh:'نام قالب شخصی', saveCurrentPost:'ذخیره پست فعلی',
-  language:'🌐 زبان / Language', myChannels:'📣 کانال‌های من',
+  language:'زبان / Language', myChannels:'کانال‌های من',
   channelHelp:'ربات <span dir="ltr">@erffanhub_post_bot</span> را در کانالت ادمین کن؛ اجازه‌های <b>ارسال، ویرایش و حذف پیام</b> لازم است.',
-  channelIdLabel:'آیدی کانال', addChannel:'➕ افزودن کانال', guide:'📖 راهنما',
+  channelIdLabel:'آیدی کانال', addChannel:'➕ افزودن کانال', guide:'راهنما',
   guideIntro:'پست کانالت را اینجا می‌سازی و ربات در یک یا چند کانال خودت منتشرش می‌کند. هر کار، قدم‌به‌قدم:',
-  about:'ℹ️ درباره', aboutText:'پست‌ساز کانال Erffan Hub — نسخه {v}. ربات: @erffanhub_post_bot',
+  about:'درباره', aboutText:'پست‌ساز کانال Erffan Hub — نسخه {v}. ربات: @erffanhub_post_bot',
+  statTotal:'همه پست‌ها', sortNew:'جدیدترین', sortOld:'قدیمی‌ترین', sortTitle:'عنوان',
+  viewEdit:'ویرایش', viewPreview:'پیش‌نمایش', fromTemplate:'از قالب',
+  fmtClear:'پاک کردن قالب', selectTextFirst:'اول بخشی از متن را انتخاب کن.',
+  linkUrlPrompt:'آدرس لینک:', charCount:'{n} از ۴۰۰۰ نویسه',
+  appearance:'ظاهر', theme:'تم', themeDark:'تیره', themeLight:'روشن',
+  telegramSection:'تلگرام — کانال‌ها', publishSection:'انتشار',
+  publishDefaultsHelp:'کانال‌هایی که برای انتشار از قبل انتخاب شده‌اند:',
+  generalSection:'عمومی — راهنما', newTemplate:'قالب جدید',
+  duplicatePost:'کپی پست', postDuplicated:'کپی پست ساخته شد',
+  pickTemplateTitle:'یک قالب انتخاب کن؛ جای پست فعلی می‌نشیند.',
+  channelPreview:'کانال تو', subscribers:'کانال تلگرام',
   tabHome:'خانه', tabBuild:'ساخت پست', tabTemplates:'قالب‌ها', tabSettings:'تنظیمات', version:'نسخه {v}',
   loading:'در حال بارگذاری…', retry:'تلاش دوباره',
   openInTelegram:'⚠️ از داخل تلگرام باز کن.', openInTelegramBody:'ربات <span dir="ltr">@erffanhub_post_bot</span> را باز کن و «باز کردن پیام‌ساز» را بزن.',
@@ -445,7 +612,7 @@ fa:{
   noMediaSelected:'رسانه‌ای انتخاب نشده؛ پست فقط متن و دکمه خواهد بود.',
   singleBadge:'تکی', albumOfBadge:'آلبوم — {i} از {n}', replacePickBadge:'از صندوق ورودی جایگزینش را انتخاب کن',
   replace:'🔁 جایگزینی', removeFromPost:'🗑 برداشتن از پست', mediaWord:'رسانه',
-  captionTitle:'✍️ کپشن رسانه',
+  captionTitle:'کپشن رسانه',
   captionFormatted:' قالب‌بندی‌اش حفظ شده؛ با ویرایش، ساده می‌شود.',
   captionPh:'کپشن را اینجا بنویس…',
   albumButtonsQ:'دکمه‌های آلبوم چه شوند؟',
@@ -457,7 +624,7 @@ fa:{
   maxMedia:'حداکثر ۱۰ رسانه در یک پست می‌شود.',
   thisAlbum:'این آلبوم', thisMedia:'این رسانه', mediaDeleted:'رسانه حذف شد ✅',
   mediaUrlBad:'⚠️ لینک مستقیم فایل را درست بنویس؛ باید با https شروع شود.', mediaAdded:'رسانه اضافه شد ✅',
-  useTemplate:'✏️ استفاده در سازنده', rename:'✏️ تغییر نام', duplicate:'⧉ کپی', delete:'🗑 حذف',
+  useTemplate:'استفاده در سازنده', rename:'✏️ تغییر نام', duplicate:'⧉ کپی', delete:'🗑 حذف',
   confirmUseTemplate:'قالب «{name}» جای پست فعلی سازنده می‌نشیند. پست فعلی ذخیره‌شده در «پست‌های من» می‌ماند. ادامه می‌دهی؟',
   templateReady:'قالب آماده است؛ فقط جاهای خالی را پر کن ✅',
   renamePrompt:'نام جدید قالب:', templateRenamed:'نام قالب عوض شد ✅', templateCopied:'کپی قالب ساخته شد ✅',
@@ -486,21 +653,21 @@ fa:{
   splitTextLong:'متن پست خیلی بلند است؛ کوتاهش کن.',
 },
 en:{
-  appTitle:'📣 Erffan Hub Post Builder', greeting:'Build a post, publish it to your channel.', hello:'Hi {name} 👋',
-  newPost:'✏️ New post', statChannels:'Channels', statDrafts:'Drafts', statPublished:'Published',
-  myPosts:'🗂 My posts', postSearchPh:'🔎 Search posts…',
+  appTitle:'Erffan Hub Post Builder', greeting:'Build a post, publish it to your channel.', hello:'Hi {name} 👋',
+  newPost:'New post', statChannels:'Channels', statDrafts:'Drafts', statPublished:'Published',
+  myPosts:'My posts', postSearchPh:'🔎 Search posts…',
   filterAll:'All', filterDrafts:'Drafts', filterPublished:'Published',
   forwardHint:'📩 Like a post from another channel? Forward it to the bot; its editable draft appears here.',
   noChannelTitle:'📣 Add your channel first', noChannelBody:'Make the bot an admin in your channel and add the channel id in Settings so you can publish.',
   goSettings:'Go to Settings', noPosts:'No posts yet; tap “New post”.', noPostsFound:'No posts found.',
-  stepText:'Post text', pasteWhole:'📋 Paste the whole post',
+  stepText:'Post text', pasteWhole:'Paste the whole post',
   pasteHelp:'Paste the whole post; text, hashtag and buttons split themselves.',
   stepButtons:'Buttons', stepMedia:'Media and caption', optional:'(optional)',
   addTextAfter:'➕ Text after the buttons', noButtons:'No buttons yet; add one if you want.',
   afterButtonsBadge:'After the buttons',
   fullTextPh:'Post title\n\nPost text…\n\ngreen | My channel | https://t.me/erffan_hub + glass | GitHub | https://github.com/erffanhub-00\n\n#Tools@erffan_hub',
   splitBtn:'Split and continue', addButton:'➕ Add button',
-  mediaInbox:'📥 Media inbox', addByLink:'🔗 Add by link',
+  mediaInbox:'Media inbox', addByLink:'Add by link',
   inboxHelp:'Media you send or forward to the bot lands here.',
   kindPhoto:'🖼 Photo', kindVideo:'🎬 Video', kindFile:'📄 File', kindGif:'🎞 GIF',
   addThisMedia:'➕ Add this media',
@@ -510,20 +677,31 @@ en:{
   freeMediaCleared:'Free media cleared ✅',
   confirmDeleteAttached:'{label} is attached to “{title}”. Delete it from the inbox? The post keeps its own copy and is not broken.',
   confirmYes:'Yes, do it', confirmNo:'Cancel',
-  preview:'👀 Preview', publishStep:'Publish', editStep:'Apply edit',
-  publish:'🚀 Publish', applyEdit:'✅ Save and apply to post', cancelEdit:'Cancel edit',
+  preview:'Preview', publishStep:'Publish', editStep:'Apply edit',
+  publish:'Publish', applyEdit:'✅ Save and apply to post', cancelEdit:'Cancel edit',
   clearAll:'🗑 Clear everything and start over',
-  templatesTitle:'🧩 Templates', readyTemplates:'Ready templates',
-  saveCurrentAsTemplate:'⭐ Save current post as template',
+  templatesTitle:'Templates', readyTemplates:'Ready templates',
+  saveCurrentAsTemplate:'Save current post as template',
   noMyTemplatesHelp:'No personal templates yet. Build a post in the builder and save it above, so next time it is ready with one tap.',
   goBuilder:'Go to post builder',
-  templateSearchPh:'🔎 Search templates…', myTemplates:'⭐ My templates',
+  templateSearchPh:'🔎 Search templates…', myTemplates:'My templates',
   templateNamePh:'Personal template name', saveCurrentPost:'Save current post',
-  language:'🌐 Language / زبان', myChannels:'📣 My channels',
+  language:'Language / زبان', myChannels:'My channels',
   channelHelp:'Make <span dir="ltr">@erffanhub_post_bot</span> an admin in your channel; <b>post, edit and delete messages</b> permission is needed.',
-  channelIdLabel:'Channel id', addChannel:'➕ Add channel', guide:'📖 Guide',
+  channelIdLabel:'Channel id', addChannel:'➕ Add channel', guide:'Guide',
   guideIntro:'You build your channel post here and the bot publishes it to one or more of your own channels. Every job, step by step:',
-  about:'ℹ️ About', aboutText:'Erffan Hub channel post builder — version {v}. Bot: @erffanhub_post_bot',
+  about:'About', aboutText:'Erffan Hub channel post builder — version {v}. Bot: @erffanhub_post_bot',
+  statTotal:'All posts', sortNew:'Newest', sortOld:'Oldest', sortTitle:'Title',
+  viewEdit:'Edit', viewPreview:'Preview', fromTemplate:'From template',
+  fmtClear:'Clear formatting', selectTextFirst:'Select some text first.',
+  linkUrlPrompt:'Link address:', charCount:'{n} of 4000 characters',
+  appearance:'Appearance', theme:'Theme', themeDark:'Dark', themeLight:'Light',
+  telegramSection:'Telegram — channels', publishSection:'Publishing',
+  publishDefaultsHelp:'Channels pre-selected for publishing:',
+  generalSection:'General — guide', newTemplate:'New template',
+  duplicatePost:'Duplicate', postDuplicated:'Post duplicated',
+  pickTemplateTitle:'Pick a template; it replaces the current post.',
+  channelPreview:'Your channel', subscribers:'Telegram channel',
   tabHome:'Home', tabBuild:'New post', tabTemplates:'Templates', tabSettings:'Settings', version:'Version {v}',
   loading:'Loading…', retry:'Try again',
   openInTelegram:'⚠️ Open inside Telegram.', openInTelegramBody:'Open <span dir="ltr">@erffanhub_post_bot</span> and tap “Open post builder”.',
@@ -585,7 +763,7 @@ en:{
   noMediaSelected:'No media selected; the post will be text and buttons only.',
   singleBadge:'Single', albumOfBadge:'Album — {i} of {n}', replacePickBadge:'Pick its replacement from the inbox',
   replace:'🔁 Replace', removeFromPost:'🗑 Remove from post', mediaWord:'Media',
-  captionTitle:'✍️ Media caption',
+  captionTitle:'Media caption',
   captionFormatted:' Its formatting is kept; editing makes it plain.',
   captionPh:'Write the caption here…',
   albumButtonsQ:'What happens to album buttons?',
@@ -597,7 +775,7 @@ en:{
   maxMedia:'At most 10 media items in one post.',
   thisAlbum:'this album', thisMedia:'this media', mediaDeleted:'Media deleted ✅',
   mediaUrlBad:'⚠️ Write a direct file link; it must start with https.', mediaAdded:'Media added ✅',
-  useTemplate:'✏️ Use in builder', rename:'✏️ Rename', duplicate:'⧉ Copy', delete:'🗑 Delete',
+  useTemplate:'Use in builder', rename:'✏️ Rename', duplicate:'⧉ Copy', delete:'🗑 Delete',
   confirmUseTemplate:'Template “{name}” replaces the current builder post. The saved post stays in “My posts”. Continue?',
   templateReady:'Template ready; just fill the blanks ✅',
   renamePrompt:'New template name:', templateRenamed:'Template renamed ✅', templateCopied:'Template copied ✅',
@@ -801,6 +979,25 @@ let selectedChannels = new Set();
 let dirty = false, saving = false, autosaveTimer = null, previewQueued = false;
 let editing = null; // {postId, pubIds:Set, snapshot}
 let postFilter = 'all';
+let postSort = 'new';
+let theme = 'dark';
+try {
+  const savedTheme = localStorage.getItem('theme');
+  theme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme
+    : (window.Telegram?.WebApp?.colorScheme === 'light' ? 'light' : 'dark');
+} catch (e) {}
+function applyTheme() {
+  if (document.documentElement.dataset) document.documentElement.dataset.theme = theme;
+  const dark = $('themeDark'), light = $('themeLight'), tog = $('themeToggle');
+  if (dark) dark.classList.toggle('on', theme === 'dark');
+  if (light) light.classList.toggle('on', theme === 'light');
+  if (tog) tog.textContent = theme === 'dark' ? '☀ ' + t('themeLight') : '☾ ' + t('themeDark');
+}
+function setTheme(next) {
+  theme = next === 'light' ? 'light' : 'dark';
+  try { localStorage.setItem('theme', theme); } catch (e) {}
+  applyTheme();
+}
 
 const tg = window.Telegram && window.Telegram.WebApp;
 const serverless = !!(tg && tg.Serverless && typeof tg.Serverless.call === 'function');
@@ -981,7 +1178,7 @@ const channelName = (c) => c.title || c.username || t('channelWord');
 
 /* ===== Builder rendering ===== */
 function markDirty() {
-  dirty = true; renderSaveStat();
+  dirty = true; renderSaveStat(); renderCharCount();
   if (!previewQueued) { previewQueued = true; requestAnimationFrame(() => { previewQueued = false; renderPreview(); }); }
   clearTimeout(autosaveTimer);
   if (serverless && hasWork())
@@ -1006,6 +1203,77 @@ function focusLastButton() {
 }
 const TYPE_HINT_KEY = { url:'hintUrl', callback:'hintCallback', copy:'hintCopy', disabled:'hintDisabled' };
 const TYPE_PH_KEY = { url:'valueUrlPh', callback:'valueCallbackPh', copy:'valueCopyPh', disabled:'valueDisabledPh' };
+// Keep formatting entities aligned across a textarea edit by
+// diffing the common prefix/suffix.
+function adjustEntities(oldText, newText, entities) {
+  if (!entities?.length) return entities;
+  let pre = 0;
+  while (pre < oldText.length && pre < newText.length
+    && oldText[pre] === newText[pre]) pre++;
+  let suf = 0;
+  while (suf < oldText.length - pre && suf < newText.length - pre
+    && oldText[oldText.length - 1 - suf] === newText[newText.length - 1 - suf]) suf++;
+  const delta = newText.length - oldText.length;
+  return entities.map((e) => {
+    if (e.offset + e.length <= pre) return e;
+    if (e.offset >= oldText.length - suf)
+      return { ...e, offset: e.offset + delta };
+    const length = Math.max(0, Math.min(e.length + delta,
+      newText.length - e.offset));
+    return length ? { ...e, length } : null;
+  }).filter(Boolean);
+}
+async function applyFormat(kind) {
+  const fb = focusBlock;
+  if (!fb || !document.contains(fb.area)) { toast(t('selectTextFirst'), true); return; }
+  const { block, area } = fb;
+  const [from, to] = [area.selectionStart, area.selectionEnd];
+  if (kind === 'clear') {
+    block.entities = (block.entities || []).filter((e) =>
+      from === to ? false : e.offset + e.length <= from || e.offset >= to);
+    if (!block.entities.length) delete block.entities;
+    renderBlocks(); markDirty(); return;
+  }
+  if (from === to) { toast(t('selectTextFirst'), true); area.focus(); return; }
+  const entity = { type: kind, offset: from, length: to - from };
+  if (kind === 'text_link') {
+    const url = await askPrompt(t('linkUrlPrompt'), 'https://');
+    if (!url || !/^https?:\/\/[^\s.]+\.[^\s]+$/.test(url.trim())) return;
+    entity.url = url.trim();
+  }
+  block.entities = [...(block.entities || []), entity];
+  renderBlocks(); markDirty();
+  const areas = document.querySelectorAll('#textBlocks textarea');
+  const idx = current.content.blocks.filter((b) => b.type === 'text').indexOf(block);
+  if (areas[idx]) { areas[idx].focus(); areas[idx].setSelectionRange(from, to); }
+}
+function renderCharCount() {
+  const el = $('charCount'); if (!el) return;
+  const n = current.content.blocks.filter((b) => b.type === 'text')
+    .reduce((sum, b) => sum + b.text.length, 0);
+  el.textContent = t('charCount', { n: num(n) });
+  el.classList.toggle('near', n > 3600);
+}
+const HASHTAGS = ['#Learn', '#CheatSheet', '#Tools', '#Help', '#Showcase'];
+function renderHashtagChips() {
+  const wrap = $('hashtagChips'); if (!wrap) return;
+  wrap.innerHTML = '';
+  const blocks = current.content.blocks;
+  const last = blocks[blocks.length - 1];
+  const active = last?.type === 'text' ? last.text.trim() : '';
+  HASHTAGS.forEach((tag) => {
+    const b = document.createElement('button');
+    b.textContent = tag; b.className = active === tag ? 'on' : '';
+    b.onclick = () => {
+      if (active === tag) blocks.pop();
+      else if (last?.type === 'text' && /^#[\w@]+$/.test(active)) last.text = tag;
+      else blocks.push({ type:'text', text: tag });
+      if (!blocks.length) blocks.push({ type:'text', text:'' });
+      renderBlocks(); markDirty();
+    };
+    wrap.appendChild(b);
+  });
+}
 function renderBlocks() {
   const textWrap = $('textBlocks'); textWrap.innerHTML = '';
   const btnWrap = $('buttonBlocks'); btnWrap.innerHTML = '';
@@ -1019,9 +1287,13 @@ function renderBlocks() {
       div.innerHTML = blockHead(t('textBlock'), i, blocks.length, extra)
         + (block.entities?.length ? `<p class="help">${t('formattedNote')}</p>` : '')
         + `<textarea placeholder="${esc(t('textPh'))}">${esc(block.text)}</textarea>`;
-      div.querySelector('textarea').oninput = (e) => {
+      const area = div.querySelector('textarea');
+      area.onfocus = () => { focusBlock = { block, area }; };
+      area.oninput = (e) => {
+        block.entities = adjustEntities(block.text, e.target.value, block.entities);
+        if (!block.entities?.length) delete block.entities;
         block.text = e.target.value;
-        if (block.entities) delete block.entities;
+        focusBlock = { block, area };
         markDirty();
       };
       textWrap.appendChild(div);
@@ -1084,6 +1356,7 @@ function renderBlocks() {
     div.querySelector('[data-a=down]').onclick = () => { if (i < blocks.length - 1) [blocks[i + 1], blocks[i]] = [blocks[i], blocks[i + 1]]; renderBlocks(); markDirty(); };
   });
   if (!rowCount) btnWrap.innerHTML = `<p class="help">${t('noButtons')}</p>`;
+  renderCharCount(); renderHashtagChips();
 }
 
 /* ===== Preview ===== */
@@ -1173,7 +1446,16 @@ function renderPreview() {
   else if (media.items.length === 1) help = t('helpSingleMedia');
   else if (isInterleaved(blocks)) help = t('helpMiddle');
   else help = t('helpNormal');
-  $('preview').innerHTML = contentPreviewHtml(current.content);
+  const chan = data.channels.find((c) => selectedChannels.has(String(c.id)))
+    || data.channels[0];
+  const name = chan ? channelName(chan) : t('channelPreview');
+  const time = new Date().toLocaleTimeString(
+    lang === 'fa' ? 'fa-IR' : 'en-GB', { hour:'2-digit', minute:'2-digit' });
+  $('preview').innerHTML = `<div class="pv-head">
+      <span class="pv-avatar">${esc(name.trim().charAt(0).toUpperCase() || 'E')}</span>
+      <span><div class="pv-name">${esc(name)}</div>
+      <div class="pv-sub">${t('subscribers')} · ${esc(time)}</div></span></div>`
+    + contentPreviewHtml(current.content);
   $('formHelp').textContent = help;
 }
 
@@ -1414,6 +1696,28 @@ function renderPublishChannels() {
 }
 function renderChannels() {
   renderPublishChannels();
+  const dc = $('defaultChannels');
+  if (dc) {
+    dc.innerHTML = data.channels.length ? '<div class="chips"></div>'
+      : `<p class="help">${t('noChannelsList')}</p>`;
+    if (data.channels.length) {
+      const wrap = dc.firstChild;
+      data.channels.forEach((c) => {
+        const b = document.createElement('button');
+        const on = selectedChannels.has(String(c.id));
+        b.className = on ? 'on' : '';
+        b.textContent = (on ? '✓ ' : '') + channelName(c);
+        b.onclick = () => {
+          if (on) selectedChannels.delete(String(c.id));
+          else selectedChannels.add(String(c.id));
+          try { localStorage.setItem('selectedChannels', JSON.stringify(
+            data.channels.filter((x) => selectedChannels.has(String(x.id))).map((x) => x.username))); } catch (e) {}
+          renderChannels();
+        };
+        wrap.appendChild(b);
+      });
+    }
+  }
   const list = $('channelList');
   if (!data.channels.length) {
     list.innerHTML = `<div class="empty">${t('noChannelsList')}</div>`;
@@ -1472,7 +1776,7 @@ function templateCard(tpl, personal) {
   card.innerHTML = `<div class="tpl-head"><span class="ic">${esc(tpl.icon || '⭐')}</span>
     <span><span class="ttl">${esc(tpl.name)}</span>
     ${tpl.category && tpl.category !== tpl.name ? `<span class="badge">${esc(tpl.category)}</span>` : ''}
-    ${tpl.description ? `<div class="help">${esc(tpl.description)}</div>` : ''}</span></div>
+    ${tpl.description ? `<div class="help">${esc(tpl.description)}</div>` : ''}${personal && tpl.updatedAt ? `<div class="help">${esc(fmtDate(tpl.updatedAt))}</div>` : ''}</span></div>
     <div class="phone">${contentPreviewHtml(tpl.content)}</div>
     <button class="primary use" data-a="use">${t('useTemplate')}</button>
     ${personal ? `<div class="mini-actions">
@@ -1510,6 +1814,7 @@ function templateCard(tpl, personal) {
   return card;
 }
 let templateFilter = 'all';
+let focusBlock = null;
 function renderTemplates() {
   document.querySelectorAll('#templateFilters button').forEach((b) =>
     b.classList.toggle('on', b.dataset.tfilter === templateFilter));
@@ -1617,6 +1922,7 @@ async function applyCurrentEdit() {
 }
 function renderDashboard() {
   const drafts = data.posts.filter((post) => !livePubs(post.id).length);
+  $('statTotalN').textContent = num(data.posts.length);
   $('statChannelsN').textContent = num(data.channels.length);
   $('statDraftsN').textContent = num(drafts.length);
   $('statPublishedN').textContent = num(data.publications.filter((x) => x.status === 'published').length);
@@ -1632,7 +1938,11 @@ function renderDashboard() {
   const list = $('postList');
   const q = ($('postSearch')?.value || '').trim().toLowerCase();
   const posts = [...data.posts]
-    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
+    .sort((a, b) => postSort === 'old'
+      ? String(a.updatedAt || '').localeCompare(String(b.updatedAt || ''))
+      : postSort === 'title'
+        ? String(a.title || '').localeCompare(String(b.title || ''))
+        : String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
     .filter((post) => {
       const published = livePubs(post.id).length > 0;
       if (postFilter === 'draft' && published) return false;
@@ -1661,11 +1971,21 @@ function renderDashboard() {
       <div class="actions">
         <button class="small" data-a="load">${t('openEdit')}</button>
         <button class="small" data-a="publish">${t('publishBtn')}</button>
+        <button class="small" data-a="dup">${t('duplicatePost')}</button>
         ${!pubs.length ? `<button class="small danger" data-a="del">${t('deleteDraft')}</button>` : ''}
       </div>
       <div class="pubs"></div>`;
     card.querySelector('[data-a=load]').onclick = () => loadPost(post);
     card.querySelector('[data-a=publish]').onclick = () => publishPost(post);
+    card.querySelector('[data-a=dup]').onclick = async () => {
+      try {
+        const res = await api('savePost', {
+          title: (post.title || t('untitled')) + ' ⧉',
+          content: sanitizeContent(post.content) });
+        if (res.post) upsertPost(res.post);
+        renderDashboard(); toast(t('postDuplicated'));
+      } catch (e) { toast(errText(e), true); }
+    };
     const del = card.querySelector('[data-a=del]');
     if (del) del.onclick = async () => {
       if (!(await askConfirm(t('confirmDeleteDraft', { title: post.title || t('untitled') })))) return;
@@ -1810,7 +2130,7 @@ function renderGuide() {
 function applyLang() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-  document.title = t('appTitle').replace(/^📣 /, '');
+  document.title = t('appTitle');
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = t(el.dataset.i18n);
   });
@@ -1820,13 +2140,14 @@ function applyLang() {
   $('fullText').placeholder = t('fullTextPh');
   document.querySelectorAll('.step-num').forEach((el, i) => { el.textContent = num(i + 1); });
   $('channelHelp').innerHTML = t('channelHelp');
-  $('aboutText').textContent = t('aboutText', { v: num('4.1.0') });
-  $('version').textContent = t('version', { v: num('4.1.0') });
+  $('aboutText').textContent = t('aboutText', { v: num('4.2.0') });
+  $('version').textContent = t('version', { v: num('4.2.0') });
   $('langFa').classList.toggle('on', lang === 'fa');
   $('langEn').classList.toggle('on', lang === 'en');
   const name = data.user && (data.user.firstName || data.user.first_name);
   $('greeting').textContent = name ? t('hello', { name }) : t('greeting');
   renderGuide();
+  applyTheme();
   renderAll();
 }
 async function setLang(next, save = true) {
@@ -1856,6 +2177,45 @@ function switchTab(name) {
 document.querySelectorAll('#tabs button').forEach((b) =>
   b.onclick = () => switchTab(b.dataset.tab));
 $('langFa').onclick = () => setLang('fa');
+$('themeDark').onclick = () => setTheme('dark');
+$('themeLight').onclick = () => setTheme('light');
+$('themeToggle').onclick = () => setTheme(theme === 'dark' ? 'light' : 'dark');
+$('postSort').onchange = (e) => { postSort = e.target.value; renderDashboard(); };
+$('statTotal').onclick = () => { postFilter = 'all'; renderDashboard(); };
+document.querySelectorAll('#viewToggle button').forEach((b) =>
+  b.onclick = () => {
+    $('tab-build').dataset.view = b.dataset.view;
+    document.querySelectorAll('#viewToggle button').forEach((x) =>
+      x.classList.toggle('on', x === b));
+    if (b.dataset.view === 'preview') $('previewDetails').open = true;
+  });
+document.querySelectorAll('#formatBar button').forEach((b) =>
+  b.onclick = () => applyFormat(b.dataset.fmt));
+$('newTemplateBtn').onclick = () => {
+  templateFilter = 'mine'; renderTemplates();
+  $('saveTplBox').open = true;
+  $('templateName').focus();
+  $('saveTplBox').scrollIntoView({ behavior:'smooth' });
+};
+$('pickTemplateBtn').onclick = () => {
+  const mount = $('modalMount');
+  const all = [...data.readyTemplates, ...data.templates];
+  mount.innerHTML = `<div class="modal-back"><div class="modal" role="dialog" aria-modal="true">
+    <p>${t('pickTemplateTitle')}</p>
+    <div class="sheet-list">${all.map((tpl, i) =>
+      `<button data-i="${i}"><b>${esc(tpl.icon || '⭐')} ${esc(tpl.name)}</b>${tpl.description ? `<div class="help">${esc(tpl.description)}</div>` : ''}</button>`).join('')}
+    </div>
+    <div class="row"><button id="sheetNo">${t('confirmNo')}</button></div>
+    </div></div>`;
+  mount.querySelector('#sheetNo').onclick = () => { mount.innerHTML = ''; };
+  mount.querySelector('.modal-back').onclick = (e) => {
+    if (e.target.classList.contains('modal-back')) mount.innerHTML = '';
+  };
+  mount.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => {
+    mount.innerHTML = '';
+    useTemplate(all[Number(b.dataset.i)]);
+  });
+};
 $('langEn').onclick = () => setLang('en');
 $('postSearch').oninput = () => renderDashboard();
 document.querySelectorAll('#postFilters button').forEach((b) =>
@@ -1959,7 +2319,7 @@ async function boot() {
     return;
   }
   $('loadBox').hidden = false;
-  $('loadBox').textContent = t('loading');
+  $('loadBox').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   try {
     const res = await api('bootstrap');
     data = {
@@ -1992,7 +2352,21 @@ async function boot() {
     n.hidden = false;
     n.innerHTML = '<b>' + esc(errText(e)) + '</b><br>'
       + `<button id="retryBtn" class="primary" style="margin-top:8px">${t('retry')}</button>`;
-    const r = $('retryBtn'); if (r) r.onclick = () => { n.hidden = true; boot(); };
+    const r = $('retryBtn'); if (r) r.onclick = () => { n.hidden = true; try {
+  if (window.visualViewport) {
+    const vv = window.visualViewport;
+    const fit = () => {
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      document.documentElement.style.setProperty('--kb', kb + 'px');
+      const nav = $('tabs');
+      if (nav && window.innerWidth < 1024)
+        nav.style.transform = kb > 80 ? 'translateY(110%)' : '';
+    };
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+  }
+} catch (e) {}
+applyTheme();
+boot(); };
   } finally { $('loadBox').hidden = true; }
 }
 boot();

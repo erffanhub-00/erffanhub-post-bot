@@ -40,9 +40,12 @@ Settings and it is saved to your account.
   text and colored buttons as they will look. One tap opens
   a template in the builder; personal templates save from
   the current post and rename, duplicate and delete.
-- **Settings**: language (Persian/English), your channels,
-  the full step-by-step guide, and about/version — one place,
-  no duplicate sections.
+- **Settings**: appearance (dark/light theme, Persian/English
+  language), your Telegram channels, pre-selected publish
+  channels, the full step-by-step guide, and about/version —
+  one place, no duplicate sections. On wide screens the app
+  uses a sidebar; on phones a bottom bar, with an
+  edit/preview toggle in the builder.
 
 ## How it works
 

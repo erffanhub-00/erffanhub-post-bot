@@ -13,5 +13,5 @@
     "check": "for f in $(find tgcloud -name \"*.js\" | sort); do node --check \"$f\" || exit 1; done"
   },
   "type": "module",
-  "version": "4.1.0"
+  "version": "4.2.0"
 }
