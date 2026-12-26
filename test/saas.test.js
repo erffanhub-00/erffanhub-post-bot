@@ -2,15 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createService } from '../tgcloud/lib/service.js';
 import {
-  READY_TEMPLATES,
   captionText,
-  fullGuideText,
-  guideText,
   messageToDraft,
+  readyTemplates,
   renderNormal,
   renderRich,
   validateContent,
 } from '../tgcloud/lib/model.js';
+import { fullGuideText, guideText } from '../tgcloud/lib/i18n.js';
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -45,10 +44,19 @@ function fakeStore() {
   return {
     tables,
     async upsertUser({ id, username, firstName, now }) {
-      const old = tables.users.get(id) || { id, rate: {}, createdAt: now };
+      const old = tables.users.get(id)
+        || { id, rate: {}, language: 'fa', createdAt: now };
       const row = { ...old, username, firstName, updatedAt: now };
       tables.users.set(id, row);
       return clone(row);
+    },
+    async getUser(id) {
+      const row = tables.users.get(id);
+      return row ? clone(row) : null;
+    },
+    async setUserLanguage(id, language) {
+      tables.users.get(id).language = language;
+      return clone(tables.users.get(id));
     },
     async getUserRate(id) { return clone(tables.users.get(id)?.rate || {}); },
     async setUserRate(id, rate) { tables.users.get(id).rate = clone(rate); },
@@ -77,7 +85,7 @@ function fakeStore() {
     insertTemplate: insert('templates'), updateTemplate: update('templates'),
     deleteTemplate: remove('templates'),
     listMedia: list('media'), getMedia: get('media'),
-    insertMedia: insert('media'), updateMedia: update('media'),
+    insertMedia: insert('media'),
     deleteMedia: remove('media'),
     async findMediaByGroup(userId, groupId) {
       const row = tables.media.find(
@@ -165,10 +173,16 @@ async function setup() {
 
 test('ready templates validate and cover the five kinds', () => {
   assert.deepEqual(
-    READY_TEMPLATES.map((t) => t.name),
+    readyTemplates('fa').map((t) => t.name),
     ['فروش', 'خبر', 'کریپتو', 'دانلود', 'اطلاعیه'],
   );
-  for (const template of READY_TEMPLATES) validateContent(template.content);
+  assert.deepEqual(
+    readyTemplates('en').map((t) => t.name),
+    ['Sale', 'News', 'Crypto', 'Download', 'Announcement'],
+  );
+  for (const template of [...readyTemplates('fa'), ...readyTemplates('en')]) {
+    validateContent(template.content);
+  }
 });
 
 test('validation blocks bad urls, oversize and media middle buttons', () => {
@@ -637,4 +651,101 @@ test('guide covers every job; /help and guide button send it', async () => {
   });
   assert.equal(viaButton.ok, true);
   assert.match(api.calls.at(-1).params.text, /راهنمای پیام‌ساز/);
+});
+
+test('deleted items never come back in bootstrap', async () => {
+  const { service, store, user } = await setup();
+  const { channel } = await service.dispatch(
+    'addChannel', { channel: '@alpha' }, user,
+  );
+  const { post } = await service.dispatch(
+    'savePost', { title: 'حذفی', content: content() }, user,
+  );
+  const published = await service.dispatch('publish', {
+    postId: post.id, channelIds: [channel.id],
+  }, user);
+  const pubId = published.results[0].publicationId;
+  const deleted = await service.dispatch(
+    'deletePublication', { publicationId: pubId }, user,
+  );
+  assert.equal(deleted.ok, true);
+  assert.equal(deleted.post.status, 'draft'); // back to draft, deletable
+  let boot = await service.dispatch('bootstrap', {}, user);
+  assert.equal(boot.publications.length, 0);
+  assert.equal(store.tables.publications.length, 0); // row really gone
+  // A legacy 'deleted' row is purged and never returned.
+  store.tables.publications.push({
+    id: 4242, userId: user.id, postId: post.id, channelId: channel.id,
+    chatId: -1005, messageId: 5, form: 'text', content: content(),
+    status: 'deleted', publishedAt: 1, updatedAt: 1,
+  });
+  boot = await service.dispatch('bootstrap', {}, user);
+  assert.equal(boot.publications.length, 0);
+  assert.equal(store.tables.publications.length, 0);
+  // Draft delete removes the post and its media/publications.
+  await service.dispatch('deleteDraft', { postId: post.id }, user);
+  boot = await service.dispatch('bootstrap', {}, user);
+  assert.equal(boot.posts.length, 0);
+  // Template and channel deletes are gone from bootstrap too.
+  const { template } = await service.dispatch(
+    'saveTemplate', { name: 'موقت', content: content() }, user,
+  );
+  await service.dispatch('deleteTemplate', { templateId: template.id }, user);
+  await service.dispatch('removeChannel', { channelId: channel.id }, user);
+  boot = await service.dispatch('bootstrap', {}, user);
+  assert.equal(boot.templates.length, 0);
+  assert.equal(boot.channels.length, 0);
+});
+
+test('language persists and localizes bot, templates and errors', async () => {
+  const { api, service, user } = await setup();
+  const switched = await service.dispatch(
+    'setLanguage', { language: 'en' }, user,
+  );
+  assert.equal(switched.user.language, 'en');
+  assert.equal(switched.readyTemplates[0].name, 'Sale');
+  const boot = await service.dispatch('bootstrap', {}, user);
+  assert.equal(boot.user.language, 'en');
+  assert.equal(boot.readyTemplates[0].name, 'Sale');
+  await service.handleMessage(priv(user, { text: '/start' }));
+  const start = api.calls.at(-1);
+  assert.match(start.params.text, /Hi 👋/);
+  assert.match(
+    start.params.reply_markup.inline_keyboard[0][0].text,
+    /Open post builder/,
+  );
+  await service.handleMessage(priv(user, { text: '/help' }));
+  assert.match(api.calls.at(-1).params.text, /Channel post builder guide/);
+  assert.ok(fullGuideText('en').length < 4096);
+  assert.match(guideText('en'), /Forward it to me/);
+  // Errors come back in English too.
+  await assert.rejects(
+    service.dispatch('addChannel', { channel: '@gammaaa' }, user),
+    /creator or an admin/,
+  );
+  await assert.rejects(
+    service.dispatch('savePost', {
+      title: 'x',
+      content: { blocks: [{ type: 'row', buttons: [
+        { text: 'a', type: 'url', value: 'http://x.com', color: 'green' }] }] },
+    }, user),
+    /invalid/,
+  );
+  // Forward import notes/source are English.
+  const draft = messageToDraft({
+    message_id: 5,
+    forward_origin: {
+      type: 'channel', chat: { id: -1009, username: 'src' }, message_id: 3,
+    },
+    text: 'Hello',
+    reply_markup: { inline_keyboard: [[
+      { text: 'Join', callback_data: 'x' },
+    ]] },
+  }, 'en');
+  assert.match(draft.source, /Forwarded from @src/);
+  assert.match(draft.note, /original bot/);
+  // Back to Persian.
+  await service.dispatch('setLanguage', { language: 'fa' }, user);
+  await service.handleMessage(priv(user, { text: '/start' }));
+  assert.match(api.calls.at(-1).params.text, /سلام/);
 });

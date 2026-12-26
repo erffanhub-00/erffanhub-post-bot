@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>پست‌ساز Erffan Hub</title>
-<meta name="app-version" content="3.3.0">
+<meta name="app-version" content="4.0.0">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
@@ -33,6 +33,7 @@ button:hover{border-color:var(--accent)}
 button:disabled{opacity:.4;cursor:default}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
 button.big{width:100%;padding:13px;font-size:1rem;font-weight:700;border-radius:12px;background:var(--green);color:#fff;border-color:var(--green)}
+button.big2{width:100%;padding:16px;font-size:1.05rem;font-weight:800;border-radius:14px;background:var(--accent);color:#fff;border-color:var(--accent)}
 button.danger{color:#ff8a8a}
 button.small{min-height:38px;padding:5px 10px;font-size:.82rem}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -40,13 +41,19 @@ button.small{min-height:38px;padding:5px 10px;font-size:.82rem}
 .help{color:var(--muted);font-size:.83rem}
 .error{color:#ff8a8a;font-size:.88rem;min-height:1.2em;margin:6px 0 0}
 .notice{border:2px solid #e0a44b;background:rgba(224,164,75,.12);border-radius:14px;padding:14px;margin-bottom:14px;font-size:.92rem}
-.notice b{color:#f2c078}
 nav.tabs{position:fixed;bottom:0;right:0;left:0;background:var(--panel);border-top:1px solid var(--border);display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;background:none;border:none;border-radius:0;min-height:62px;font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav.tabs button .ic{font-size:1.25rem;line-height:1}
 nav.tabs button.on{color:var(--accent);font-weight:700}
 .tabpage{display:none}
 .tabpage.on{display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 8px;text-align:center;cursor:pointer;min-height:0}
+.stat b{display:block;font-size:1.5rem;line-height:1.2}
+.stat span{color:var(--muted);font-size:.82rem}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chips button{flex:none;border-radius:999px;padding:8px 14px}
+.chips button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
 .block{border:1px dashed var(--border);border-radius:12px;padding:10px;margin:10px 0}
 .block-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:.83rem;margin-bottom:8px;flex-wrap:wrap}
 .move{display:flex;gap:6px;flex-wrap:wrap}
@@ -81,14 +88,10 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .card .ttl{font-weight:700}
 .badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.75rem;background:rgba(46,166,255,.15);color:#6ab3f3;margin-inline-start:6px;vertical-align:middle}
 .badge.ok{background:rgba(49,181,69,.18);color:#5fd06e}
-.badge.bad{background:rgba(224,75,75,.18);color:#ff8a8a}
 .badge.grey{background:rgba(138,155,168,.18);color:var(--muted)}
 .card .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .card .actions button,.card .actions a.btn{flex:1}
 a.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--border);color:var(--accent);border-radius:10px;padding:8px 12px;font-size:.88rem;text-decoration:none;min-height:44px}
-.check{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer}
-.check input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
-.check .who{flex:1;min-width:0}
 .ltr{direction:ltr;text-align:left;unicode-bidi:embed}
 .pub{border-top:1px dashed var(--border);margin-top:10px;padding-top:10px}
 .radio-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -104,20 +107,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;background:v
 .result.bad{background:rgba(224,75,75,.13)}
 .result a{color:#6ab3f3}
 #fullText{min-height:150px}
-.guide{margin:0;padding-inline-start:20px;font-size:.9rem}
-.guide li{margin:5px 0}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
-.chips button{flex:none;border-radius:999px;padding:8px 14px}
-.chips button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
 details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
-.big2{width:100%;padding:16px;font-size:1.05rem;font-weight:800;border-radius:14px;background:var(--accent);color:#fff;border-color:var(--accent)}
 .sticky{position:sticky;bottom:76px;z-index:5}
 .version{text-align:center;color:var(--muted);font-size:.75rem;padding:8px}
-.setup{padding-top:8vh}.setup h2{font-size:1.3rem;text-align:center}
 .hidden{display:none!important}
-
 .editbar{border:2px solid var(--accent);background:rgba(46,166,255,.1);border-radius:14px;padding:12px 14px;margin-bottom:14px}
-.editbar .row{margin-top:8px}
 .tpl-grid{display:grid;grid-template-columns:1fr;gap:10px}
 .tpl{border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--panel2)}
 .tpl .ic{font-size:1.7rem;line-height:1}
@@ -125,54 +119,54 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 .tpl .prev{white-space:pre-wrap;color:var(--muted);font-size:.85rem;background:rgba(0,0,0,.18);border-radius:10px;padding:9px 11px;margin:9px 0;max-height:128px;overflow:hidden}
 .tpl .actions{display:flex;gap:6px;flex-wrap:wrap}.tpl .actions button{flex:1}
 .search{margin-bottom:12px}
-.quickedit{margin-top:10px}.quickedit textarea{min-height:96px}
 .guide-sec{border:1px solid var(--border);border-radius:12px;padding:4px 14px;margin:10px 0;background:var(--panel2)}
 .guide-sec summary{font-weight:800}
-.guide-sec ol,.guide-sec ul{margin:6px 0 12px;padding-inline-start:20px;font-size:.9rem}
+.guide-sec ol{margin:6px 0 12px;padding-inline-start:20px;font-size:.9rem}
 .guide-sec li{margin:4px 0}
 .caption-box{border:2px solid var(--accent);border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(46,166,255,.07)}
 .mediathumb{font-size:1.6rem;line-height:1}
 .album-items{margin:6px 0;padding-inline-start:18px;color:var(--muted);font-size:.85rem}
 .importnote{border:2px solid #e0a44b;background:rgba(224,164,75,.12);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:.9rem;white-space:pre-wrap}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;border-radius:12px;padding:12px;font-weight:700}
+.seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 @media(min-width:860px){
   .tpl-grid{grid-template-columns:repeat(2,1fr)}
   #postList{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
   #postList .card{margin:0}
   .bcard .grid{grid-template-columns:1fr 1fr}
-  .builder-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:14px;align-items:start}
-  .builder-side{position:sticky;top:12px}
 }
 @media(max-width:420px){main{padding:9px}section{padding:12px}nav.tabs button{font-size:.76rem}.move button,.bactions button{padding:7px 8px}}
 </style>
 </head>
 <body>
 <header>
-<h1>📣 پست‌ساز Erffan Hub</h1>
-<p id="greeting">پست بساز، در کانالت منتشر کن.</p>
+<h1 data-i18n="appTitle">📣 پست‌ساز Erffan Hub</h1>
+<p id="greeting"></p>
 </header>
 <main>
 <div id="notice" class="notice" hidden></div>
-<div id="loadBox" class="empty" hidden>در حال بارگذاری…</div>
+<div id="loadBox" class="empty" hidden></div>
 
-<!-- ===== شروع ===== -->
-<div class="tabpage" id="tab-setup">
-<section class="setup">
-<h2>📣 کانالت را اضافه کن</h2>
-<p class="help" style="text-align:center">اول ربات <span dir="ltr">@erffanhub_post_bot</span> را در کانالت ادمین کن و اجازه‌های <b>ارسال، ویرایش و حذف پیام</b> را روشن کن. بعد آیدی کانال را اینجا بنویس.</p>
-<input id="setupChannelInput" class="ltr" placeholder="@erffan_hub" style="text-align:center;font-size:1.05rem;padding:14px">
-<button id="setupAddBtn" class="big2" style="margin-top:10px">افزودن کانال و ادامه</button>
-<p id="setupMsg" class="error"></p>
-<button id="setupSkipBtn" style="width:100%;margin-top:6px">بعداً اضافه می‌کنم</button>
-</section>
-</div>
-
-<!-- ===== خانه ===== -->
+<!-- ===== خانه: داشبورد ===== -->
 <div class="tabpage" id="tab-home">
-<button id="homeNewBtn" class="big2">✏️ ساخت پست جدید</button>
-<p class="help" style="text-align:center;margin:10px 0 0">📩 پستی از کانال دیگری خوشت آمد؟ برای ربات فورواردش کن؛ پیش‌نویس قابل ویرایشش همین‌جا می‌آید.</p>
-<section style="margin-top:14px">
-<h2>🗂 پست‌های من</h2>
+<button id="homeNewBtn" class="big2" data-i18n="newPost">✏️ ساخت پست جدید</button>
+<div class="stats">
+<button class="stat" id="statChannels"><b id="statChannelsN">۰</b><span data-i18n="statChannels">کانال</span></button>
+<button class="stat" id="statDrafts"><b id="statDraftsN">۰</b><span data-i18n="statDrafts">پیش‌نویس</span></button>
+<button class="stat" id="statPublished"><b id="statPublishedN">۰</b><span data-i18n="statPublished">منتشرشده</span></button>
+</div>
+<div id="noChannelCard" class="notice hidden"></div>
+<section>
+<h2 data-i18n="myPosts">🗂 پست‌های من</h2>
+<input id="postSearch" class="search" data-i18n-ph="postSearchPh" placeholder="🔎 جستجو در پست‌ها…">
+<div class="chips" id="postFilters">
+<button data-filter="all" class="on" data-i18n="filterAll">همه</button>
+<button data-filter="draft" data-i18n="filterDrafts">پیش‌نویس‌ها</button>
+<button data-filter="published" data-i18n="filterPublished">منتشرشده‌ها</button>
+</div>
 <div id="postList"></div>
+<p class="help" style="text-align:center" data-i18n="forwardHint">📩 پستی از کانال دیگری خوشت آمد؟ برای ربات فورواردش کن؛ پیش‌نویس قابل ویرایشش همین‌جا می‌آید.</p>
 </section>
 </div>
 
@@ -181,54 +175,51 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 <div id="editBar" class="editbar hidden"></div>
 <div id="importNote" class="importnote hidden"></div>
 <section>
-<h2>۱. متن پست</h2>
-<p class="help">متن را بنویس یا کل پست را بچسبان؛ دکمه‌ها و هشتگ خودشان جدا می‌شوند.</p>
-<div class="chips" id="templateChips"></div>
-<textarea id="fullText" placeholder="عنوان پست&#10;&#10;متن پست…&#10;&#10;سبز | کانال من | https://t.me/erffan_hub + شیشه‌ای | گیت‌هاب | https://github.com/erffanhub-00&#10;&#10;#Tools@erffan_hub"></textarea>
-<button id="splitBtn" class="primary" style="width:100%;margin-top:8px;padding:12px">جدا کن و ادامه بده</button>
+<h2 data-i18n="step1">۱. متن پست</h2>
+<p class="help" data-i18n="step1Help">متن را بنویس یا کل پست را بچسبان؛ دکمه‌ها و هشتگ خودشان جدا می‌شوند.</p>
+<textarea id="fullText"></textarea>
+<button id="splitBtn" class="primary" style="width:100%;margin-top:8px;padding:12px" data-i18n="splitBtn">جدا کن و ادامه بده</button>
 <p id="splitMsg" class="error"></p>
 </section>
 
 <section>
-<h2>۲. متن و دکمه‌ها</h2>
-<input id="postTitle" type="hidden">
+<h2 data-i18n="step2">۲. متن و دکمه‌ها</h2>
 <div id="blocks"></div>
 <div class="row">
-<button id="addText" class="primary">➕ افزودن متن</button>
-<button id="addRow" class="primary">➕ افزودن دکمه</button>
+<button id="addText" class="primary" data-i18n="addText">➕ افزودن متن</button>
+<button id="addRow" class="primary" data-i18n="addButton">➕ افزودن دکمه</button>
 </div>
-<button id="clearAll" class="danger" style="width:100%;margin-top:8px">🗑 پاک کردن همه‌چیز و شروع از اول</button>
 </section>
 
 <section>
 <details id="mediaDetails">
-<summary>🖼 رسانه (اختیاری)</summary>
-<p class="help">عکس، ویدیو، فایل یا آلبوم را برای ربات بفرست یا فوروارد کن؛ پیش‌نویسش ساخته می‌شود و در صندوق ورودی هم می‌ماند. با لینک هم می‌شود اضافه کرد.</p>
-<h3>رسانه‌های این پست</h3>
+<summary data-i18n="mediaOptional">🖼 رسانه (اختیاری)</summary>
+<p class="help" data-i18n="mediaHelp">عکس، ویدیو، فایل یا آلبوم را برای ربات بفرست یا فوروارد کن؛ پیش‌نویسش ساخته می‌شود و در صندوق ورودی هم می‌ماند. با لینک هم می‌شود اضافه کرد.</p>
+<h3 data-i18n="postMedia">رسانه‌های این پست</h3>
 <div id="selectedMedia"></div>
 <div id="captionBox"></div>
 <div id="albumChoice"></div>
-<h3>📥 صندوق ورودی رسانه</h3>
+<h3 data-i18n="mediaInbox">📥 صندوق ورودی رسانه</h3>
 <div id="mediaInbox"></div>
-<h3>🔗 افزودن با لینک</h3>
-<label class="flabel" for="mediaUrl">لینک مستقیم فایل</label>
+<h3 data-i18n="addByLink">🔗 افزودن با لینک</h3>
+<label class="flabel" for="mediaUrl" data-i18n="mediaUrlLabel">لینک مستقیم فایل</label>
 <input id="mediaUrl" class="ltr" placeholder="https://example.com/photo.jpg">
 <div class="row" style="margin-top:8px">
-<select id="mediaKind" aria-label="نوع رسانه">
-<option value="auto">نوع: خودکار از روی لینک</option>
-<option value="photo">🖼 عکس</option>
-<option value="video">🎬 ویدیو</option>
-<option value="document">📄 فایل</option>
+<select id="mediaKind">
+<option value="auto" data-i18n="kindAuto">نوع: خودکار از روی لینک</option>
+<option value="photo" data-i18n="kindPhoto">🖼 عکس</option>
+<option value="video" data-i18n="kindVideo">🎬 ویدیو</option>
+<option value="document" data-i18n="kindFile">📄 فایل</option>
 </select>
-<input id="mediaName" placeholder="نام (اختیاری)">
+<input id="mediaName" data-i18n-ph="mediaNamePh" placeholder="نام (اختیاری)">
 </div>
-<button id="addMediaUrl" class="primary" style="width:100%;margin-top:8px">➕ افزودن این رسانه</button>
+<button id="addMediaUrl" class="primary" style="width:100%;margin-top:8px" data-i18n="addThisMedia">➕ افزودن این رسانه</button>
 <p id="mediaMsg" class="error"></p>
 </details>
 </section>
 
 <section>
-<h2>👀 پیش‌نمایش</h2>
+<h2 data-i18n="preview">👀 پیش‌نمایش</h2>
 <p class="help" id="formHelp"></p>
 <div class="phone" id="preview"></div>
 </section>
@@ -236,15 +227,17 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 <section>
 <h2 id="publishTitle">۳. انتشار</h2>
 <p class="savestat" id="saveStat"></p>
-<button id="saveBtn" class="hidden">ذخیره</button>
-<h3>کجا منتشر شود؟</h3>
+<h3 data-i18n="wherePublish">کجا منتشر شود؟</h3>
 <div id="publishChannels"></div>
-<button id="publishBtn" class="big sticky" style="margin-top:10px">🚀 انتشار</button>
+<button id="publishBtn" class="big sticky" style="margin-top:10px" data-i18n="publish">🚀 انتشار</button>
 <div id="editActions" class="hidden">
-<button id="applyEditBtn" class="big sticky" style="margin-top:10px">✅ ذخیره و اعمال روی پست</button>
-<div class="row" style="margin-top:8px"><button id="saveDraftBtn">فقط ذخیره پیش‌نویس</button><button id="cancelEditBtn" class="danger">لغو ویرایش</button></div>
+<button id="applyEditBtn" class="big sticky" style="margin-top:10px" data-i18n="applyEdit">✅ ذخیره و اعمال روی پست</button>
+<button id="cancelEditBtn" class="danger" style="width:100%;margin-top:8px" data-i18n="cancelEdit">لغو ویرایش</button>
 </div>
-
+<div class="row" style="margin-top:8px">
+<button id="saveDraftBtn" data-i18n="saveDraft">ذخیره پیش‌نویس</button>
+<button id="clearAll" class="danger" data-i18n="clearAll">🗑 پاک کردن همه‌چیز و شروع از اول</button>
+</div>
 <div id="publishResults"></div>
 </section>
 </div>
@@ -252,1053 +245,1334 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 <!-- ===== قالب‌ها ===== -->
 <div class="tabpage" id="tab-templates">
 <section>
-<h2>🧩 قالب‌های آماده</h2>
-<p class="help">یک قالب را انتخاب کن؛ متن و دکمه‌هایش در سازنده باز می‌شود و فقط جاهای خالی را پر می‌کنی.</p>
-<input id="templateSearch" class="search" placeholder="🔎 جستجو در قالب‌ها…">
+<h2 data-i18n="readyTemplates">🧩 قالب‌های آماده</h2>
+<p class="help" data-i18n="readyTemplatesHelp">یک قالب را انتخاب کن؛ متن و دکمه‌هایش در سازنده باز می‌شود و فقط جاهای خالی را پر می‌کنی.</p>
+<input id="templateSearch" class="search" data-i18n-ph="templateSearchPh" placeholder="🔎 جستجو در قالب‌ها…">
 <div id="readyTemplates" class="tpl-grid"></div>
 </section>
 <section>
-<h2>⭐ قالب‌های من</h2>
-<p class="help">قالب شخصی از پست فعلی سازنده ساخته می‌شود؛ بعداً با یک لمس دوباره استفاده‌اش کن.</p>
-<div class="row"><input id="templateName2" placeholder="نام قالب شخصی"><button id="saveTemplateBtn2" class="primary">ذخیره پست فعلی</button></div>
-<p id="templateMsg2" class="error"></p>
+<h2 data-i18n="myTemplates">⭐ قالب‌های من</h2>
+<p class="help" data-i18n="myTemplatesHelp">قالب شخصی از پست فعلی سازنده ساخته می‌شود؛ بعداً با یک لمس دوباره استفاده‌اش کن.</p>
+<div class="row"><input id="templateName" data-i18n-ph="templateNamePh" placeholder="نام قالب شخصی"><button id="saveTemplateBtn" class="primary" data-i18n="saveCurrentPost">ذخیره پست فعلی</button></div>
+<p id="templateMsg" class="error"></p>
 <div id="myTemplates" class="tpl-grid" style="margin-top:10px"></div>
 </section>
 </div>
 
-
-<!-- ===== راهنما ===== -->
-<div class="tabpage" id="tab-guide">
+<!-- ===== تنظیمات ===== -->
+<div class="tabpage" id="tab-settings">
 <section>
-<h2>📖 راهنما</h2>
-<p class="help">پست کانالت را اینجا می‌سازی و ربات در یک یا چند کانال خودت منتشرش می‌کند. هر کار، قدم‌به‌قدم:</p>
-<details class="guide-sec" open><summary>۱. افزودن کانال</summary><ol>
-<li>در کانالت: تنظیمات ← ادمین‌ها ← افزودن ادمین ← <span dir="ltr">@erffanhub_post_bot</span> را اضافه کن.</li>
-<li>اجازه‌های «ارسال، ویرایش و حذف پیام» را روشن کن.</li>
-<li>در تب «کانال‌ها» آیدی کانال را بنویس و «افزودن کانال» را بزن.</li>
-<li>فقط سازنده یا ادمین کانال می‌تواند در آن منتشر کند؛ قبل از هر انتشار، ویرایش و حذف دوباره بررسی می‌شود.</li></ol></details>
-<details class="guide-sec"><summary>۲. ساخت پست</summary><ol>
-<li>«ساخت پست جدید» را بزن.</li>
-<li>متن را بنویس، یا کل پست را در کادر بالا بچسبان تا متن، هشتگ و دکمه‌ها خودشان جدا شوند.</li>
-<li>پیش‌نمایش را ببین؛ پیش‌نویس خودکار ذخیره می‌شود و در «خانه» پیدایش می‌کنی.</li></ol></details>
-<details class="guide-sec"><summary>۳. دکمه و رنگ</summary><ul>
-<li>«افزودن دکمه» را بزن، متن و لینکش را بنویس و رنگش را انتخاب کن: سبز کار اصلی، آبی لینک دوم، خاکستری یا شیشه‌ای خنثی، قرمز فقط هشدار واقعی.</li>
-<li>نوع دکمه: لینک آدرس باز می‌کند؛ کپی متن، متن را کپی می‌کند؛ نشان غیرفعال فقط نمایش است؛ واکنشی پیام کوتاهی نشان می‌دهد.</li>
-<li>دکمه وسط متن هم می‌شود؛ آن‌وقت داخل خود پیام می‌نشیند. دکمه‌های آخر پیام زیر پیام می‌آیند.</li></ul></details>
-<details class="guide-sec"><summary>۴. فوروارد و ویرایش پست دیگران</summary><ol>
-<li>هر پستی را برای ربات فوروارد کن؛ متن و قالب‌بندی‌اش (بولد، لینک و…)، عکس یا آلبوم، کپشن و دکمه‌های لینک‌دارش پیش‌نویس می‌شود.</li>
-<li>در «خانه» بازش کن، تغییرش بده و در کانال خودت منتشرش کن؛ اسم «فوروارد شده از» نمی‌آید.</li>
-<li>دکمه واکنشی مال ربات مبدأ کار نمی‌کند و به نشان غیرفعال تبدیل می‌شود تا خودت عوضش کنی.</li>
-<li>اگر کانال مبدأ محتوای محافظت‌شده داشته باشد، خود تلگرام اجازه فوروارد نمی‌دهد.</li>
-<li>متن یا رسانه‌ای را که خودت برای ربات بفرستی هم پیش‌نویس می‌شود.</li></ol></details>
-<details class="guide-sec"><summary>۵. رسانه، آلبوم و کپشن</summary><ul>
-<li>هر رسانه‌ای برای ربات بفرستی، پیش‌نویس خودش را می‌سازد و در «صندوق ورودی رسانه» هم می‌ماند.</li>
-<li>از صندوق ورودی می‌توانی رسانه را به پست بچسبانی، برداری، جایگزین یا حذف کنی؛ آلبوم یکجا و با همان ترتیب می‌آید.</li>
-<li>کپشن از متن پست جداست و زیر رسانه می‌آید؛ حداکثر ۱۰۲۴ نویسه. ترتیب رسانه‌های آلبوم با بالا/پایین عوض می‌شود.</li>
-<li>روی آلبوم تلگرام دکمه نمی‌گذارد؛ انتخاب می‌کنی دکمه‌ها در پیام جدا زیر آلبوم بیایند یا نباشند.</li></ul></details>
-<details class="guide-sec"><summary>۶. قالب‌ها</summary><ul>
-<li>قالب آماده فروش، خبر، کریپتو، دانلود و اطلاعیه در تب «قالب‌ها» با پیش‌نمایش هست؛ با یک لمس در سازنده باز می‌شود.</li>
-<li>پست فعلی سازنده را با یک نام ذخیره کن تا قالب شخصی‌ات شود؛ تغییر نام، کپی و حذف هم دارد.</li></ul></details>
-<details class="guide-sec"><summary>۷. انتشار در چند کانال</summary><ol>
-<li>در قدم «انتشار» کانال‌ها را انتخاب کن.</li>
-<li>«انتشار» را بزن؛ نتیجه هر کانال جدا نشان داده می‌شود و خرابی یکی، بقیه را نگه نمی‌دارد.</li></ol></details>
-<details class="guide-sec"><summary>۸. ویرایش یا حذف پست منتشرشده</summary><ul>
-<li>در «خانه» روی پست «ویرایش» را بزن، تغییر بده و «ذخیره و اعمال روی پست» را بزن.</li>
-<li>برای تغییر فقط متن، «ویرایش سریع متن» هست. حذف از کانال هم همان‌جاست.</li>
-<li>نوع رسانه پست منتشرشده عوض نمی‌شود؛ برای آن، پست را حذف و دوباره منتشر کن.</li></ul></details>
-<p class="help">امنیت: هرکس فقط کانال‌ها، پست‌ها و رسانه‌های خودش را می‌بیند.</p>
-</section>
+<h2 data-i18n="language">🌐 زبان / Language</h2>
+<div class="seg">
+<button id="langFa">فارسی</button>
+<button id="langEn">English</button>
 </div>
-
-<!-- ===== کانال‌ها ===== -->
-<div class="tabpage" id="tab-channels">
+</section>
 <section>
-<h2>📣 کانال‌های من</h2>
-<p class="help">ربات <span dir="ltr">@erffanhub_post_bot</span> را در کانالت ادمین کن؛ اجازه‌های <b>ارسال، ویرایش و حذف پیام</b> کافی است.</p>
-<label class="flabel" for="channelInput">آیدی کانال</label>
+<h2 data-i18n="myChannels">📣 کانال‌های من</h2>
+<p class="help" id="channelHelp"></p>
+<label class="flabel" for="channelInput" data-i18n="channelIdLabel">آیدی کانال</label>
 <input id="channelInput" class="ltr" placeholder="@erffan_hub">
-<button id="addChannelBtn" class="primary" style="width:100%;margin-top:8px">➕ افزودن کانال</button>
+<button id="addChannelBtn" class="primary" style="width:100%;margin-top:8px" data-i18n="addChannel">➕ افزودن کانال</button>
 <p id="channelMsg" class="error"></p>
 <div id="channelList"></div>
 </section>
+<section>
+<h2 data-i18n="guide">📖 راهنما</h2>
+<p class="help" data-i18n="guideIntro">پست کانالت را اینجا می‌سازی و ربات در یک یا چند کانال خودت منتشرش می‌کند. هر کار، قدم‌به‌قدم:</p>
+<div id="guideBox"></div>
+</section>
+<section>
+<h2 data-i18n="about">ℹ️ درباره</h2>
+<p class="help" id="aboutText"></p>
+</section>
 </div>
-
-<div id="postsChannels" class="hidden"></div><button id="newPostBtn" class="hidden"></button>
 </main>
 
 <nav class="tabs" id="tabs">
-<button data-tab="home" class="on"><span class="ic">🏠</span>خانه</button>
-<button data-tab="build"><span class="ic">✏️</span>ساخت پست</button>
-<button data-tab="templates"><span class="ic">🧩</span>قالب‌ها</button>
-<button data-tab="channels"><span class="ic">📣</span>کانال‌ها</button>
-<button data-tab="guide"><span class="ic">📖</span>راهنما</button>
+<button data-tab="home" class="on"><span class="ic">🏠</span><span data-i18n="tabHome">خانه</span></button>
+<button data-tab="build"><span class="ic">✏️</span><span data-i18n="tabBuild">ساخت پست</span></button>
+<button data-tab="templates"><span class="ic">🧩</span><span data-i18n="tabTemplates">قالب‌ها</span></button>
+<button data-tab="settings"><span class="ic">⚙️</span><span data-i18n="tabSettings">تنظیمات</span></button>
 </nav>
-<div class="version">نسخه ۳٫۳٫۰</div>
+<div class="version" id="version"></div>
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
 (() => {
-/* ===== Paste-full-post splitter (carried from the old builder) ===== */
-const COLOR_FA={green:'سبز',blue:'آبی',red:'قرمز',grey:'خاکستری',glass:'شیشه‌ای'};
-const COLOR_IN={'سبز':'green','آبی':'blue','قرمز':'red','خاکستری':'grey','شیشه‌ای':'glass',
-  green:'green',blue:'blue',red:'red',grey:'grey',gray:'grey',glass:'glass'};
-const BUTTON_IN=/^(سبز|آبی|قرمز|خاکستری|شیشه‌ای|green|blue|red|grey|gray|glass)\s*\|\s*([^|]+?)\s*\|\s*(\S+)$/i;
-const LOOKS_BUTTON=/^(\[[^\]]*(:|\]\()|(سبز|آبی|قرمز|خاکستری|شیشه‌ای|green|blue|red|grey|gray|glass)\s*[:|]|[^|]+\|[^|]+\|\s*\S+$)/i;
-const URL_IN=/^(?:https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?|tg:\/\/[A-Za-z0-9_]+(?:\?\S*)?)$/;
+/* ===== i18n ===== */
+const STR = {
+fa:{
+  appTitle:'📣 پست‌ساز Erffan Hub', greeting:'پست بساز، در کانالت منتشر کن.', hello:'سلام {name} 👋',
+  newPost:'✏️ ساخت پست جدید', statChannels:'کانال', statDrafts:'پیش‌نویس', statPublished:'منتشرشده',
+  myPosts:'🗂 پست‌های من', postSearchPh:'🔎 جستجو در پست‌ها…',
+  filterAll:'همه', filterDrafts:'پیش‌نویس‌ها', filterPublished:'منتشرشده‌ها',
+  forwardHint:'📩 پستی از کانال دیگری خوشت آمد؟ برای ربات فورواردش کن؛ پیش‌نویس قابل ویرایشش همین‌جا می‌آید.',
+  noChannelTitle:'📣 اول کانالت را اضافه کن', noChannelBody:'ربات را در کانالت ادمین کن و آیدی کانال را در تنظیمات اضافه کن تا بتوانی منتشر کنی.',
+  goSettings:'رفتن به تنظیمات', noPosts:'هنوز پستی نداری؛ «ساخت پست جدید» را بزن.', noPostsFound:'پستی پیدا نشد.',
+  step1:'۱. متن پست', step1Help:'متن را بنویس یا کل پست را بچسبان؛ دکمه‌ها و هشتگ خودشان جدا می‌شوند.',
+  fullTextPh:'عنوان پست\n\nمتن پست…\n\nسبز | کانال من | https://t.me/erffan_hub + شیشه‌ای | گیت‌هاب | https://github.com/erffanhub-00\n\n#Tools@erffan_hub',
+  splitBtn:'جدا کن و ادامه بده', step2:'۲. متن و دکمه‌ها', addText:'➕ افزودن متن', addButton:'➕ افزودن دکمه',
+  mediaOptional:'🖼 رسانه (اختیاری)',
+  mediaHelp:'عکس، ویدیو، فایل یا آلبوم را برای ربات بفرست یا فوروارد کن؛ پیش‌نویسش ساخته می‌شود و در صندوق ورودی هم می‌ماند. با لینک هم می‌شود اضافه کرد.',
+  postMedia:'رسانه‌های این پست', mediaInbox:'📥 صندوق ورودی رسانه', addByLink:'🔗 افزودن با لینک',
+  mediaUrlLabel:'لینک مستقیم فایل', kindAuto:'نوع: خودکار از روی لینک', kindPhoto:'🖼 عکس', kindVideo:'🎬 ویدیو', kindFile:'📄 فایل', kindGif:'🎞 گیف',
+  mediaNamePh:'نام (اختیاری)', addThisMedia:'➕ افزودن این رسانه',
+  preview:'👀 پیش‌نمایش', publishStep:'۳. انتشار', editStep:'۳. اعمال ویرایش', wherePublish:'کجا منتشر شود؟',
+  publish:'🚀 انتشار', applyEdit:'✅ ذخیره و اعمال روی پست', cancelEdit:'لغو ویرایش',
+  saveDraft:'ذخیره پیش‌نویس', clearAll:'🗑 پاک کردن همه‌چیز و شروع از اول',
+  readyTemplates:'🧩 قالب‌های آماده',
+  readyTemplatesHelp:'یک قالب را انتخاب کن؛ متن و دکمه‌هایش در سازنده باز می‌شود و فقط جاهای خالی را پر می‌کنی.',
+  templateSearchPh:'🔎 جستجو در قالب‌ها…', myTemplates:'⭐ قالب‌های من',
+  myTemplatesHelp:'قالب شخصی از پست فعلی سازنده ساخته می‌شود؛ بعداً با یک لمس دوباره استفاده‌اش کن.',
+  templateNamePh:'نام قالب شخصی', saveCurrentPost:'ذخیره پست فعلی',
+  language:'🌐 زبان / Language', myChannels:'📣 کانال‌های من',
+  channelHelp:'ربات <span dir="ltr">@erffanhub_post_bot</span> را در کانالت ادمین کن؛ اجازه‌های <b>ارسال، ویرایش و حذف پیام</b> لازم است.',
+  channelIdLabel:'آیدی کانال', addChannel:'➕ افزودن کانال', guide:'📖 راهنما',
+  guideIntro:'پست کانالت را اینجا می‌سازی و ربات در یک یا چند کانال خودت منتشرش می‌کند. هر کار، قدم‌به‌قدم:',
+  about:'ℹ️ درباره', aboutText:'پست‌ساز کانال Erffan Hub — نسخه {v}. ربات: @erffanhub_post_bot',
+  tabHome:'خانه', tabBuild:'ساخت پست', tabTemplates:'قالب‌ها', tabSettings:'تنظیمات', version:'نسخه {v}',
+  loading:'در حال بارگذاری…', retry:'تلاش دوباره',
+  openInTelegram:'⚠️ از داخل تلگرام باز کن.', openInTelegramBody:'ربات <span dir="ltr">@erffanhub_post_bot</span> را باز کن و «باز کردن پیام‌ساز» را بزن.',
+  genericError:'مشکلی پیش آمد؛ دوباره تلاش کن.', serverError:'خطایی در سرور رخ داد؛ دوباره تلاش کن.',
+  needBot:'این برنامه باید از داخل ربات @erffanhub_post_bot باز شود.',
+  draftBadge:'پیش‌نویس', publishedBadge:'منتشرشده', untitled:'بدون عنوان', inBuilder:'در سازنده باز است',
+  lastChange:'آخرین تغییر: {date}', openEdit:'✏️ باز کردن و ویرایش', publishBtn:'🚀 انتشار',
+  deleteDraft:'🗑 حذف پیش‌نویس', viewInChannel:'👀 دیدن در کانال', editThisPost:'✏️ ویرایش این پست',
+  deleteFromChannel:'🗑 حذف از کانال', channelWord:'کانال', buttonsCount:'{n} دکمه',
+  albumBadge:'🖼 آلبوم {n}تایی', confirmDeleteDraft:'پیش‌نویس «{title}» حذف شود؟', draftDeleted:'پیش‌نویس حذف شد ✅',
+  confirmDeletePub:'این پست از کانال «{channel}» حذف شود؟ خود پست در فهرستت می‌ماند و پیش‌نویس می‌شود.',
+  pubDeleted:'از کانال حذف شد ✅',
+  editingPublished:'✏️ در حال ویرایش پست منتشرشده',
+  editingHelp:'تغییرها را ببین، بعد «ذخیره و اعمال روی پست» را بزن. کانال‌هایی که ویرایش رویشان اعمال شود:',
+  confirmOpenPost:'پست «{title}» در سازنده باز شود؟ تغییرات ذخیره‌نشده پست فعلی از بین می‌رود.',
+  toastEditing:'در حال ویرایش پست منتشرشده ✏️', toastDraftOpened:'پیش‌نویس باز شد ✏️',
+  editAppliedAll:'ویرایش روی همه کانال‌ها اعمال شد ✅', editAppliedSome:'ویرایش در {n} کانال اعمال شد؛ بقیه را ببین.',
+  pickEditChannel:'دست‌کم یک کانال را برای اعمال ویرایش انتخاب کن.',
+  editOk:'✅ در «{channel}» ویرایش شد.', editBad:'⚠️ در «{channel}» ویرایش نشد: {error}',
+  viewPost:'دیدن پست', unknownError:'خطای نامشخص',
+  confirmCancelEdit:'ویرایش لغو شود؟ تغییرهای اعمال‌نشده از بین می‌رود.',
+  editCancelled:'ویرایش لغو شد؛ پست کانال دست نخورد.',
+  saveStatBot:'برای انتشار از داخل ربات باز کن.', saveStatSaving:'⏳ در حال ذخیره…',
+  saveStatSaved:'✅ ذخیره شد', saveStatAuto:'خودکار ذخیره می‌شود…',
+  emptySave:'اول چیزی بنویس؛ پست خالی ذخیره نمی‌شود.', draftSaved:'پیش‌نویس ذخیره شد ✅',
+  newPostTitle:'پست جدید', pickChannelFirst:'اول دست‌کم یک کانال را انتخاب کن.',
+  publishOk:'✅ در «{channel}» منتشر شد.', publishBad:'⚠️ در «{channel}» منتشر نشد: {error}',
+  publishedIn:'در {n} کانال منتشر شد 🚀', publishFailed:'انتشار انجام نشد؛ نتیجه‌ها را ببین.',
+  saveFailedFirst:'ذخیره پیش‌نویس انجام نشد؛ اول ذخیره کن.',
+  noChannelYet:'هنوز کانالی نداری.', addChannelBtn:'افزودن کانال',
+  noChannelsList:'هنوز کانالی نیست؛ آیدی کانالت را بالا اضافه کن.',
+  deleteChannel:'🗑 حذف کانال',
+  confirmDeleteChannel:'کانال «{channel}» از فهرستت حذف شود؟ پست‌های منتشرشده در کانال دست نمی‌خورند.',
+  channelDeleted:'کانال حذف شد ✅', channelAdded:'کانال اضافه شد ✅',
+  channelIdBad:'⚠️ آیدی کانال را درست بنویس؛ مثلاً @erffan_hub',
+  confirmClear:'همه‌چیز پاک می‌شود: متن، دکمه‌ها و رسانه‌ها. پیش‌نویس ذخیره‌شده در «پست‌های من» می‌ماند. شروع از اول؟',
+  cleared:'از اول شروع کردیم 🧹',
+  confirmSplit:'بلاک‌های فعلی با متن جدید جایگزین می‌شوند. رسانه‌های انتخاب‌شده می‌مانند. ادامه می‌دهی؟',
+  splitDone:'جدا شد ✅ حالا مدیریتش کن.',
+  textBlock:'📝 متن', buttonBlock:'🔘 دکمه‌ها', up:'⬆️ بالا', down:'⬇️ پایین', del:'🗑 حذف',
+  formattedNote:'✨ قالب‌بندی این متن (بولد، لینک و…) حفظ شده؛ اگر متن این بخش را عوض کنی، قالب‌بندی‌اش ساده می‌شود.',
+  textPh:'متن این بخش را اینجا بنویس…', buttonTextPh:'متن دکمه را بنویس؛ مثلاً کانال من',
+  advancedType:'پیشرفته: نوع دکمه',
+  typeUrl:'🔗 لینک — آدرس باز می‌کند', typeCopy:'📋 کپی متن — متن را کپی می‌کند',
+  typeDisabled:'🏷 نشان غیرفعال — فقط نمایش', typeCallback:'⚡ واکنشی — پیام کوتاه نشان می‌دهد',
+  hintUrl:'🔗 <b>لینک:</b> با کلیک، آدرسی که می‌نویسی باز می‌شود؛ مثل کانال، سایت یا گیت‌هاب.',
+  hintCallback:'⚡ <b>واکنشی:</b> با کلیک، پیام کوتاهی که می‌نویسی به کاربر نشان داده می‌شود؛ مثلاً «ممنون که خواندی ✅».',
+  hintCopy:'📋 <b>کپی متن:</b> با کلیک، متنی که می‌نویسی کپی می‌شود؛ مثل کد تخفیف یا یک دستور.',
+  hintDisabled:'🏷 <b>نشان غیرفعال:</b> فقط برای نمایش است و کاری نمی‌کند؛ مثل «تمام شد» یا «به‌زودی». مقداری لازم نیست.',
+  valueUrlPh:'آدرس را بنویس؛ مثلاً https://t.me/erffan_hub', valueCallbackPh:'پیامی که با کلیک نشان داده می‌شود',
+  valueCopyPh:'متنی که کپی شود؛ مثلاً کد تخفیف', valueDisabledPh:'مقداری لازم نیست',
+  newRow:'⬇️ ردیف جدا', addSideButton:'➕ دکمه کنار هم', mergeRow:'↔️ کنار ردیف قبلی', addBelowButton:'⬇️ دکمه زیر این',
+  colorGreen:'سبز', colorBlue:'آبی', colorRed:'قرمز', colorGrey:'خاکستری', colorGlass:'شیشه‌ای',
+  previewButtonPh:'متن دکمه…', previewTextPh:'متن پست اینجا دیده می‌شود…',
+  albumLabel:'آلبوم', albumFollowupLabel:'پیام جدا زیر آلبوم', singleMediaLabel:'رسانه تکی',
+  middleButtonsLabel:'دکمه وسط پیام', normalLabel:'پیام معمولی',
+  helpAlbumFollowup:'آلبوم: تلگرام روی خود آلبوم دکمه نمی‌گذارد، پس دکمه‌ها در یک پیام جدا درست زیر آلبوم می‌آیند و دکمه وسط متن در این حالت ممکن نیست.',
+  helpAlbumNone:'آلبوم بدون دکمه منتشر می‌شود؛ دکمه‌هایت در پیش‌نویس می‌مانند ولی همراه آلبوم فرستاده نمی‌شوند.',
+  helpSingleMedia:'رسانه تکی: متن کپشن رسانه می‌شود و دکمه‌ها زیر رسانه می‌آیند؛ دکمه وسط متن در این حالت ممکن نیست.',
+  helpMiddle:'دکمه وسط متن: داخل خود پیام منتشر می‌شود.', helpNormal:'دکمه‌ها آخر پیام‌اند: پیام معمولی با دکمه زیرش.',
+  noMediaSelected:'رسانه‌ای انتخاب نشده؛ پست فقط متن و دکمه خواهد بود.',
+  singleBadge:'تکی', albumOfBadge:'آلبوم — {i} از {n}', replacePickBadge:'از صندوق ورودی جایگزینش را انتخاب کن',
+  replace:'🔁 جایگزینی', removeFromPost:'🗑 برداشتن از پست', mediaWord:'رسانه',
+  captionTitle:'✍️ کپشن رسانه',
+  captionHelp:'این نوشته زیر {where} می‌آید و از متن پست جداست.', captionAlbum:'آلبوم', captionMedia:'رسانه',
+  captionFormatted:' قالب‌بندی‌اش حفظ شده؛ با ویرایش، ساده می‌شود.',
+  captionPh:'کپشن را اینجا بنویس…', captionCount:'{n} از ۱۰۲۴ نویسه',
+  albumButtonsQ:'دکمه‌های آلبوم چه شوند؟',
+  albumButtonsHelp:'محدودیت خود تلگرام است: روی آلبوم نمی‌شود دکمه گذاشت. دو راه داری:',
+  albumFollowupTitle:'پیام جدا زیر آلبوم', albumFollowupBody:'دکمه‌ها بلافاصله بعد از آلبوم در یک پیام جدا می‌آیند.',
+  albumNoneTitle:'بدون دکمه', albumNoneBody:'فقط آلبوم و کپشن منتشر می‌شود؛ دکمه‌ها فرستاده نمی‌شوند.',
+  inboxEmpty:'صندوق ورودی خالی است. عکس، ویدیو، فایل یا آلبوم را برای ربات بفرست یا فوروارد کن و بعد این صفحه را دوباره باز کن؛ یا پایین با لینک اضافه کن.',
+  albumCount:'آلبوم {n}تایی', replaceThis:'🔁 جایگزین این شود', inPostRemove:'✅ در پست هست — برداشتن',
+  addAlbumToPost:'➕ افزودن همه آلبوم به پست', addToPost:'➕ افزودن به پست', deleteFromInbox:'🗑 حذف از صندوق',
+  maxMedia:'حداکثر ۱۰ رسانه در یک پست می‌شود.',
+  confirmDeleteMedia:'{label} از صندوق ورودی حذف شود؟ پست‌های دیگری که این رسانه را دارند خراب نمی‌شوند.',
+  thisAlbum:'این آلبوم', thisMedia:'این رسانه', mediaDeleted:'رسانه حذف شد ✅',
+  mediaUrlBad:'⚠️ لینک مستقیم فایل را درست بنویس؛ باید با https شروع شود.', mediaAdded:'رسانه اضافه شد ✅',
+  useTemplate:'استفاده از قالب', rename:'✏️ تغییر نام', duplicate:'⧉ کپی', delete:'🗑 حذف',
+  confirmUseTemplate:'قالب «{name}» جای پست فعلی سازنده می‌نشیند. پست فعلی ذخیره‌شده در «پست‌های من» می‌ماند. ادامه می‌دهی؟',
+  templateReady:'قالب آماده است؛ فقط جاهای خالی را پر کن ✅',
+  renamePrompt:'نام جدید قالب:', templateRenamed:'نام قالب عوض شد ✅', templateCopied:'کپی قالب ساخته شد ✅',
+  confirmDeleteTemplate:'قالب «{name}» حذف شود؟', templateDeleted:'قالب حذف شد ✅',
+  noTemplateFound:'قالبی پیدا نشد.', noMyTemplates:'هنوز قالب شخصی نداری؛ پست فعلی سازنده را بالا ذخیره کن.',
+  templateNameFirst:'⚠️ اول برای قالب یک نام بنویس.', builderEmpty:'⚠️ پست سازنده خالی است؛ اول چیزی بساز.',
+  templateSaved:'قالب ذخیره شد ✅',
+  validateEmpty:'اول متن بنویس یا رسانه بگذار؛ پست فقط با دکمه نمی‌شود.',
+  validateCaptionLong:'کپشن رسانه حداکثر ۱۰۲۴ نویسه می‌شود؛ کوتاهش کن.',
+  validateCaptionMix:'با رسانه، نوشته پست همان کپشن است؛ متن جدا را به کپشن ببر یا حذفش کن.',
+  validateRowEmpty:'یک ردیف دکمه خالی است؛ دکمه اضافه کن یا ردیف را حذف کن.',
+  validateButtonEmpty:'متن یک دکمه خالی است.', validateButtonLong:'متن یک دکمه خیلی بلند است.',
+  validateButtonUrl:'لینک دکمه «{name}» درست نیست؛ باید با https شروع شود.',
+  validateButtonValue:'مقدار دکمه «{name}» خالی است.',
+  validateCallbackLong:'مقدار دکمه واکنشی «{name}» خیلی بلند است.',
+  validateCopyLong:'متن کپی دکمه «{name}» خیلی بلند است.',
+  splitRowMax:'خط {n}: در هر ردیف حداکثر ۸ دکمه می‌شود؛ ردیف را دو خط کن.',
+  splitButtonLong:'خط {n}: متن دکمه «{name}» خیلی بلند است؛ کوتاه‌ترش کن.',
+  splitValueBad:'خط {n}: مقدار دکمه «{name}» درست نیست.',
+  splitCopyBad:'خط {n}: متن کپی دکمه «{name}» خالی یا خیلی بلند است.',
+  splitLinkBad:'خط {n}: لینک دکمه «{name}» درست نیست؛ باید با https شروع شود.',
+  splitLineBad:'خط {n} دکمه‌اش درست نیست: «{line}» — قالب درست: سبز | متن دکمه | https://… و دکمه‌های کنار هم با + جدا می‌شوند.',
+  splitButtonsMany:'دکمه‌ها خیلی زیادند؛ کمترشان کن.',
+  splitNoText:'متن پست نیست؛ پست فقط با دکمه نمی‌شود. متن را هم بچسبان.',
+  splitEmpty:'چیزی نچسباندی؛ متن کامل پست را در کادر بالا بگذار.',
+  splitTextLong:'متن پست خیلی بلند است؛ کوتاهش کن.',
+},
+en:{
+  appTitle:'📣 Erffan Hub Post Builder', greeting:'Build a post, publish it to your channel.', hello:'Hi {name} 👋',
+  newPost:'✏️ New post', statChannels:'Channels', statDrafts:'Drafts', statPublished:'Published',
+  myPosts:'🗂 My posts', postSearchPh:'🔎 Search posts…',
+  filterAll:'All', filterDrafts:'Drafts', filterPublished:'Published',
+  forwardHint:'📩 Like a post from another channel? Forward it to the bot; its editable draft appears here.',
+  noChannelTitle:'📣 Add your channel first', noChannelBody:'Make the bot an admin in your channel and add the channel id in Settings so you can publish.',
+  goSettings:'Go to Settings', noPosts:'No posts yet; tap “New post”.', noPostsFound:'No posts found.',
+  step1:'1. Post text', step1Help:'Write the text or paste the whole post; buttons and hashtag split themselves.',
+  fullTextPh:'Post title\n\nPost text…\n\ngreen | My channel | https://t.me/erffan_hub + glass | GitHub | https://github.com/erffanhub-00\n\n#Tools@erffan_hub',
+  splitBtn:'Split and continue', step2:'2. Text and buttons', addText:'➕ Add text', addButton:'➕ Add button',
+  mediaOptional:'🖼 Media (optional)',
+  mediaHelp:'Send or forward a photo, video, file or album to the bot; it becomes a draft and also stays in the inbox. You can also add by link.',
+  postMedia:'Media in this post', mediaInbox:'📥 Media inbox', addByLink:'🔗 Add by link',
+  mediaUrlLabel:'Direct file link', kindAuto:'Type: auto from link', kindPhoto:'🖼 Photo', kindVideo:'🎬 Video', kindFile:'📄 File', kindGif:'🎞 GIF',
+  mediaNamePh:'Name (optional)', addThisMedia:'➕ Add this media',
+  preview:'👀 Preview', publishStep:'3. Publish', editStep:'3. Apply edit', wherePublish:'Publish where?',
+  publish:'🚀 Publish', applyEdit:'✅ Save and apply to post', cancelEdit:'Cancel edit',
+  saveDraft:'Save draft', clearAll:'🗑 Clear everything and start over',
+  readyTemplates:'🧩 Ready templates',
+  readyTemplatesHelp:'Pick a template; its text and buttons open in the builder and you only fill the blanks.',
+  templateSearchPh:'🔎 Search templates…', myTemplates:'⭐ My templates',
+  myTemplatesHelp:'A personal template is saved from the current builder post; reuse it later with one tap.',
+  templateNamePh:'Personal template name', saveCurrentPost:'Save current post',
+  language:'🌐 Language / زبان', myChannels:'📣 My channels',
+  channelHelp:'Make <span dir="ltr">@erffanhub_post_bot</span> an admin in your channel; <b>post, edit and delete messages</b> permission is needed.',
+  channelIdLabel:'Channel id', addChannel:'➕ Add channel', guide:'📖 Guide',
+  guideIntro:'You build your channel post here and the bot publishes it to one or more of your own channels. Every job, step by step:',
+  about:'ℹ️ About', aboutText:'Erffan Hub channel post builder — version {v}. Bot: @erffanhub_post_bot',
+  tabHome:'Home', tabBuild:'New post', tabTemplates:'Templates', tabSettings:'Settings', version:'Version {v}',
+  loading:'Loading…', retry:'Try again',
+  openInTelegram:'⚠️ Open inside Telegram.', openInTelegramBody:'Open <span dir="ltr">@erffanhub_post_bot</span> and tap “Open post builder”.',
+  genericError:'Something went wrong; try again.', serverError:'A server error occurred; try again.',
+  needBot:'This app must be opened from inside @erffanhub_post_bot.',
+  draftBadge:'Draft', publishedBadge:'Published', untitled:'Untitled', inBuilder:'Open in builder',
+  lastChange:'Last change: {date}', openEdit:'✏️ Open and edit', publishBtn:'🚀 Publish',
+  deleteDraft:'🗑 Delete draft', viewInChannel:'👀 View in channel', editThisPost:'✏️ Edit this post',
+  deleteFromChannel:'🗑 Delete from channel', channelWord:'Channel', buttonsCount:'{n} buttons',
+  albumBadge:'🖼 Album of {n}', confirmDeleteDraft:'Delete draft “{title}”?', draftDeleted:'Draft deleted ✅',
+  confirmDeletePub:'Delete this post from “{channel}”? The post stays in your list as a draft.',
+  pubDeleted:'Deleted from channel ✅',
+  editingPublished:'✏️ Editing a published post',
+  editingHelp:'Check the changes, then tap “Save and apply to post”. Channels the edit applies to:',
+  confirmOpenPost:'Open “{title}” in the builder? Unsaved changes to the current post will be lost.',
+  toastEditing:'Editing a published post ✏️', toastDraftOpened:'Draft opened ✏️',
+  editAppliedAll:'Edit applied to all channels ✅', editAppliedSome:'Edit applied in {n} channels; check the rest.',
+  pickEditChannel:'Pick at least one channel to apply the edit to.',
+  editOk:'✅ Edited in “{channel}”.', editBad:'⚠️ Not edited in “{channel}”: {error}',
+  viewPost:'View post', unknownError:'Unknown error',
+  confirmCancelEdit:'Cancel the edit? Unapplied changes will be lost.',
+  editCancelled:'Edit cancelled; the channel post was not touched.',
+  saveStatBot:'Open from inside the bot to publish.', saveStatSaving:'⏳ Saving…',
+  saveStatSaved:'✅ Saved', saveStatAuto:'Autosaves…',
+  emptySave:'Write something first; an empty post is not saved.', draftSaved:'Draft saved ✅',
+  newPostTitle:'New post', pickChannelFirst:'Pick at least one channel first.',
+  publishOk:'✅ Published in “{channel}”.', publishBad:'⚠️ Not published in “{channel}”: {error}',
+  publishedIn:'Published in {n} channels 🚀', publishFailed:'Publishing failed; check the results.',
+  saveFailedFirst:'Draft save failed; save first.',
+  noChannelYet:'You have no channel yet.', addChannelBtn:'Add channel',
+  noChannelsList:'No channels yet; add your channel id above.',
+  deleteChannel:'🗑 Delete channel',
+  confirmDeleteChannel:'Remove “{channel}” from your list? Published posts in the channel are not touched.',
+  channelDeleted:'Channel deleted ✅', channelAdded:'Channel added ✅',
+  channelIdBad:'⚠️ Write the channel id correctly; e.g. @erffan_hub',
+  confirmClear:'Everything clears: text, buttons and media. The saved draft stays in “My posts”. Start over?',
+  cleared:'Started over 🧹',
+  confirmSplit:'Current blocks are replaced with the new text. Selected media stays. Continue?',
+  splitDone:'Split ✅ Now manage it.',
+  textBlock:'📝 Text', buttonBlock:'🔘 Buttons', up:'⬆️ Up', down:'⬇️ Down', del:'🗑 Delete',
+  formattedNote:'✨ This text keeps its formatting (bold, links, …); editing it makes the formatting plain.',
+  textPh:'Write this part here…', buttonTextPh:'Button text; e.g. My channel',
+  advancedType:'Advanced: button type',
+  typeUrl:'🔗 Link — opens an address', typeCopy:'📋 Copy text — copies the text',
+  typeDisabled:'🏷 Disabled badge — display only', typeCallback:'⚡ Callback — shows a short message',
+  hintUrl:'🔗 <b>Link:</b> on tap, the address you write opens; e.g. a channel, site or GitHub.',
+  hintCallback:'⚡ <b>Callback:</b> on tap, the short message you write is shown; e.g. “Thanks for reading ✅”.',
+  hintCopy:'📋 <b>Copy text:</b> on tap, the text you write is copied; e.g. a discount code or a command.',
+  hintDisabled:'🏷 <b>Disabled badge:</b> display only, does nothing; e.g. “Sold out” or “Soon”. No value needed.',
+  valueUrlPh:'Write the address; e.g. https://t.me/erffan_hub', valueCallbackPh:'Message shown on tap',
+  valueCopyPh:'Text to copy; e.g. a discount code', valueDisabledPh:'No value needed',
+  newRow:'⬇️ Own row', addSideButton:'➕ Button beside', mergeRow:'↔️ Join row above', addBelowButton:'⬇️ Button below',
+  colorGreen:'Green', colorBlue:'Blue', colorRed:'Red', colorGrey:'Grey', colorGlass:'Glass',
+  previewButtonPh:'Button text…', previewTextPh:'Post text shows here…',
+  albumLabel:'Album', albumFollowupLabel:'Separate message under album', singleMediaLabel:'Single media',
+  middleButtonsLabel:'Buttons inside message', normalLabel:'Normal message',
+  helpAlbumFollowup:'Album: Telegram puts no buttons on the album itself, so buttons come in a separate message right under it; middle buttons are not possible here.',
+  helpAlbumNone:'The album publishes without buttons; your buttons stay in the draft but are not sent with the album.',
+  helpSingleMedia:'Single media: the text becomes the caption and buttons sit under the media; middle buttons are not possible here.',
+  helpMiddle:'Middle buttons: published inside the message itself.', helpNormal:'Buttons are at the end: a normal message with buttons under it.',
+  noMediaSelected:'No media selected; the post will be text and buttons only.',
+  singleBadge:'Single', albumOfBadge:'Album — {i} of {n}', replacePickBadge:'Pick its replacement from the inbox',
+  replace:'🔁 Replace', removeFromPost:'🗑 Remove from post', mediaWord:'Media',
+  captionTitle:'✍️ Media caption',
+  captionHelp:'This text sits under the {where} and is separate from the post text.', captionAlbum:'album', captionMedia:'media',
+  captionFormatted:' Its formatting is kept; editing makes it plain.',
+  captionPh:'Write the caption here…', captionCount:'{n} of 1024 characters',
+  albumButtonsQ:'What happens to album buttons?',
+  albumButtonsHelp:'A Telegram limitation: buttons cannot sit on an album. Two ways:',
+  albumFollowupTitle:'Separate message under album', albumFollowupBody:'Buttons come right after the album in a separate message.',
+  albumNoneTitle:'No buttons', albumNoneBody:'Only the album and caption publish; buttons are not sent.',
+  inboxEmpty:'The inbox is empty. Send or forward a photo, video, file or album to the bot and reopen this page; or add by link below.',
+  albumCount:'Album of {n}', replaceThis:'🔁 Replace with this', inPostRemove:'✅ In post — remove',
+  addAlbumToPost:'➕ Add whole album to post', addToPost:'➕ Add to post', deleteFromInbox:'🗑 Delete from inbox',
+  maxMedia:'At most 10 media items in one post.',
+  confirmDeleteMedia:'Delete {label} from the inbox? Other posts using this media are not broken.',
+  thisAlbum:'this album', thisMedia:'this media', mediaDeleted:'Media deleted ✅',
+  mediaUrlBad:'⚠️ Write a direct file link; it must start with https.', mediaAdded:'Media added ✅',
+  useTemplate:'Use template', rename:'✏️ Rename', duplicate:'⧉ Copy', delete:'🗑 Delete',
+  confirmUseTemplate:'Template “{name}” replaces the current builder post. The saved post stays in “My posts”. Continue?',
+  templateReady:'Template ready; just fill the blanks ✅',
+  renamePrompt:'New template name:', templateRenamed:'Template renamed ✅', templateCopied:'Template copied ✅',
+  confirmDeleteTemplate:'Delete template “{name}”?', templateDeleted:'Template deleted ✅',
+  noTemplateFound:'No template found.', noMyTemplates:'No personal templates yet; save the current builder post above.',
+  templateNameFirst:'⚠️ Write a template name first.', builderEmpty:'⚠️ The builder post is empty; build something first.',
+  templateSaved:'Template saved ✅',
+  validateEmpty:'Write text or add media first; a post cannot be buttons only.',
+  validateCaptionLong:'A media caption is at most 1024 characters; shorten it.',
+  validateCaptionMix:'With media, the caption is the post text; move separate text into the caption or delete it.',
+  validateRowEmpty:'A button row is empty; add a button or delete the row.',
+  validateButtonEmpty:'A button text is empty.', validateButtonLong:'A button text is too long.',
+  validateButtonUrl:'The link of button “{name}” is invalid; it must start with https.',
+  validateButtonValue:'Button “{name}” has an empty value.',
+  validateCallbackLong:'The callback value of “{name}” is too long.',
+  validateCopyLong:'The copy text of “{name}” is too long.',
+  splitRowMax:'Line {n}: at most 8 buttons per row; split the row into two lines.',
+  splitButtonLong:'Line {n}: button text “{name}” is too long; shorten it.',
+  splitValueBad:'Line {n}: the value of button “{name}” is invalid.',
+  splitCopyBad:'Line {n}: copy text of button “{name}” is empty or too long.',
+  splitLinkBad:'Line {n}: the link of button “{name}” is invalid; it must start with https.',
+  splitLineBad:'Line {n} has a bad button: “{line}” — correct form: green | Button text | https://… and side-by-side buttons join with +.',
+  splitButtonsMany:'Too many buttons; remove some.',
+  splitNoText:'There is no post text; a post cannot be buttons only. Paste the text too.',
+  splitEmpty:'Nothing pasted; put the full post text in the box above.',
+  splitTextLong:'The post text is too long; shorten it.',
+}};
+const GUIDE = {
+fa:[
+ ['۱. افزودن کانال',[
+  'در کانالت: تنظیمات ← ادمین‌ها ← افزودن ادمین ← @erffanhub_post_bot را اضافه کن و اجازه‌های «ارسال، ویرایش و حذف پیام» را روشن کن.',
+  'در «تنظیمات» آیدی کانال را بنویس و «افزودن کانال» را بزن.',
+  'فقط سازنده یا ادمین کانال می‌تواند در آن منتشر کند؛ قبل از هر انتشار، ویرایش و حذف دوباره بررسی می‌شود.']],
+ ['۲. ساخت پست',[
+  '«ساخت پست جدید» را بزن. متن را بنویس، یا کل پست را در کادر بالا بچسبان تا متن، هشتگ و دکمه‌ها خودشان جدا شوند.',
+  'پیش‌نمایش را ببین؛ پیش‌نویس خودکار ذخیره می‌شود و در داشبورد «خانه» پیدایش می‌کنی.']],
+ ['۳. دکمه و رنگ',[
+  '«افزودن دکمه» را بزن، متن و لینکش را بنویس و رنگش را انتخاب کن: سبز کار اصلی، آبی لینک دوم، خاکستری یا شیشه‌ای خنثی، قرمز فقط هشدار واقعی.',
+  'نوع دکمه: لینک آدرس باز می‌کند؛ کپی متن، متن را کپی می‌کند؛ نشان غیرفعال فقط نمایش است؛ واکنشی پیام کوتاهی نشان می‌دهد.',
+  'دکمه وسط متن هم می‌شود؛ آن‌وقت داخل خود پیام می‌نشیند. دکمه‌های آخر پیام زیر پیام می‌آیند.']],
+ ['۴. فوروارد و ویرایش پست دیگران',[
+  'هر پستی را برای ربات فوروارد کن؛ متن و قالب‌بندی‌اش (بولد، لینک و…)، عکس یا آلبوم، کپشن و دکمه‌های لینک‌دارش پیش‌نویس می‌شود.',
+  'در «خانه» بازش کن، تغییرش بده و در کانال خودت منتشرش کن؛ اسم «فوروارد شده از» نمی‌آید.',
+  'دکمه واکنشی مال ربات مبدأ کار نمی‌کند و به نشان غیرفعال تبدیل می‌شود تا خودت عوضش کنی.',
+  'اگر کانال مبدأ محتوای محافظت‌شده داشته باشد، خود تلگرام اجازه فوروارد نمی‌دهد.',
+  'متن یا رسانه‌ای را که خودت برای ربات بفرستی هم پیش‌نویس می‌شود.']],
+ ['۵. رسانه، آلبوم و کپشن',[
+  'هر رسانه‌ای برای ربات بفرستی، پیش‌نویس خودش را می‌سازد و در «صندوق ورودی رسانه» هم می‌ماند.',
+  'از صندوق ورودی می‌توانی رسانه را به پست بچسبانی، برداری، جایگزین یا حذف کنی؛ آلبوم یکجا و با همان ترتیب می‌آید.',
+  'کپشن از متن پست جداست و زیر رسانه می‌آید؛ حداکثر ۱۰۲۴ نویسه. ترتیب رسانه‌های آلبوم با بالا/پایین عوض می‌شود.',
+  'روی آلبوم تلگرام دکمه نمی‌گذارد؛ انتخاب می‌کنی دکمه‌ها در پیام جدا زیر آلبوم بیایند یا نباشند.']],
+ ['۶. قالب‌ها',[
+  'قالب آماده فروش، خبر، کریپتو، دانلود و اطلاعیه در بخش «قالب‌ها» با پیش‌نمایش هست؛ با یک لمس در سازنده باز می‌شود.',
+  'پست فعلی سازنده را با یک نام ذخیره کن تا قالب شخصی‌ات شود؛ تغییر نام، کپی و حذف هم دارد.']],
+ ['۷. انتشار در چند کانال',[
+  'در قدم «انتشار» کانال‌ها را انتخاب کن و «انتشار» را بزن؛ نتیجه هر کانال جدا نشان داده می‌شود و خرابی یکی، بقیه را نگه نمی‌دارد.']],
+ ['۸. ویرایش یا حذف پست منتشرشده',[
+  'در داشبورد «خانه» روی پست «ویرایش» را بزن، تغییر بده و «ذخیره و اعمال روی پست» را بزن.',
+  'حذف از کانال هم همان‌جاست؛ پست حذف‌شده از فهرست می‌رود و پیش‌نویسش می‌ماند.',
+  'نوع رسانه پست منتشرشده عوض نمی‌شود؛ برای آن، پست را حذف و دوباره منتشر کن.']],
+ ['۹. زبان',[
+  'در «تنظیمات» زبان برنامه و ربات را فارسی یا انگلیسی کن؛ انتخابت ذخیره می‌شود.']],
+],
+en:[
+ ['1. Add a channel',[
+  'In your channel: Settings → Administrators → Add administrator → add @erffanhub_post_bot with post, edit and delete messages permission.',
+  'In Settings, write the channel id and tap “Add channel”.',
+  'Only the channel creator or an admin can publish there; it is re-checked before every publish, edit and delete.']],
+ ['2. Build a post',[
+  'Tap “New post”. Write the text, or paste the whole post in the top box and text, hashtag and buttons split themselves.',
+  'Check the preview; drafts autosave and live on the Home dashboard.']],
+ ['3. Buttons and colors',[
+  'Tap “Add button”, write its text and link and pick a color: green for the main action, blue for a second link, grey or glass neutral, red only for a real warning.',
+  'Button types: link opens an address; copy-text copies the text; disabled badge is display only; callback shows a short message.',
+  'Buttons can sit in the middle of the text; then they render inside the message. End buttons sit under the message.']],
+ ['4. Forward and edit other posts',[
+  'Forward any post to the bot; its text and formatting (bold, links, …), photo or album, caption and link buttons become a draft.',
+  'Open it on Home, change it and publish in your own channel; no “forwarded from” label appears.',
+  'Callback buttons belong to the original bot and become a disabled badge you can change.',
+  'If the source channel has protected content, Telegram itself blocks forwarding.',
+  'Text or media you send the bot directly becomes a draft too.']],
+ ['5. Media, albums and captions',[
+  'Any media you send the bot becomes its own draft and also stays in the media inbox.',
+  'From the inbox you attach, detach, replace or delete media; an album arrives as one, in order.',
+  'The caption is separate from the post text and sits under the media; max 1024 characters. Album order changes with up/down.',
+  'Telegram puts no buttons on an album; choose buttons in a follow-up message under the album, or none.']],
+ ['6. Templates',[
+  'Ready sales, news, crypto, download and announcement templates live in Templates with preview; one tap opens them in the builder.',
+  'Save the current builder post under a name as your personal template; rename, duplicate and delete are there too.']],
+ ['7. Publish to several channels',[
+  'In the Publish step pick the channels and tap “Publish”; each channel gets its own result and one failure never blocks the rest.']],
+ ['8. Edit or delete a published post',[
+  'On the Home dashboard tap Edit, change it and tap “Save and apply to post”.',
+  'Delete from channel is there too; the deleted post leaves the list and its draft remains.',
+  'A published post’s media type cannot change; for that, delete and publish again.']],
+ ['9. Language',[
+  'In Settings switch the app and bot language between Persian and English; your choice is saved.']],
+]};
+let lang = 'fa';
+try {
+  const saved = localStorage.getItem('language');
+  const param = new URLSearchParams(location.search).get('lang');
+  lang = param === 'en' || param === 'fa' ? param : saved === 'en' ? 'en' : 'fa';
+} catch (e) {}
+const t = (key, params = {}) => {
+  let text = STR[lang][key] || STR.fa[key] || key;
+  for (const [name, value] of Object.entries(params))
+    text = text.replaceAll('{' + name + '}', String(value));
+  return text;
+};
+const num = (n) => lang === 'fa'
+  ? String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(n);
+
+/* ===== Paste-full-post splitter ===== */
+const COLOR_KEYS = { green:'colorGreen', blue:'colorBlue', red:'colorRed', grey:'colorGrey', glass:'colorGlass' };
+const COLOR_IN = { 'سبز':'green', 'آبی':'blue', 'قرمز':'red', 'خاکستری':'grey', 'شیشه‌ای':'glass',
+  green:'green', blue:'blue', red:'red', grey:'grey', gray:'grey', glass:'glass' };
+const BUTTON_IN = /^(سبز|آبی|قرمز|خاکستری|شیشه‌ای|green|blue|red|grey|gray|glass)\s*\|\s*([^|]+?)\s*\|\s*(\S+)$/i;
+const LOOKS_BUTTON = /^(\[[^\]]*(:|\]\()|(سبز|آبی|قرمز|خاکستری|شیشه‌ای|green|blue|red|grey|gray|glass)\s*[:|]|[^|]+\|[^|]+\|\s*\S+$)/i;
+const URL_IN = /^(?:https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?|tg:\/\/[A-Za-z0-9_]+(?:\?\S*)?)$/;
 // Whole pasted post → ordered blocks. Paragraphs become text
-// blocks, a lone hashtag line its own final-style block, each
-// button line a row in its exact place. Malformed button lines
-// throw a Persian error; nothing is silently dropped.
-function parseFullPost(input){
-  const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
-  const lines=String(input??'').replace(/\r\n?/g,'\n').split('\n');
-  const blocks=[];let paragraph=[];let buttons=0;
-  const flush=()=>{
-    const text=paragraph.join('\n').trim();paragraph=[];
-    if(!text)return;
-    const ls=text.split('\n');
-    if(ls.length>1&&/^#[\w@]+$/.test(ls[ls.length-1].trim())){
-      const tag=ls.pop().trim(),body=ls.join('\n').trim();
-      if(body)blocks.push({type:'text',text:body});
-      blocks.push({type:'text',text:tag});
-    }else blocks.push({type:'text',text});
+// blocks, a lone hashtag line its own final block, each button
+// line a row in its exact place. Malformed button lines throw
+// a clear error; nothing is silently dropped.
+function parseFullPost(input) {
+  const lines = String(input ?? '').replace(/\r\n?/g, '\n').split('\n');
+  const blocks = []; let paragraph = []; let buttons = 0;
+  const flush = () => {
+    const text = paragraph.join('\n').trim(); paragraph = [];
+    if (!text) return;
+    const ls = text.split('\n');
+    if (ls.length > 1 && /^#[\w@]+$/.test(ls[ls.length - 1].trim())) {
+      const tag = ls.pop().trim(), body = ls.join('\n').trim();
+      if (body) blocks.push({ type:'text', text:body });
+      blocks.push({ type:'text', text:tag });
+    } else blocks.push({ type:'text', text });
   };
-  lines.forEach((raw,i)=>{
-    const line=raw.trim();
-    if(!line){flush();return;}
-    if(/^#[\w@]+$/.test(line)){flush();blocks.push({type:'text',text:line});return;}
-    const segments=line.split(' + ').map(x=>x.trim());
-    if(segments.every(x=>BUTTON_IN.test(x))){
-      if(segments.length>8)throw new Error('خط '+fa(i+1)+': در هر ردیف حداکثر ۸ دکمه می‌شود؛ ردیف را دو خط کن.');
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) { flush(); return; }
+    if (/^#[\w@]+$/.test(line)) { flush(); blocks.push({ type:'text', text:line }); return; }
+    const segments = line.split(' + ').map((x) => x.trim());
+    if (segments.every((x) => BUTTON_IN.test(x))) {
+      if (segments.length > 8) throw new Error(t('splitRowMax', { n: num(i + 1) }));
       flush();
-      const row=segments.map(seg=>{
-        const m=seg.match(BUTTON_IN);
-        const text=m[2].trim(),value=m[3],color=COLOR_IN[m[1].toLowerCase()];
-        if(text.length>64)throw new Error('خط '+fa(i+1)+': متن دکمه «'+text+'» خیلی بلند است؛ کوتاه‌ترش کن.');
+      const row = segments.map((seg) => {
+        const m = seg.match(BUTTON_IN);
+        const text = m[2].trim(), value = m[3], color = COLOR_IN[m[1].toLowerCase()];
+        if (text.length > 64) throw new Error(t('splitButtonLong', { n: num(i + 1), name: text }));
         buttons++;
-        if(value.startsWith('callback:')){
-          const v=value.slice(9);
-          if(!v||v.length>64)throw new Error('خط '+fa(i+1)+': مقدار دکمه «'+text+'» درست نیست.');
-          return{text,type:'callback',value:v,color};
+        if (value.startsWith('callback:')) {
+          const v = value.slice(9);
+          if (!v || v.length > 64) throw new Error(t('splitValueBad', { n: num(i + 1), name: text }));
+          return { text, type:'callback', value:v, color };
         }
-        if(value.startsWith('copy:')){
-          let v='';try{v=decodeURIComponent(value.slice(5));}catch(e){}
-          if(!v||v.length>256)throw new Error('خط '+fa(i+1)+': متن کپی دکمه «'+text+'» خالی یا خیلی بلند است.');
-          return{text,type:'copy',value:v,color};
+        if (value.startsWith('copy:')) {
+          let v = ''; try { v = decodeURIComponent(value.slice(5)); } catch (e) {}
+          if (!v || v.length > 256) throw new Error(t('splitCopyBad', { n: num(i + 1), name: text }));
+          return { text, type:'copy', value:v, color };
         }
-        if(value==='disabled')return{text,type:'disabled',value:'',color};
-        if(!URL_IN.test(value))throw new Error('خط '+fa(i+1)+': لینک دکمه «'+text+'» درست نیست؛ باید با https شروع شود.');
-        return{text,type:'url',value,color};
+        if (value === 'disabled') return { text, type:'disabled', value:'', color };
+        if (!URL_IN.test(value)) throw new Error(t('splitLinkBad', { n: num(i + 1), name: text }));
+        return { text, type:'url', value, color };
       });
-      blocks.push({type:'row',buttons:row});
+      blocks.push({ type:'row', buttons:row });
       return;
     }
-    if(segments.some(x=>BUTTON_IN.test(x)||LOOKS_BUTTON.test(x))){
-      throw new Error('خط '+fa(i+1)+' دکمه‌اش درست نیست: «'+line+'» — قالب درست: سبز | متن دکمه | https://… و دکمه‌های کنار هم با + جدا می‌شوند.');
+    if (segments.some((x) => BUTTON_IN.test(x) || LOOKS_BUTTON.test(x))) {
+      throw new Error(t('splitLineBad', { n: num(i + 1), line }));
     }
-    paragraph.push(raw.replace(/\s+$/,''));
+    paragraph.push(raw.replace(/\s+$/, ''));
   });
   flush();
-  if(buttons>100)throw new Error('دکمه‌ها خیلی زیادند؛ کمترشان کن.');
-  const textLen=blocks.filter(b=>b.type==='text').reduce((n,b)=>n+b.text.length,0);
-  if(!blocks.some(b=>b.type==='text'&&b.text.trim()))
-    throw new Error(buttons?'متن پست نیست؛ پست فقط با دکمه نمی‌شود. متن را هم بچسبان.':'چیزی نچسباندی؛ متن کامل پست را در کادر بالا بگذار.');
-  if(textLen>4000)throw new Error('متن پست خیلی بلند است؛ کوتاهش کن.');
-  return{blocks};
+  if (buttons > 100) throw new Error(t('splitButtonsMany'));
+  const textLen = blocks.filter((b) => b.type === 'text').reduce((n, b) => n + b.text.length, 0);
+  if (!blocks.some((b) => b.type === 'text' && b.text.trim()))
+    throw new Error(t(buttons ? 'splitNoText' : 'splitEmpty'));
+  if (textLen > 4000) throw new Error(t('splitTextLong'));
+  return { blocks };
 }
-function isInterleaved(blocks){
-  const kept=blocks.filter(b=>b.type==='text'?b.text.trim():b.buttons.length);
-  while(kept.length&&kept[kept.length-1].type==='text'&&/^#[\w@]+$/.test(kept[kept.length-1].text.trim()))kept.pop();
-  const types=kept.map(b=>b.type);
-  const lastText=types.lastIndexOf('text');
-  return types.some((t,i)=>t==='row'&&i<lastText);
+function isInterleaved(blocks) {
+  const kept = blocks.filter((b) => b.type === 'text' ? b.text.trim() : b.buttons.length);
+  while (kept.length && kept[kept.length - 1].type === 'text' && /^#[\w@]+$/.test(kept[kept.length - 1].text.trim())) kept.pop();
+  const types = kept.map((b) => b.type);
+  const lastText = types.lastIndexOf('text');
+  return types.some((ty, i) => ty === 'row' && i < lastText);
 }
 
 /* ===== State ===== */
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const faNum=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
-const KIND_FA={photo:'🖼 عکس',video:'🎬 ویدیو',document:'📄 فایل',animation:'🎞 گیف'};
-const TYPE_HINT={
-  url:'🔗 <b>لینک:</b> با کلیک، آدرسی که می‌نویسی باز می‌شود؛ مثل کانال، سایت یا گیت‌هاب.',
-  callback:'⚡ <b>واکنشی:</b> با کلیک، پیام کوتاهی که می‌نویسی به کاربر نشان داده می‌شود؛ مثلاً «ممنون که خواندی ✅».',
-  copy:'📋 <b>کپی متن:</b> با کلیک، متنی که می‌نویسی کپی می‌شود؛ مثل کد تخفیف یا یک دستور.',
-  disabled:'🏷 <b>نشان غیرفعال:</b> فقط برای نمایش است و کاری نمی‌کند؛ مثل «تمام شد» یا «به‌زودی». مقداری لازم نیست.',
-};
-const TYPE_PLACEHOLDER={
-  url:'آدرس را بنویس؛ مثلاً https://t.me/erffan_hub',
-  callback:'پیامی که با کلیک نشان داده می‌شود',
-  copy:'متنی که کپی شود؛ مثلاً کد تخفیف',
-  disabled:'مقداری لازم نیست',
-};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const kindLabel = (kind) => t({ photo:'kindPhoto', video:'kindVideo', document:'kindFile', animation:'kindGif' }[kind] || 'mediaWord');
+const emptyContent = () => ({ blocks:[{ type:'text', text:'' }], caption:null,
+  media:{ mode:'none', items:[], albumButtons:'followup' } });
 
-const emptyContent=()=>({blocks:[{type:'text',text:''}],caption:null,
-  media:{mode:'none',items:[],albumButtons:'followup'}});
+let data = { user:null, channels:[], posts:[], publications:[], templates:[],
+  readyTemplates:[], media:[] };
+let current = { postId:null, title:'', source:null, note:null, content:emptyContent() };
+let replaceTarget = null;
+let selectedChannels = new Set();
+let dirty = false, saving = false, autosaveTimer = null, previewQueued = false;
+let editing = null; // {postId, pubIds:Set, snapshot}
+let postFilter = 'all';
 
-let data={user:null,channels:[],posts:[],publications:[],templates:[],
-  readyTemplates:[],media:[]};
-let current={postId:null,title:'',source:null,note:null,content:emptyContent()};
-let replaceTarget=null; // selected-media index being replaced from inbox
-let selectedChannels=new Set();
-let dirty=false,saving=false,autosaveTimer=null,previewQueued=false;
-let editing=null; // {postId,pubIds:Set,snapshot}
-
-const tg=window.Telegram&&window.Telegram.WebApp;
-const serverless=!!(tg&&tg.Serverless&&typeof tg.Serverless.call==='function');
-if(tg){try{tg.ready();tg.expand();}catch(e){}}
+const tg = window.Telegram && window.Telegram.WebApp;
+const serverless = !!(tg && tg.Serverless && typeof tg.Serverless.call === 'function');
+if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
 /* ===== Server call ===== */
-function api(action,payload={}){
-  return new Promise((resolve,reject)=>{
-    if(!serverless){
-      reject(new Error('این برنامه باید از داخل ربات @erffanhub_post_bot باز شود.'));
-      return;
-    }
-    let done=false;
-    const finish=(err,res)=>{
-      if(done)return;done=true;
-      if(err){
-        reject(new Error(typeof err==='string'?err:(err.message||err.error||'خطایی در سرور رخ داد؛ دوباره تلاش کن.')));
+function api(action, payload = {}) {
+  return new Promise((resolve, reject) => {
+    if (!serverless) { reject(new Error(t('needBot'))); return; }
+    let done = false;
+    const finish = (err, res) => {
+      if (done) return; done = true;
+      if (err) {
+        reject(new Error(typeof err === 'string' ? err : (err.message || err.error || t('serverError'))));
         return;
       }
-      if(res&&typeof res==='object'){
-        if(res.ok===false||(res.error&&Object.keys(res).length<=2)){
-          reject(new Error(typeof res.error==='string'?res.error:'خطایی در سرور رخ داد؛ دوباره تلاش کن.'));
+      if (res && typeof res === 'object') {
+        if (res.ok === false || (res.error && Object.keys(res).length <= 2)) {
+          reject(new Error(typeof res.error === 'string' ? res.error : t('serverError')));
           return;
         }
-        if('result' in res&&Object.keys(res).length<=2)res=res.result;
+        if ('result' in res && Object.keys(res).length <= 2) res = res.result;
       }
-      resolve(res||{});
+      resolve(res || {});
     };
-    try{
-      tg.Serverless.call('app',{action,...payload},(...args)=>{
-        // Accept both cb(result) and cb(error,result).
-        if(args.length>=2)finish(args[0],args[1]);
-        else if(args[0] instanceof Error)finish(args[0]);
-        else finish(null,args[0]);
+    try {
+      tg.Serverless.call('app', { action, ...payload }, (...args) => {
+        if (args.length >= 2) finish(args[0], args[1]);
+        else if (args[0] instanceof Error) finish(args[0]);
+        else finish(null, args[0]);
       });
-    }catch(e){finish(e);}
+    } catch (e) { finish(e); }
   });
 }
 
-let toastTimer=null;
-function toast(msg,isErr=false){
-  const t=$('toast');t.textContent=msg;
-  t.classList.toggle('err',isErr);t.classList.add('show');
+let toastTimer = null;
+function toast(msg, isErr = false) {
+  const el = $('toast'); el.textContent = msg;
+  el.classList.toggle('err', isErr); el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
-const errText=e=>{
-  const m=e&&e.message?String(e.message):'';
-  // Server Persian messages are user-facing; anything else
-  // (raw JS/network errors) becomes one friendly line.
-  return '⚠️ '+(/[\u0600-\u06FF]/.test(m)?m:'مشکلی پیش آمد؛ دوباره تلاش کن.');
+const errText = (e) => {
+  const m = e && e.message ? String(e.message) : '';
+  // Server messages are user-facing in the saved language; raw
+  // JS/network errors become one friendly line, never shown raw.
+  const raw = /is not a function|Cannot read|Cannot set|undefined|null|TypeError|ReferenceError|SyntaxError|NetworkError|Failed to fetch|Load failed/i.test(m);
+  return '⚠️ ' + (m && !raw ? m : t('genericError'));
 };
 
 /* ===== Content helpers ===== */
-// Server/template content is untrusted input: rebuild it with
-// known shapes, types and colors only, with size caps.
-function sanitizeContent(parsed){
-  if(typeof parsed==='string'){
-    try{return sanitizeContent({blocks:parseFullPost(parsed).blocks});}
-    catch(e){return sanitizeContent({blocks:[{type:'text',text:parsed.slice(0,4000)}]});}
+function sanitizeContent(parsed) {
+  if (typeof parsed === 'string') {
+    try { return sanitizeContent({ blocks: parseFullPost(parsed).blocks }); }
+    catch (e) { return sanitizeContent({ blocks:[{ type:'text', text:parsed.slice(0, 4000) }] }); }
   }
-  if(!parsed||!Array.isArray(parsed.blocks))return emptyContent();
-  const cleanEntities=(list,text)=>(Array.isArray(list)?list:[]).slice(0,200)
-    .filter(e=>e&&['bold','italic','underline','strikethrough','spoiler','code','pre','text_link','blockquote','expandable_blockquote','custom_emoji'].includes(e.type)
-      &&Number.isInteger(e.offset)&&Number.isInteger(e.length)
-      &&e.offset>=0&&e.length>0&&e.offset<text.length)
-    .map(e=>({type:e.type,offset:e.offset,
-      length:Math.min(e.length,text.length-e.offset),
-      ...(e.type==='text_link'?{url:String(e.url||'')}:{}),
-      ...(e.type==='custom_emoji'?{custom_emoji_id:String(e.custom_emoji_id||'')}:{}),
-      ...(e.type==='pre'&&e.language?{language:String(e.language).slice(0,32)}:{})}));
-  const blocks=parsed.blocks.slice(0,60).map(block=>{
-    if(block&&block.type==='text'){
-      const text=String(block.text||'').slice(0,4000);
-      const entities=cleanEntities(block.entities,text);
-      return{type:'text',text,...(entities.length?{entities}:{})};
+  if (!parsed || !Array.isArray(parsed.blocks)) return emptyContent();
+  const cleanEntities = (list, text) => (Array.isArray(list) ? list : []).slice(0, 200)
+    .filter((e) => e && ['bold','italic','underline','strikethrough','spoiler','code','pre','text_link','blockquote','expandable_blockquote','custom_emoji'].includes(e.type)
+      && Number.isInteger(e.offset) && Number.isInteger(e.length)
+      && e.offset >= 0 && e.length > 0 && e.offset < text.length)
+    .map((e) => ({ type:e.type, offset:e.offset,
+      length:Math.min(e.length, text.length - e.offset),
+      ...(e.type === 'text_link' ? { url:String(e.url || '') } : {}),
+      ...(e.type === 'custom_emoji' ? { custom_emoji_id:String(e.custom_emoji_id || '') } : {}),
+      ...(e.type === 'pre' && e.language ? { language:String(e.language).slice(0, 32) } : {}) }));
+  const blocks = parsed.blocks.slice(0, 60).map((block) => {
+    if (block && block.type === 'text') {
+      const text = String(block.text || '').slice(0, 4000);
+      const entities = cleanEntities(block.entities, text);
+      return { type:'text', text, ...(entities.length ? { entities } : {}) };
     }
-    if(block&&block.type==='row'&&Array.isArray(block.buttons))return{type:'row',
-      buttons:block.buttons.slice(0,8).map(b=>({
-        text:String(b?.text||'').slice(0,64),
-        type:['url','callback','copy','disabled'].includes(b?.type)?b.type:'url',
-        value:String(b?.value||'').slice(0,512),
-        color:Object.hasOwn(COLOR_FA,b?.color)?b.color:'green'}))};
+    if (block && block.type === 'row' && Array.isArray(block.buttons)) return { type:'row',
+      buttons:block.buttons.slice(0, 8).map((b) => ({
+        text:String(b?.text || '').slice(0, 64),
+        type:['url','callback','copy','disabled'].includes(b?.type) ? b.type : 'url',
+        value:String(b?.value || '').slice(0, 512),
+        color:Object.hasOwn(COLOR_KEYS, b?.color) ? b.color : 'green' })) };
     return null;
   }).filter(Boolean);
-  const m=parsed.media||{};
-  const items=(Array.isArray(m.items)?m.items:[]).slice(0,10).map(it=>({
-    kind:['photo','video','document','animation'].includes(it?.kind)?it.kind:'document',
-    fileId:String(it?.fileId||''),url:String(it?.url||''),
-    name:String(it?.name||'').slice(0,120),
-    ...(it?.mediaId!==undefined&&it?.mediaId!==null?{mediaId:it.mediaId}:{}),
-  })).filter(it=>it.fileId||it.url||it.mediaId!==undefined);
-  const capText=parsed.caption?String(parsed.caption.text||'').slice(0,1024):'';
-  const capEntities=cleanEntities(parsed.caption?.entities,capText);
-  return{
-    blocks:blocks.length?blocks:[{type:'text',text:''}],
-    caption:capText?{text:capText,...(capEntities.length?{entities:capEntities}:{})}:null,
-    media:{mode:items.length===0?'none':items.length===1?'single':'album',
-      items,albumButtons:m.albumButtons==='none'?'none':'followup'},
+  const m = parsed.media || {};
+  const items = (Array.isArray(m.items) ? m.items : []).slice(0, 10).map((it) => ({
+    kind:['photo','video','document','animation'].includes(it?.kind) ? it.kind : 'document',
+    fileId:String(it?.fileId || ''), url:String(it?.url || ''),
+    name:String(it?.name || '').slice(0, 120),
+    ...(it?.mediaId !== undefined && it?.mediaId !== null ? { mediaId:it.mediaId } : {}),
+  })).filter((it) => it.fileId || it.url || it.mediaId !== undefined);
+  const capText = parsed.caption ? String(parsed.caption.text || '').slice(0, 1024) : '';
+  const capEntities = cleanEntities(parsed.caption?.entities, capText);
+  return {
+    blocks: blocks.length ? blocks : [{ type:'text', text:'' }],
+    caption: capText ? { text:capText, ...(capEntities.length ? { entities:capEntities } : {}) } : null,
+    media: { mode: items.length === 0 ? 'none' : items.length === 1 ? 'single' : 'album',
+      items, albumButtons: m.albumButtons === 'none' ? 'none' : 'followup' },
   };
 }
-function collectContent(){
-  const c=structuredClone(current.content);
-  c.media.mode=c.media.items.length===0?'none':c.media.items.length===1?'single':'album';
+function collectContent() {
+  const c = structuredClone(current.content);
+  c.media.mode = c.media.items.length === 0 ? 'none' : c.media.items.length === 1 ? 'single' : 'album';
   return c;
 }
-function hasWork(){
-  return current.content.blocks.some(b=>b.type==='text'?b.text.trim():b.buttons.length)
-    ||current.content.media.items.length>0||current.title.trim()
-    ||(current.content.caption&&current.content.caption.text.trim());
+function hasWork() {
+  return current.content.blocks.some((b) => b.type === 'text' ? b.text.trim() : b.buttons.length)
+    || current.content.media.items.length > 0 || current.title.trim()
+    || (current.content.caption && current.content.caption.text.trim());
 }
-const plainBlocksText=()=>current.content.blocks.filter(b=>b.type==='text')
-  .map(b=>b.text.trim()).filter(Boolean).join('\n\n');
-const effectiveCaption=()=>current.content.caption?.text
-  ||(current.content.media.items.length?plainBlocksText():'');
-function validateForPublish(content){
-  const hasText=content.blocks.some(b=>b.type==='text'&&b.text.trim())
-    ||(content.caption&&content.caption.text.trim());
-  if(!hasText&&!content.media.items.length)
-    return 'اول متن بنویس یا رسانه بگذار؛ پست فقط با دکمه نمی‌شود.';
-  if(content.media.items.length){
-    const cap=(content.caption?.text||'')
-      ||content.blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n\n');
-    if(cap.length>1024)return 'کپشن رسانه حداکثر ۱۰۲۴ نویسه می‌شود؛ کوتاهش کن.';
-    if(content.caption?.text&&content.blocks.some(b=>b.type==='text'
-      &&b.text.trim()&&!/^#[\w@]+$/.test(b.text.trim())))
-      return 'با رسانه، نوشته پست همان کپشن است؛ متن جدا را به کپشن ببر یا حذفش کن.';
+const plainBlocksText = () => current.content.blocks.filter((b) => b.type === 'text')
+  .map((b) => b.text.trim()).filter(Boolean).join('\n\n');
+const effectiveCaption = () => current.content.caption?.text
+  || (current.content.media.items.length ? plainBlocksText() : '');
+function validateForPublish(content) {
+  const hasText = content.blocks.some((b) => b.type === 'text' && b.text.trim())
+    || (content.caption && content.caption.text.trim());
+  if (!hasText && !content.media.items.length) return t('validateEmpty');
+  if (content.media.items.length) {
+    const cap = (content.caption?.text || '')
+      || content.blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n\n');
+    if (cap.length > 1024) return t('validateCaptionLong');
+    if (content.caption?.text && content.blocks.some((b) => b.type === 'text'
+      && b.text.trim() && !/^#[\w@]+$/.test(b.text.trim()))) return t('validateCaptionMix');
   }
-  for(const block of content.blocks){
-    if(block.type!=='row')continue;
-    if(!block.buttons.length)return 'یک ردیف دکمه خالی است؛ دکمه اضافه کن یا ردیف را حذف کن.';
-    for(const b of block.buttons){
-      if(!b.text.trim())return 'متن یک دکمه خالی است.';
-      if(b.text.trim().length>64)return 'متن یک دکمه خیلی بلند است.';
-      if(b.type==='url'&&!/^(?:https?:\/\/[^\s.]+\.[^\s]+|tg:\/\/[A-Za-z0-9_]+(?:\?\S*)?)$/.test(b.value.trim()))
-        return 'لینک دکمه «'+b.text+'» درست نیست؛ باید با https شروع شود.';
-      if(b.type!=='disabled'&&b.type!=='url'&&!b.value.trim())
-        return 'مقدار دکمه «'+b.text+'» خالی است.';
-      if(b.type==='callback'&&b.value.trim().length>64)
-        return 'مقدار دکمه واکنشی «'+b.text+'» خیلی بلند است.';
-      if(b.type==='copy'&&b.value.length>256)
-        return 'متن کپی دکمه «'+b.text+'» خیلی بلند است.';
+  for (const block of content.blocks) {
+    if (block.type !== 'row') continue;
+    if (!block.buttons.length) return t('validateRowEmpty');
+    for (const b of block.buttons) {
+      if (!b.text.trim()) return t('validateButtonEmpty');
+      if (b.text.trim().length > 64) return t('validateButtonLong');
+      if (b.type === 'url' && !/^(?:https?:\/\/[^\s.]+\.[^\s]+|tg:\/\/[A-Za-z0-9_]+(?:\?\S*)?)$/.test(b.value.trim()))
+        return t('validateButtonUrl', { name: b.text });
+      if (b.type !== 'disabled' && b.type !== 'url' && !b.value.trim())
+        return t('validateButtonValue', { name: b.text });
+      if (b.type === 'callback' && b.value.trim().length > 64)
+        return t('validateCallbackLong', { name: b.text });
+      if (b.type === 'copy' && b.value.length > 256)
+        return t('validateCopyLong', { name: b.text });
     }
   }
   return null;
 }
-function fmtDate(v){
-  if(!v)return '';
-  const d=new Date(v);
-  if(isNaN(d))return String(v);
-  try{return d.toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short'});}
-  catch(e){return d.toLocaleString();}
+function fmtDate(v) {
+  if (!v) return '';
+  const d = new Date(v);
+  if (isNaN(d)) return String(v);
+  try { return d.toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-GB', { dateStyle:'medium', timeStyle:'short' }); }
+  catch (e) { return d.toLocaleString(); }
 }
-const channelLabel=c=>esc(c.title||c.channel||'')+(c.title&&c.channel?' <span class="ltr help">'+esc(c.channel)+'</span>':'');
+const channelLabel = (c) => esc(c.title || c.username || '')
+  + (c.title && c.username ? ' <span class="ltr help">' + esc(c.username) + '</span>' : '');
+const channelName = (c) => c.title || c.username || t('channelWord');
 
 /* ===== Builder rendering ===== */
-function markDirty(){
-  dirty=true;renderSaveStat();
-  if(!previewQueued){previewQueued=true;requestAnimationFrame(()=>{previewQueued=false;renderPreview();});}
+function markDirty() {
+  dirty = true; renderSaveStat();
+  if (!previewQueued) { previewQueued = true; requestAnimationFrame(() => { previewQueued = false; renderPreview(); }); }
   clearTimeout(autosaveTimer);
-  if(serverless&&hasWork())
-    autosaveTimer=setTimeout(()=>savePost(false).catch(()=>{}),1500);
+  if (serverless && hasWork())
+    autosaveTimer = setTimeout(() => savePost(false).catch(() => {}), 1500);
 }
-function renderSaveStat(){
-  const el=$('saveStat');
-  el.textContent=!serverless?'برای انتشار از داخل ربات باز کن.'
-    :saving?'⏳ در حال ذخیره…'
-    :current.postId&&!dirty?'✅ ذخیره شد'
-    :hasWork()?'خودکار ذخیره می‌شود…':'';
+function renderSaveStat() {
+  $('saveStat').textContent = !serverless ? t('saveStatBot')
+    : saving ? t('saveStatSaving')
+    : current.postId && !dirty ? t('saveStatSaved')
+    : hasWork() ? t('saveStatAuto') : '';
 }
-function blockHead(label,i,total){
+function blockHead(label, i, total) {
   return `<div class="block-head"><span>${label}</span><span class="move">
-    <button data-a="up" ${i===0?'disabled':''}>⬆️ بالا</button>
-    <button data-a="down" ${i===total-1?'disabled':''}>⬇️ پایین</button>
-    <button class="danger" data-a="del">🗑 حذف</button></span></div>`;
+    <button data-a="up" ${i === 0 ? 'disabled' : ''}>${t('up')}</button>
+    <button data-a="down" ${i === total - 1 ? 'disabled' : ''}>${t('down')}</button>
+    <button class="danger" data-a="del">${t('del')}</button></span></div>`;
 }
-function focusLastButton(){
-  const inputs=document.querySelectorAll('.bcard [data-f=text]');
-  const last=inputs[inputs.length-1];
-  if(last){last.focus();last.scrollIntoView({behavior:'smooth',block:'center'});}
+function focusLastButton() {
+  const inputs = document.querySelectorAll('.bcard [data-f=text]');
+  const last = inputs[inputs.length - 1];
+  if (last) { last.focus(); last.scrollIntoView({ behavior:'smooth', block:'center' }); }
 }
-function renderBlocks(){
-  const wrap=$('blocks');wrap.innerHTML='';
-  const blocks=current.content.blocks;
-  blocks.forEach((block,i)=>{
-    const div=document.createElement('div');div.className='block';
-    if(block.type==='text'){
-      div.innerHTML=blockHead('📝 متن',i,blocks.length)
-        +(block.entities?.length?'<p class="help">✨ قالب‌بندی این متن (بولد، لینک و…) حفظ شده؛ اگر متن این بخش را عوض کنی، قالب‌بندی‌اش ساده می‌شود.</p>':'')
-        +`<textarea placeholder="متن این بخش را اینجا بنویس…">${esc(block.text)}</textarea>`;
-      div.querySelector('textarea').oninput=e=>{
-        block.text=e.target.value;
-        if(block.entities)delete block.entities;
+const TYPE_HINT_KEY = { url:'hintUrl', callback:'hintCallback', copy:'hintCopy', disabled:'hintDisabled' };
+const TYPE_PH_KEY = { url:'valueUrlPh', callback:'valueCallbackPh', copy:'valueCopyPh', disabled:'valueDisabledPh' };
+function renderBlocks() {
+  const wrap = $('blocks'); wrap.innerHTML = '';
+  const blocks = current.content.blocks;
+  blocks.forEach((block, i) => {
+    const div = document.createElement('div'); div.className = 'block';
+    if (block.type === 'text') {
+      div.innerHTML = blockHead(t('textBlock'), i, blocks.length)
+        + (block.entities?.length ? `<p class="help">${t('formattedNote')}</p>` : '')
+        + `<textarea placeholder="${esc(t('textPh'))}">${esc(block.text)}</textarea>`;
+      div.querySelector('textarea').oninput = (e) => {
+        block.text = e.target.value;
+        if (block.entities) delete block.entities;
         markDirty();
       };
-    }else{
-      div.innerHTML=blockHead('🔘 دکمه‌ها',i,blocks.length);
-      block.buttons.forEach((b,bi)=>{
-        const card=document.createElement('div');card.className='bcard';
-        card.innerHTML=`<div class="grid">
-          <input data-f="text" placeholder="متن دکمه را بنویس؛ مثلاً کانال من" value="${esc(b.text)}">
-          <details><summary class="help">پیشرفته: نوع دکمه</summary>
-          <select data-f="type" aria-label="نوع دکمه">
-            <option value="url">🔗 لینک — آدرس باز می‌کند</option>
-            <option value="copy">📋 کپی متن — متن را کپی می‌کند</option>
-            <option value="disabled">🏷 نشان غیرفعال — فقط نمایش</option>
-            <option value="callback">⚡ واکنشی — پیام کوتاه نشان می‌دهد</option>
+    } else {
+      div.innerHTML = blockHead(t('buttonBlock'), i, blocks.length);
+      block.buttons.forEach((b, bi) => {
+        const card = document.createElement('div'); card.className = 'bcard';
+        const valueDir = b.type === 'copy' ? (lang === 'fa' ? 'rtl' : 'ltr') : 'ltr';
+        card.innerHTML = `<div class="grid">
+          <input data-f="text" placeholder="${esc(t('buttonTextPh'))}" value="${esc(b.text)}">
+          <details><summary class="help">${t('advancedType')}</summary>
+          <select data-f="type">
+            <option value="url">${t('typeUrl')}</option>
+            <option value="copy">${t('typeCopy')}</option>
+            <option value="disabled">${t('typeDisabled')}</option>
+            <option value="callback">${t('typeCallback')}</option>
           </select>
-          <p class="help type-hint">${TYPE_HINT[b.type]}</p></details>
-          <input data-f="value" placeholder="${TYPE_PLACEHOLDER[b.type]}" value="${esc(b.value)}" ${b.type==='disabled'?'disabled':''} style="direction:${b.type==='copy'?'rtl':'ltr'};text-align:${b.type==='copy'?'right':'left'}">
+          <p class="help type-hint">${t(TYPE_HINT_KEY[b.type])}</p></details>
+          <input data-f="value" placeholder="${esc(t(TYPE_PH_KEY[b.type]))}" value="${esc(b.value)}" ${b.type === 'disabled' ? 'disabled' : ''} style="direction:${valueDir};text-align:${valueDir === 'rtl' ? 'right' : 'left'}">
           <div class="bactions">
-            <button data-a="right" ${bi===0?'disabled':''}>➡️</button>
-            <button data-a="left" ${bi===block.buttons.length-1?'disabled':''}>⬅️</button>
-            <button data-a="newrow" ${block.buttons.length<2?'disabled':''}>⬇️ ردیف جدا</button>
-            <button data-a="dup" ${block.buttons.length>=8?'disabled':''}>⧉</button>
+            <button data-a="prev" ${bi === 0 ? 'disabled' : ''}>${lang === 'fa' ? '➡️' : '⬅️'}</button>
+            <button data-a="next" ${bi === block.buttons.length - 1 ? 'disabled' : ''}>${lang === 'fa' ? '⬅️' : '➡️'}</button>
+            <button data-a="newrow" ${block.buttons.length < 2 ? 'disabled' : ''}>${t('newRow')}</button>
+            <button data-a="dup" ${block.buttons.length >= 8 ? 'disabled' : ''}>⧉</button>
             <button class="danger" data-a="del">🗑</button>
           </div></div>
-          <div class="swatches">${Object.keys(COLOR_FA).map(c=>`<button class="sw ${c} ${b.color===c?'on':''}" data-c="${c}">${COLOR_FA[c]}</button>`).join('')}</div>`;
-        card.querySelector('[data-f=type]').value=b.type;
-        card.querySelectorAll('[data-f]').forEach(inp=>{
-          inp.oninput=inp.onchange=()=>{
-            b[inp.dataset.f]=inp.value;
-            // Type change swaps the hint, placeholder and value box.
-            if(inp.dataset.f==='type')renderBlocks();
+          <div class="swatches">${Object.keys(COLOR_KEYS).map((c) => `<button class="sw ${c} ${b.color === c ? 'on' : ''}" data-c="${c}">${t(COLOR_KEYS[c])}</button>`).join('')}</div>`;
+        card.querySelector('[data-f=type]').value = b.type;
+        card.querySelectorAll('[data-f]').forEach((inp) => {
+          inp.oninput = inp.onchange = () => {
+            b[inp.dataset.f] = inp.value;
+            if (inp.dataset.f === 'type') renderBlocks();
             markDirty();
           };
         });
-        card.querySelectorAll('.sw').forEach(sw=>sw.onclick=()=>{b.color=sw.dataset.c;renderBlocks();markDirty();});
-        card.querySelector('[data-a=del]').onclick=()=>{block.buttons.splice(bi,1);renderBlocks();markDirty();};
-        card.querySelector('[data-a=dup]').onclick=()=>{if(block.buttons.length<8)block.buttons.splice(bi+1,0,{...b});renderBlocks();markDirty();};
-        // First button sits at the visual right in RTL: moving
-        // right means earlier in the row, left means later.
-        card.querySelector('[data-a=right]').onclick=()=>{if(bi>0)[block.buttons[bi-1],block.buttons[bi]]=[block.buttons[bi],block.buttons[bi-1]];renderBlocks();markDirty();};
-        card.querySelector('[data-a=left]').onclick=()=>{if(bi<block.buttons.length-1)[block.buttons[bi+1],block.buttons[bi]]=[block.buttons[bi],block.buttons[bi+1]];renderBlocks();markDirty();};
-        card.querySelector('[data-a=newrow]').onclick=()=>{
-          if(block.buttons.length<2)return;
-          const [moved]=block.buttons.splice(bi,1);
-          blocks.splice(i+1,0,{type:'row',buttons:[moved]});
-          renderBlocks();markDirty();
+        card.querySelectorAll('.sw').forEach((sw) => sw.onclick = () => { b.color = sw.dataset.c; renderBlocks(); markDirty(); });
+        card.querySelector('[data-a=del]').onclick = () => { block.buttons.splice(bi, 1); renderBlocks(); markDirty(); };
+        card.querySelector('[data-a=dup]').onclick = () => { if (block.buttons.length < 8) block.buttons.splice(bi + 1, 0, { ...b }); renderBlocks(); markDirty(); };
+        card.querySelector('[data-a=prev]').onclick = () => { if (bi > 0) [block.buttons[bi - 1], block.buttons[bi]] = [block.buttons[bi], block.buttons[bi - 1]]; renderBlocks(); markDirty(); };
+        card.querySelector('[data-a=next]').onclick = () => { if (bi < block.buttons.length - 1) [block.buttons[bi + 1], block.buttons[bi]] = [block.buttons[bi], block.buttons[bi + 1]]; renderBlocks(); markDirty(); };
+        card.querySelector('[data-a=newrow]').onclick = () => {
+          if (block.buttons.length < 2) return;
+          const [moved] = block.buttons.splice(bi, 1);
+          blocks.splice(i + 1, 0, { type:'row', buttons:[moved] });
+          renderBlocks(); markDirty();
         };
         div.appendChild(card);
       });
-      const actions=document.createElement('div');actions.className='row-actions';
-      const add=document.createElement('button');
-      add.textContent='➕ دکمه کنار هم';
-      add.disabled=block.buttons.length>=8;
-      add.onclick=()=>{block.buttons.push({text:'',type:'url',value:'',color:'blue'});renderBlocks();markDirty();focusLastButton();};
+      const actions = document.createElement('div'); actions.className = 'row-actions';
+      const add = document.createElement('button');
+      add.textContent = t('addSideButton');
+      add.disabled = block.buttons.length >= 8;
+      add.onclick = () => { block.buttons.push({ text:'', type:'url', value:'', color:'blue' }); renderBlocks(); markDirty(); focusLastButton(); };
       actions.appendChild(add);
-      const prev=blocks[i-1];
-      if(prev&&prev.type==='row'&&prev.buttons.length+block.buttons.length<=8){
-        const merge=document.createElement('button');
-        merge.textContent='↔️ کنار ردیف قبلی';
-        merge.onclick=()=>{prev.buttons.push(...block.buttons);blocks.splice(i,1);renderBlocks();markDirty();};
+      const prev = blocks[i - 1];
+      if (prev && prev.type === 'row' && prev.buttons.length + block.buttons.length <= 8) {
+        const merge = document.createElement('button');
+        merge.textContent = t('mergeRow');
+        merge.onclick = () => { prev.buttons.push(...block.buttons); blocks.splice(i, 1); renderBlocks(); markDirty(); };
         actions.appendChild(merge);
       }
-      const below=document.createElement('button');
-      below.textContent='⬇️ دکمه زیر این';
-      below.onclick=()=>{blocks.splice(i+1,0,{type:'row',buttons:[{text:'',type:'url',value:'',color:'green'}]});renderBlocks();markDirty();focusLastButton();};
+      const below = document.createElement('button');
+      below.textContent = t('addBelowButton');
+      below.onclick = () => { blocks.splice(i + 1, 0, { type:'row', buttons:[{ text:'', type:'url', value:'', color:'green' }] }); renderBlocks(); markDirty(); focusLastButton(); };
       actions.appendChild(below);
       div.appendChild(actions);
     }
-    div.querySelector('[data-a=del]').onclick=()=>{blocks.splice(i,1);if(!blocks.length)blocks.push({type:'text',text:''});renderBlocks();markDirty();};
-    div.querySelector('[data-a=up]').onclick=()=>{if(i>0)[blocks[i-1],blocks[i]]=[blocks[i],blocks[i-1]];renderBlocks();markDirty();};
-    div.querySelector('[data-a=down]').onclick=()=>{if(i<blocks.length-1)[blocks[i+1],blocks[i]]=[blocks[i],blocks[i+1]];renderBlocks();markDirty();};
+    div.querySelector('[data-a=del]').onclick = () => { blocks.splice(i, 1); if (!blocks.length) blocks.push({ type:'text', text:'' }); renderBlocks(); markDirty(); };
+    div.querySelector('[data-a=up]').onclick = () => { if (i > 0) [blocks[i - 1], blocks[i]] = [blocks[i], blocks[i - 1]]; renderBlocks(); markDirty(); };
+    div.querySelector('[data-a=down]').onclick = () => { if (i < blocks.length - 1) [blocks[i + 1], blocks[i]] = [blocks[i], blocks[i + 1]]; renderBlocks(); markDirty(); };
     wrap.appendChild(div);
   });
 }
 
 /* ===== Preview ===== */
-const btnHtml=b=>`<div class="tgbtn ${b.color} ${b.type==='disabled'?'dis':''}">${esc(b.text||'متن دکمه…')}</div>`;
-function entitiesHtml(text,entities){
-  const active=(entities||[]).filter(e=>e.offset<text.length);
-  if(!active.length)return esc(text);
-  const points=[...new Set([0,text.length,
-    ...active.flatMap(e=>[e.offset,Math.min(e.offset+e.length,text.length)])])]
-    .sort((a,b)=>a-b);
-  const tag=e=>({bold:['<b>','</b>'],italic:['<i>','</i>'],
-    underline:['<u>','</u>'],strikethrough:['<s>','</s>'],
+const btnHtml = (b) => `<div class="tgbtn ${b.color} ${b.type === 'disabled' ? 'dis' : ''}">${esc(b.text || t('previewButtonPh'))}</div>`;
+function entitiesHtml(text, entities) {
+  const active = (entities || []).filter((e) => e.offset < text.length);
+  if (!active.length) return esc(text);
+  const points = [...new Set([0, text.length,
+    ...active.flatMap((e) => [e.offset, Math.min(e.offset + e.length, text.length)])])]
+    .sort((a, b) => a - b);
+  const tag = (e) => ({ bold:['<b>','</b>'], italic:['<i>','</i>'],
+    underline:['<u>','</u>'], strikethrough:['<s>','</s>'],
     spoiler:['<span style="background:#3a4a5a;border-radius:4px">','</span>'],
-    code:['<code>','</code>'],pre:['<pre>','</pre>'],
+    code:['<code>','</code>'], pre:['<pre>','</pre>'],
     blockquote:['<blockquote style="margin:4px 0;border-inline-start:3px solid #6ab3f3;padding-inline-start:8px">','</blockquote>'],
     expandable_blockquote:['<blockquote style="margin:4px 0;border-inline-start:3px solid #6ab3f3;padding-inline-start:8px">','</blockquote>'],
-    text_link:['<a href="'+esc(e.url||'#')+'" target="_blank" rel="noopener" style="color:#6ab3f3">','</a>'],
-    custom_emoji:['','']}[e.type]||['','']);
-  let html='';
-  for(let i=0;i+1<points.length;i++){
-    const[from,to]=[points[i],points[i+1]];
-    if(to<=from)continue;
-    const covering=active.filter(e=>e.offset<=from&&e.offset+e.length>=to)
-      .sort((a,b)=>b.length-a.length);
-    html+=covering.map(e=>tag(e)[0]).join('')
-      +esc(text.slice(from,to))
-      +covering.map(e=>tag(e)[1]).reverse().join('');
+    text_link:['<a href="' + esc(e.url || '#') + '" target="_blank" rel="noopener" style="color:#6ab3f3">','</a>'],
+    custom_emoji:['',''] }[e.type] || ['','']);
+  let html = '';
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [from, to] = [points[i], points[i + 1]];
+    if (to <= from) continue;
+    const covering = active.filter((e) => e.offset <= from && e.offset + e.length >= to)
+      .sort((a, b) => b.length - a.length);
+    html += covering.map((e) => tag(e)[0]).join('')
+      + esc(text.slice(from, to))
+      + covering.map((e) => tag(e)[1]).reverse().join('');
   }
   return html;
 }
-function textHtml(block){
-  if(!block.text.trim())return '';
-  if(block.entities?.length)return entitiesHtml(block.text,block.entities);
-  return block.text.trim().split('\n').map(line=>/^#[\w@]+$/.test(line.trim())
-    ?`<div class="hashtag">${esc(line.trim())}</div>`
-    :esc(line).replace(/(#[\w@]+)/g,'<span style="color:#6ab3f3">$1</span>')).join('\n');
+function textHtml(block) {
+  if (!block.text.trim()) return '';
+  if (block.entities?.length) return entitiesHtml(block.text, block.entities);
+  return block.text.trim().split('\n').map((line) => /^#[\w@]+$/.test(line.trim())
+    ? `<div class="hashtag">${esc(line.trim())}</div>`
+    : esc(line).replace(/(#[\w@]+)/g, '<span style="color:#6ab3f3">$1</span>')).join('\n');
 }
-function captionHtml(){
-  const cap=effectiveCaption();
-  if(!cap)return '';
+function captionHtml() {
+  const cap = effectiveCaption();
+  if (!cap) return '';
   return current.content.caption?.entities?.length
-    ?entitiesHtml(current.content.caption.text,current.content.caption.entities)
-    :esc(cap);
+    ? entitiesHtml(current.content.caption.text, current.content.caption.entities)
+    : esc(cap);
 }
-function mediaCell(it){
-  const name=esc(it.name||KIND_FA[it.kind]||'رسانه');
-  if(it.url&&it.kind==='photo')return `<div class="cell"><img src="${esc(it.url)}" alt="${name}"></div>`;
-  if(it.url&&it.kind==='video')return `<div class="cell"><video src="${esc(it.url)}" muted preload="metadata"></video></div>`;
-  return `<div class="cell">${KIND_FA[it.kind]||'📎'}<br>${name}</div>`;
+function mediaCell(it) {
+  const name = esc(it.name || kindLabel(it.kind));
+  if (it.url && it.kind === 'photo') return `<div class="cell"><img src="${esc(it.url)}" alt="${name}"></div>`;
+  if (it.url && it.kind === 'video') return `<div class="cell"><video src="${esc(it.url)}" muted preload="metadata"></video></div>`;
+  return `<div class="cell">${kindLabel(it.kind).split(' ')[0]}<br>${name}</div>`;
 }
-function renderPreview(){
-  const {blocks,media}=current.content;
-  const rows=blocks.filter(b=>b.type==='row'&&b.buttons.length)
-    .map(b=>`<div class="tgrow">${b.buttons.map(btnHtml).join('')}</div>`);
-  const texts=blocks.filter(b=>b.type==='text').map(textHtml).filter(Boolean);
-  const grid=media.items.length
-    ?`<div class="media-grid">${media.items.map(mediaCell).join('')}</div>`:'';
-  let html='',help='';
-  if(media.items.length>1){
-    // Telegram puts no buttons on an album itself.
-    html=`<div class="bubble">${grid}${captionHtml()}<span class="time">آلبوم</span></div>`;
-    if(media.albumButtons==='followup'&&rows.length){
-      html+=`<div class="bubble">${rows.join('')}<span class="time">پیام جدا زیر آلبوم</span></div>`;
-      help='آلبوم: تلگرام روی خود آلبوم دکمه نمی‌گذارد، پس دکمه‌ها در یک پیام جدا درست زیر آلبوم می‌آیند و دکمه وسط متن در این حالت ممکن نیست.';
-    }else{
-      help='آلبوم بدون دکمه منتشر می‌شود؛ دکمه‌هایت در پیش‌نویس می‌مانند ولی همراه آلبوم فرستاده نمی‌شوند.';
-    }
-  }else if(media.items.length===1){
-    html=`<div class="bubble">${grid}${captionHtml()}<span class="time">رسانه تکی</span></div>`
-      +(rows.length?`<div class="under">${rows.join('')}</div>`:'');
-    help='رسانه تکی: متن کپشن رسانه می‌شود و دکمه‌ها زیر رسانه می‌آیند؛ دکمه وسط متن در این حالت ممکن نیست.';
-  }else if(isInterleaved(blocks)){
-    const parts=blocks.map(b=>b.type==='text'?textHtml(b)
-      :(b.buttons.length?`<div class="tgrow">${b.buttons.map(btnHtml).join('')}</div>`:'')).filter(Boolean);
-    html=`<div class="bubble">${parts.join('\n')}<span class="time">دکمه وسط پیام</span></div>`;
-    help='دکمه وسط متن: داخل خود پیام منتشر می‌شود.';
-  }else{
-    html=`<div class="bubble">${texts.join('\n\n')||'<span style="color:#8a9ba8">متن پست اینجا دیده می‌شود…</span>'}<span class="time">پیام معمولی</span></div>`
-      +(rows.length?`<div class="under">${rows.join('')}</div>`:'');
-    help='دکمه‌ها آخر پیام‌اند: پیام معمولی با دکمه زیرش.';
+function renderPreview() {
+  const { blocks, media } = current.content;
+  const rows = blocks.filter((b) => b.type === 'row' && b.buttons.length)
+    .map((b) => `<div class="tgrow">${b.buttons.map(btnHtml).join('')}</div>`);
+  const texts = blocks.filter((b) => b.type === 'text').map(textHtml).filter(Boolean);
+  const grid = media.items.length
+    ? `<div class="media-grid">${media.items.map(mediaCell).join('')}</div>` : '';
+  let html = '', help = '';
+  if (media.items.length > 1) {
+    html = `<div class="bubble">${grid}${captionHtml()}<span class="time">${t('albumLabel')}</span></div>`;
+    if (media.albumButtons === 'followup' && rows.length) {
+      html += `<div class="bubble">${rows.join('')}<span class="time">${t('albumFollowupLabel')}</span></div>`;
+      help = t('helpAlbumFollowup');
+    } else help = t('helpAlbumNone');
+  } else if (media.items.length === 1) {
+    html = `<div class="bubble">${grid}${captionHtml()}<span class="time">${t('singleMediaLabel')}</span></div>`
+      + (rows.length ? `<div class="under">${rows.join('')}</div>` : '');
+    help = t('helpSingleMedia');
+  } else if (isInterleaved(blocks)) {
+    const parts = blocks.map((b) => b.type === 'text' ? textHtml(b)
+      : (b.buttons.length ? `<div class="tgrow">${b.buttons.map(btnHtml).join('')}</div>` : '')).filter(Boolean);
+    html = `<div class="bubble">${parts.join('\n')}<span class="time">${t('middleButtonsLabel')}</span></div>`;
+    help = t('helpMiddle');
+  } else {
+    html = `<div class="bubble">${texts.join('\n\n') || `<span style="color:#8a9ba8">${t('previewTextPh')}</span>`}<span class="time">${t('normalLabel')}</span></div>`
+      + (rows.length ? `<div class="under">${rows.join('')}</div>` : '');
+    help = t('helpNormal');
   }
-  $('preview').innerHTML=html;
-  $('formHelp').textContent=help;
+  $('preview').innerHTML = html;
+  $('formHelp').textContent = help;
 }
 
 /* ===== Media ===== */
-const mediaKey=it=>it.mediaId!==undefined?'id:'+it.mediaId:(it.fileId?'f:'+it.fileId:'u:'+it.url);
-function detachMediaAt(i){
-  const items=current.content.media.items;
-  items.splice(i,1);
-  if(replaceTarget!==null&&replaceTarget>=items.length)replaceTarget=null;
-  // Last media gone: caption becomes post text again.
-  if(!items.length&&current.content.caption?.text){
-    current.content.blocks.unshift({type:'text',
-      text:current.content.caption.text,
-      ...(current.content.caption.entities?.length
-        ?{entities:current.content.caption.entities}:{})});
-    current.content.caption=null;
-    renderBlocks();
-  }
-  renderMedia();markDirty();
+const mediaKey = (it) => it.mediaId !== undefined ? 'id:' + it.mediaId : (it.fileId ? 'f:' + it.fileId : 'u:' + it.url);
+function captionToText() {
+  if (!current.content.caption?.text) return;
+  current.content.blocks.unshift({ type:'text',
+    text: current.content.caption.text,
+    ...(current.content.caption.entities?.length
+      ? { entities: current.content.caption.entities } : {}) });
+  current.content.caption = null;
+  renderBlocks();
 }
-function renderCaptionBox(){
-  const box=$('captionBox');
-  const items=current.content.media.items;
-  if(!items.length){box.innerHTML='';return;}
-  const cap=effectiveCaption();
-  const hasEntities=!!current.content.caption?.entities?.length;
-  box.innerHTML=`<div class="caption-box">
-    <b>✍️ کپشن رسانه</b>
-    <p class="help">این نوشته زیر ${items.length>1?'آلبوم':'رسانه'} می‌آید و از متن پست جداست.${hasEntities?' قالب‌بندی‌اش حفظ شده؛ با ویرایش، ساده می‌شود.':''}</p>
-    <textarea id="captionText" maxlength="1024" placeholder="کپشن را اینجا بنویس…">${esc(cap)}</textarea>
-    <p class="help"><span id="captionCount">${faNum(cap.length)}</span> از ۱۰۲۴ نویسه</p>
+function detachMediaAt(i) {
+  const items = current.content.media.items;
+  items.splice(i, 1);
+  if (replaceTarget !== null && replaceTarget >= items.length) replaceTarget = null;
+  if (!items.length) captionToText();
+  renderMedia(); markDirty();
+}
+function renderCaptionBox() {
+  const box = $('captionBox');
+  const items = current.content.media.items;
+  if (!items.length) { box.innerHTML = ''; return; }
+  const cap = effectiveCaption();
+  const hasEntities = !!current.content.caption?.entities?.length;
+  box.innerHTML = `<div class="caption-box">
+    <b>${t('captionTitle')}</b>
+    <p class="help">${t('captionHelp', { where: t(items.length > 1 ? 'captionAlbum' : 'captionMedia') })}${hasEntities ? t('captionFormatted') : ''}</p>
+    <textarea id="captionText" maxlength="1024" placeholder="${esc(t('captionPh'))}">${esc(cap)}</textarea>
+    <p class="help"><span id="captionCount">${num(cap.length)}</span> ${lang === 'fa' ? 'از ۱۰۲۴ نویسه' : 'of 1024 characters'}</p>
   </div>`;
-  const area=box.querySelector('#captionText');
-  area.oninput=()=>{
-    // Editing the caption makes it the one caption: separate
-    // text blocks (except a hashtag block) fold away so the
-    // caption and post text never mix or duplicate.
-    current.content.caption={text:area.value};
-    current.content.blocks=current.content.blocks.filter(b=>
-      b.type!=='text'||/^#[\w@]+$/.test(b.text.trim()));
-    if(!current.content.blocks.length)
-      current.content.blocks=[{type:'text',text:''}];
-    box.querySelector('#captionCount').textContent=faNum(area.value.length);
+  const area = box.querySelector('#captionText');
+  area.oninput = () => {
+    current.content.caption = { text: area.value };
+    current.content.blocks = current.content.blocks.filter((b) =>
+      b.type !== 'text' || /^#[\w@]+$/.test(b.text.trim()));
+    if (!current.content.blocks.length)
+      current.content.blocks = [{ type:'text', text:'' }];
+    box.querySelector('#captionCount').textContent = num(area.value.length);
     markDirty();
   };
-  area.onchange=()=>renderBlocks();
+  area.onchange = () => renderBlocks();
 }
-async function deleteInboxMedia(list,label){
-  if(!confirm(label+' از صندوق ورودی حذف شود؟ پست‌های دیگری که این رسانه را دارند خراب نمی‌شوند.'))return;
-  try{
-    for(const m of list)await api('deleteMedia',{mediaId:m.id});
-    const ids=new Set(list.map(m=>String(m.id)));
-    data.media=data.media.filter(m=>!ids.has(String(m.id)));
-    // Mirror the server: own imported draft loses the item,
-    // other posts keep their file snapshot.
-    const sweep=content=>{
-      if(!content?.media?.items)return;
-      content.media.items=content.media.items
-        .map(it=>ids.has(String(it.mediaId))?{...it,mediaId:undefined}:it);
+async function deleteInboxMedia(list, label) {
+  if (!confirm(t('confirmDeleteMedia', { label }))) return;
+  try {
+    for (const m of list) await api('deleteMedia', { mediaId: m.id });
+    const ids = new Set(list.map((m) => String(m.id)));
+    data.media = data.media.filter((m) => !ids.has(String(m.id)));
+    const sweep = (content) => {
+      if (!content?.media?.items) return;
+      content.media.items = content.media.items
+        .map((it) => ids.has(String(it.mediaId)) ? { ...it, mediaId: undefined } : it);
     };
-    data.posts.forEach(post=>sweep(post.content));
-    data.templates.forEach(t=>sweep(t.content));
-    const before=current.content.media.items.length;
-    current.content.media.items=current.content.media.items
-      .filter(it=>!ids.has(String(it.mediaId))
-        ||!list.some(m=>String(m.postId)===String(current.postId)));
+    data.posts.forEach((post) => sweep(post.content));
+    data.templates.forEach((tpl) => sweep(tpl.content));
+    const before = current.content.media.items.length;
+    current.content.media.items = current.content.media.items
+      .filter((it) => !ids.has(String(it.mediaId))
+        || !list.some((m) => String(m.postId) === String(current.postId)));
     sweep(current.content);
-    if(before&&!current.content.media.items.length
-      &&current.content.caption?.text){
-      current.content.blocks.unshift({type:'text',
-        text:current.content.caption.text});
-      current.content.caption=null;renderBlocks();
-    }
-    renderMedia();renderPosts();markDirty();
-    toast('رسانه حذف شد ✅');
-  }catch(e){toast(errText(e),true);}
+    if (before && !current.content.media.items.length) captionToText();
+    renderMedia(); renderDashboard(); markDirty();
+    toast(t('mediaDeleted'));
+  } catch (e) { toast(errText(e), true); }
 }
-function renderMedia(){
-  const items=current.content.media.items;
-  const sel=$('selectedMedia');
-  if(!items.length){
-    sel.innerHTML='<p class="help">رسانه‌ای انتخاب نشده؛ پست فقط متن و دکمه خواهد بود.</p>';
-  }else{
-    sel.innerHTML='';
-    items.forEach((it,i)=>{
-      const card=document.createElement('div');card.className='card';
-      card.innerHTML=`<span class="mediathumb">${(KIND_FA[it.kind]||'📎').split(' ')[0]}</span>
-        <span class="ttl">${esc(it.name||KIND_FA[it.kind]||'رسانه')}</span>
-        <span class="badge">${items.length===1?'تکی':'آلبوم — '+faNum(i+1)+' از '+faNum(items.length)}</span>
-        ${replaceTarget===i?'<span class="badge ok">از صندوق ورودی جایگزینش را انتخاب کن</span>':''}
-        ${it.url?`<div class="help ltr">${esc(it.url)}</div>`:''}
+function renderMedia() {
+  const items = current.content.media.items;
+  const sel = $('selectedMedia');
+  if (!items.length) {
+    sel.innerHTML = `<p class="help">${t('noMediaSelected')}</p>`;
+  } else {
+    sel.innerHTML = '';
+    items.forEach((it, i) => {
+      const card = document.createElement('div'); card.className = 'card';
+      card.innerHTML = `<span class="mediathumb">${kindLabel(it.kind).split(' ')[0]}</span>
+        <span class="ttl">${esc(it.name || kindLabel(it.kind))}</span>
+        <span class="badge">${items.length === 1 ? t('singleBadge') : t('albumOfBadge', { i: num(i + 1), n: num(items.length) })}</span>
+        ${replaceTarget === i ? `<span class="badge ok">${t('replacePickBadge')}</span>` : ''}
+        ${it.url ? `<div class="help ltr">${esc(it.url)}</div>` : ''}
         <div class="actions">
-          <button class="small" data-a="up" ${i===0?'disabled':''}>⬆️ بالا</button>
-          <button class="small" data-a="down" ${i===items.length-1?'disabled':''}>⬇️ پایین</button>
-          <button class="small" data-a="replace">🔁 جایگزینی</button>
-          <button class="small danger" data-a="del">🗑 برداشتن از پست</button>
+          <button class="small" data-a="up" ${i === 0 ? 'disabled' : ''}>${t('up')}</button>
+          <button class="small" data-a="down" ${i === items.length - 1 ? 'disabled' : ''}>${t('down')}</button>
+          <button class="small" data-a="replace">${t('replace')}</button>
+          <button class="small danger" data-a="del">${t('removeFromPost')}</button>
         </div>`;
-      card.querySelector('[data-a=up]').onclick=()=>{if(i>0)[items[i-1],items[i]]=[items[i],items[i-1]];renderMedia();markDirty();};
-      card.querySelector('[data-a=down]').onclick=()=>{if(i<items.length-1)[items[i+1],items[i]]=[items[i],items[i+1]];renderMedia();markDirty();};
-      card.querySelector('[data-a=replace]').onclick=()=>{
-        replaceTarget=replaceTarget===i?null:i;
+      card.querySelector('[data-a=up]').onclick = () => { if (i > 0) [items[i - 1], items[i]] = [items[i], items[i - 1]]; renderMedia(); markDirty(); };
+      card.querySelector('[data-a=down]').onclick = () => { if (i < items.length - 1) [items[i + 1], items[i]] = [items[i], items[i + 1]]; renderMedia(); markDirty(); };
+      card.querySelector('[data-a=replace]').onclick = () => {
+        replaceTarget = replaceTarget === i ? null : i;
         renderMedia();
-        if(replaceTarget!==null)$('mediaInbox').scrollIntoView({behavior:'smooth'});
+        if (replaceTarget !== null) $('mediaInbox').scrollIntoView({ behavior:'smooth' });
       };
-      card.querySelector('[data-a=del]').onclick=()=>detachMediaAt(i);
+      card.querySelector('[data-a=del]').onclick = () => detachMediaAt(i);
       sel.appendChild(card);
     });
   }
   renderCaptionBox();
-  const ac=$('albumChoice');
-  if(items.length>1){
-    const cur=current.content.media.albumButtons;
-    ac.innerHTML=`<h3>دکمه‌های آلبوم چه شوند؟</h3>
-      <p class="help">محدودیت خود تلگرام است: روی آلبوم نمی‌شود دکمه گذاشت. دو راه داری:</p>
+  const ac = $('albumChoice');
+  if (items.length > 1) {
+    const cur = current.content.media.albumButtons;
+    ac.innerHTML = `<h3>${t('albumButtonsQ')}</h3>
+      <p class="help">${t('albumButtonsHelp')}</p>
       <div class="radio-row">
-        <label><input type="radio" name="albumButtons" value="followup" ${cur==='followup'?'checked':''}>
-          <span><b>پیام جدا زیر آلبوم</b><br><span class="help">دکمه‌ها بلافاصله بعد از آلبوم در یک پیام جدا می‌آیند.</span></span></label>
-        <label><input type="radio" name="albumButtons" value="none" ${cur==='none'?'checked':''}>
-          <span><b>بدون دکمه</b><br><span class="help">فقط آلبوم و کپشن منتشر می‌شود؛ دکمه‌ها فرستاده نمی‌شوند.</span></span></label>
+        <label><input type="radio" name="albumButtons" value="followup" ${cur === 'followup' ? 'checked' : ''}>
+          <span><b>${t('albumFollowupTitle')}</b><br><span class="help">${t('albumFollowupBody')}</span></span></label>
+        <label><input type="radio" name="albumButtons" value="none" ${cur === 'none' ? 'checked' : ''}>
+          <span><b>${t('albumNoneTitle')}</b><br><span class="help">${t('albumNoneBody')}</span></span></label>
       </div>`;
-    ac.querySelectorAll('input').forEach(r=>r.onchange=()=>{
-      current.content.media.albumButtons=r.value;markDirty();});
-  }else ac.innerHTML='';
+    ac.querySelectorAll('input').forEach((r) => r.onchange = () => {
+      current.content.media.albumButtons = r.value; markDirty(); });
+  } else ac.innerHTML = '';
 
-  const inbox=$('mediaInbox');
-  if(!data.media.length){
-    inbox.innerHTML='<p class="help">صندوق ورودی خالی است. عکس، ویدیو، فایل یا آلبوم را برای ربات بفرست یا فوروارد کن و بعد این صفحه را دوباره باز کن؛ یا پایین با لینک اضافه کن.</p>';
+  const inbox = $('mediaInbox');
+  if (!data.media.length) {
+    inbox.innerHTML = `<p class="help">${t('inboxEmpty')}</p>`;
     return;
   }
-  inbox.innerHTML='';
-  const chosen=new Set(items.map(mediaKey));
-  const toItem=x=>({kind:x.kind,fileId:String(x.fileId||''),url:'',name:x.name||'',mediaId:x.id});
-  const attach=list=>{
-    if(replaceTarget!==null&&list.length===1){
-      items[replaceTarget]=toItem(list[0]);
-      replaceTarget=null;
-    }else{
-      for(const x of list){
-        if(items.length>=10){toast('حداکثر ۱۰ رسانه در یک پست می‌شود.',true);break;}
-        if(!items.some(it=>mediaKey(it)==='id:'+x.id))items.push(toItem(x));
+  inbox.innerHTML = '';
+  const chosen = new Set(items.map(mediaKey));
+  const toItem = (x) => ({ kind:x.kind, fileId:String(x.fileId || ''), url:'', name:x.name || '', mediaId:x.id });
+  const attach = (list) => {
+    if (replaceTarget !== null && list.length === 1) {
+      items[replaceTarget] = toItem(list[0]);
+      replaceTarget = null;
+    } else {
+      for (const x of list) {
+        if (items.length >= 10) { toast(t('maxMedia'), true); break; }
+        if (!items.some((it) => mediaKey(it) === 'id:' + x.id)) items.push(toItem(x));
       }
     }
-    renderMedia();markDirty();
+    renderMedia(); markDirty();
   };
-  const detach=list=>{
-    const ids=new Set(list.map(x=>'id:'+x.id));
-    for(let i=items.length-1;i>=0;i--)
-      if(ids.has(mediaKey(items[i])))items.splice(i,1);
-    if(!items.length&&current.content.caption?.text){
-      current.content.blocks.unshift({type:'text',
-        text:current.content.caption.text});
-      current.content.caption=null;renderBlocks();
-    }
-    renderMedia();markDirty();
+  const detach = (list) => {
+    const ids = new Set(list.map((x) => 'id:' + x.id));
+    for (let i = items.length - 1; i >= 0; i--)
+      if (ids.has(mediaKey(items[i]))) items.splice(i, 1);
+    if (!items.length) captionToText();
+    renderMedia(); markDirty();
   };
-  // Group albums into one card (arrival order kept), singles
-  // on their own; newest first so nothing mixes together.
-  const groups=new Map();
-  const singles=[];
-  [...data.media].sort((a,b)=>String(b.id).localeCompare(String(a.id),
-    undefined,{numeric:true})).forEach(m=>{
-    if(m.mediaGroupId){
-      if(!groups.has(String(m.mediaGroupId)))groups.set(String(m.mediaGroupId),[]);
+  const groups = new Map();
+  const singles = [];
+  [...data.media].sort((a, b) => Number(b.id) - Number(a.id)).forEach((m) => {
+    if (m.mediaGroupId) {
+      if (!groups.has(String(m.mediaGroupId))) groups.set(String(m.mediaGroupId), []);
       groups.get(String(m.mediaGroupId)).push(m);
-    }else singles.push(m);
+    } else singles.push(m);
   });
-  const entries=[
-    ...[...groups.values()].map(list=>({
-      list:list.sort((a,b)=>Number(a.id)-Number(b.id)),album:true})),
-    ...singles.map(m=>({list:[m],album:false})),
-  ].sort((a,b)=>Math.max(...b.list.map(x=>Number(x.id)))
-    -Math.max(...a.list.map(x=>Number(x.id))));
-  entries.forEach(({list,album})=>{
-    const allChosen=list.every(m=>chosen.has('id:'+m.id));
-    const card=document.createElement('div');card.className='card';
-    const first=list[0];
-    card.innerHTML=`<span class="mediathumb">${album?'🖼':(KIND_FA[first.kind]||'📎').split(' ')[0]}</span>
-      <span class="ttl">${album?'آلبوم '+faNum(list.length)+'تایی':esc(first.name||KIND_FA[first.kind]||'رسانه')}</span>
-      ${album?`<span class="badge">${list.map(m=>KIND_FA[m.kind]||'رسانه').join(' · ')}</span>`:''}
-      ${first.createdAt?`<div class="help">${esc(fmtDate(first.createdAt))}</div>`:''}
-      ${album?`<ul class="album-items">${list.map((m,i)=>`<li>${faNum(i+1)}. ${esc(m.name||KIND_FA[m.kind]||'رسانه')}</li>`).join('')}</ul>`:''}
+  const entries = [
+    ...[...groups.values()].map((list) => ({
+      list: list.sort((a, b) => Number(a.id) - Number(b.id)), album:true })),
+    ...singles.map((m) => ({ list:[m], album:false })),
+  ].sort((a, b) => Math.max(...b.list.map((x) => Number(x.id)))
+    - Math.max(...a.list.map((x) => Number(x.id))));
+  entries.forEach(({ list, album }) => {
+    const allChosen = list.every((m) => chosen.has('id:' + m.id));
+    const card = document.createElement('div'); card.className = 'card';
+    const first = list[0];
+    card.innerHTML = `<span class="mediathumb">${album ? '🖼' : kindLabel(first.kind).split(' ')[0]}</span>
+      <span class="ttl">${album ? t('albumCount', { n: num(list.length) }) : esc(first.name || kindLabel(first.kind))}</span>
+      ${album ? `<span class="badge">${list.map((m) => kindLabel(m.kind)).join(' · ')}</span>` : ''}
+      ${first.createdAt ? `<div class="help">${esc(fmtDate(first.createdAt))}</div>` : ''}
+      ${album ? `<ul class="album-items">${list.map((m, i) => `<li>${num(i + 1)}. ${esc(m.name || kindLabel(m.kind))}</li>`).join('')}</ul>` : ''}
       <div class="actions">
-        <button class="small" data-a="toggle">${replaceTarget!==null&&!album?'🔁 جایگزین این شود':allChosen?'✅ در پست هست — برداشتن':album?'➕ افزودن همه آلبوم به پست':'➕ افزودن به پست'}</button>
-        <button class="small danger" data-a="del">🗑 حذف از صندوق</button>
+        <button class="small" data-a="toggle">${replaceTarget !== null && !album ? t('replaceThis') : allChosen ? t('inPostRemove') : album ? t('addAlbumToPost') : t('addToPost')}</button>
+        <button class="small danger" data-a="del">${t('deleteFromInbox')}</button>
       </div>`;
-    card.querySelector('[data-a=toggle]').onclick=()=>
-      allChosen&&replaceTarget===null?detach(list):attach(list);
-    card.querySelector('[data-a=del]').onclick=()=>
-      deleteInboxMedia(list,album?'این آلبوم':'این رسانه');
+    card.querySelector('[data-a=toggle]').onclick = () =>
+      allChosen && replaceTarget === null ? detach(list) : attach(list);
+    card.querySelector('[data-a=del]').onclick = () =>
+      deleteInboxMedia(list, t(album ? 'thisAlbum' : 'thisMedia'));
     inbox.appendChild(card);
   });
 }
-function guessKind(url){
-  const clean=url.split(/[?#]/)[0].toLowerCase();
-  if(/\.(jpe?g|png|webp|gif)$/.test(clean))return 'photo';
-  if(/\.(mp4|mov|webm|mkv)$/.test(clean))return 'video';
+function guessKind(url) {
+  const clean = url.split(/[?#]/)[0].toLowerCase();
+  if (/\.(jpe?g|png|webp|gif)$/.test(clean)) return 'photo';
+  if (/\.(mp4|mov|webm|mkv)$/.test(clean)) return 'video';
   return 'document';
 }
 
-/* ===== Channels ===== */
-function renderChannelChecks(el){
-  if(el.id!=='publishChannels'){el.innerHTML='';return;}
-  if(!data.channels.length){
-    el.innerHTML='<p class="help">هنوز کانالی نداری. <button class="small" id="goChannels">افزودن کانال</button></p>';
-    const b=$('goChannels');if(b)b.onclick=()=>switchTab('channels');
+/* ===== Channels (settings + publish picker) ===== */
+function renderPublishChannels() {
+  const el = $('publishChannels');
+  if (!data.channels.length) {
+    el.innerHTML = `<p class="help">${t('noChannelYet')} <button class="small" id="goChannels">${t('addChannelBtn')}</button></p>`;
+    const b = $('goChannels'); if (b) b.onclick = () => switchTab('settings');
     return;
   }
-  el.innerHTML='<div class="chips"></div>';
-  const wrap=el.firstChild;
-  data.channels.forEach(c=>{
-    const b=document.createElement('button');
-    const on=selectedChannels.has(String(c.id));
-    b.className=on?'on':'';b.textContent=(on?'✅ ':'')+(c.title||c.channel);
-    b.onclick=()=>{
-      if(on)selectedChannels.delete(String(c.id));
+  el.innerHTML = '<div class="chips"></div>';
+  const wrap = el.firstChild;
+  data.channels.forEach((c) => {
+    const b = document.createElement('button');
+    const on = selectedChannels.has(String(c.id));
+    b.className = on ? 'on' : ''; b.textContent = (on ? '✅ ' : '') + channelName(c);
+    b.onclick = () => {
+      if (on) selectedChannels.delete(String(c.id));
       else selectedChannels.add(String(c.id));
-      try{localStorage.setItem('selectedChannels',JSON.stringify(
-        data.channels.filter(x=>selectedChannels.has(String(x.id))).map(x=>x.channel)));}catch(e){}
-      renderChannelChecks(el);
+      try { localStorage.setItem('selectedChannels', JSON.stringify(
+        data.channels.filter((x) => selectedChannels.has(String(x.id))).map((x) => x.username))); } catch (e) {}
+      renderPublishChannels();
     };
     wrap.appendChild(b);
   });
 }
-function renderChannels(){
-  renderChannelChecks($('publishChannels'));
-  renderChannelChecks($('postsChannels'));
-  const list=$('channelList');
-  if(!data.channels.length){
-    list.innerHTML='<div class="empty">هنوز کانالی نیست؛ آیدی کانالت را بالا اضافه کن.</div>';
+function renderChannels() {
+  renderPublishChannels();
+  const list = $('channelList');
+  if (!data.channels.length) {
+    list.innerHTML = `<div class="empty">${t('noChannelsList')}</div>`;
     return;
   }
-  list.innerHTML='';
-  data.channels.forEach(c=>{
-    const card=document.createElement('div');card.className='card';
-    card.innerHTML=`<span class="ttl">${channelLabel(c)}</span>
-      <div class="actions"><button class="small danger" data-a="del">🗑 حذف کانال</button></div>`;
-    card.querySelector('[data-a=del]').onclick=async()=>{
-      if(!confirm('کانال «'+(c.title||c.channel)+'» از فهرستت حذف شود؟ پست‌های منتشرشده در کانال دست نمی‌خورند.'))return;
-      try{
-        await api('removeChannel',{channelId:c.id});
-        data.channels=data.channels.filter(x=>String(x.id)!==String(c.id));
+  list.innerHTML = '';
+  data.channels.forEach((c) => {
+    const card = document.createElement('div'); card.className = 'card';
+    card.innerHTML = `<span class="ttl">${channelLabel(c)}</span>
+      <div class="actions"><button class="small danger" data-a="del">${t('deleteChannel')}</button></div>`;
+    card.querySelector('[data-a=del]').onclick = async () => {
+      if (!confirm(t('confirmDeleteChannel', { channel: channelName(c) }))) return;
+      try {
+        await api('removeChannel', { channelId: c.id });
+        data.channels = data.channels.filter((x) => String(x.id) !== String(c.id));
         selectedChannels.delete(String(c.id));
-        renderChannels();toast('کانال حذف شد ✅');
-      }catch(e){toast(errText(e),true);}
+        renderChannels(); renderDashboard(); toast(t('channelDeleted'));
+      } catch (e) { toast(errText(e), true); }
     };
     list.appendChild(card);
   });
 }
+async function addChannelFrom(inputEl, msgEl) {
+  const channel = inputEl.value.trim().replace(/^(?:https?:\/\/)?(?:t\.me\/)?@?/, '@');
+  if (!/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(channel)) {
+    msgEl.textContent = t('channelIdBad'); return false;
+  }
+  msgEl.textContent = '';
+  const res = await api('addChannel', { channel });
+  if (res.channel && !data.channels.some((x) => String(x.id) === String(res.channel.id))) {
+    data.channels.push(res.channel); selectedChannels.add(String(res.channel.id));
+  }
+  inputEl.value = ''; renderChannels(); renderDashboard(); return true;
+}
 
 /* ===== Templates ===== */
-function templatePreview(content){
-  const c=sanitizeContent(content);
-  const first=c.caption?.text?{text:c.caption.text}
-    :c.blocks.find(b=>b.type==='text'&&b.text.trim());
-  const btns=c.blocks.filter(b=>b.type==='row').reduce((n,b)=>n+b.buttons.length,0);
-  return esc(first?first.text.trim().split('\n')[0]:'')
-    +(btns?' <span class="badge">'+faNum(btns)+' دکمه</span>':'');
+function postPreviewLine(content) {
+  const c = sanitizeContent(content);
+  const first = c.caption?.text ? { text: c.caption.text }
+    : c.blocks.find((b) => b.type === 'text' && b.text.trim());
+  const btns = c.blocks.filter((b) => b.type === 'row').reduce((n, b) => n + b.buttons.length, 0);
+  return esc(first ? first.text.trim().split('\n')[0] : '')
+    + (btns ? ' <span class="badge">' + t('buttonsCount', { n: num(btns) }) + '</span>' : '');
 }
-function templateFullPreview(content){
-  const c=sanitizeContent(content);
-  const text=(c.caption?.text||c.blocks.filter(b=>b.type==='text').map(b=>b.text.trim()).filter(Boolean).join('\n\n'));
-  const btns=c.blocks.filter(b=>b.type==='row').flatMap(b=>b.buttons.map(x=>x.text)).filter(Boolean);
-  return esc(text.slice(0,420))+(btns.length?'\n\n🔘 '+esc(btns.join(' · ')):'');
+function templateFullPreview(content) {
+  const c = sanitizeContent(content);
+  const text = (c.caption?.text || c.blocks.filter((b) => b.type === 'text').map((b) => b.text.trim()).filter(Boolean).join('\n\n'));
+  const btns = c.blocks.filter((b) => b.type === 'row').flatMap((b) => b.buttons.map((x) => x.text)).filter(Boolean);
+  return esc(text.slice(0, 420)) + (btns.length ? '\n\n🔘 ' + esc(btns.join(' · ')) : '');
 }
-function useTemplate(t){
-  if(hasWork()&&!confirm('قالب «'+t.name+'» جای پست فعلی سازنده می‌نشیند. پست فعلی ذخیره‌شده در «پست‌های من» می‌ماند. ادامه می‌دهی؟'))return;
-  editing=null;replaceTarget=null;
-  current={postId:null,title:t.name||'',source:null,note:null,content:sanitizeContent(t.content)};
+function useTemplate(tpl) {
+  if (hasWork() && !confirm(t('confirmUseTemplate', { name: tpl.name }))) return;
+  editing = null; replaceTarget = null;
+  current = { postId:null, title:tpl.name || '', source:null, note:null, content:sanitizeContent(tpl.content) };
   renderImportNote();
-  $('postTitle').value=current.title;
-  dirty=true;renderEditBar();renderBlocks();renderMedia();renderPreview();renderSaveStat();renderChannelChecks($('publishChannels'));
+  dirty = true; renderEditBar(); renderBlocks(); renderMedia(); renderPreview(); renderSaveStat(); renderPublishChannels();
   switchTab('build');
-  toast('قالب آماده است؛ فقط جاهای خالی را پر کن ✅');
+  toast(t('templateReady'));
 }
-function renderTemplateChips(){
-  const wrap=$('templateChips');if(!wrap)return;wrap.innerHTML='';
-  const all=[...data.readyTemplates,...data.templates];
-  if(!all.length)return;
-  const label=document.createElement('span');label.className='help';label.textContent='قالب:';wrap.appendChild(label);
-  all.slice(0,8).forEach(t=>{
-    const b=document.createElement('button');b.textContent=(t.icon?t.icon+' ':'')+t.name;
-    b.onclick=()=>useTemplate(t);wrap.appendChild(b);
-  });
-  const more=document.createElement('button');more.textContent='همه قالب‌ها ←';
-  more.onclick=()=>switchTab('templates');wrap.appendChild(more);
-}
-function templateCard(t,personal){
-  const card=document.createElement('div');card.className='tpl';
-  card.innerHTML=`<div class="ic">${esc(t.icon||'⭐')}</div>
-    <div class="ttl">${esc(t.name)}</div>
-    ${t.description?`<div class="help">${esc(t.description)}</div>`:''}
-    <div class="prev">${templateFullPreview(t.content)}</div>
+function templateCard(tpl, personal) {
+  const card = document.createElement('div'); card.className = 'tpl';
+  card.innerHTML = `<div class="ic">${esc(tpl.icon || '⭐')}</div>
+    <div class="ttl">${esc(tpl.name)}</div>
+    ${tpl.description ? `<div class="help">${esc(tpl.description)}</div>` : ''}
+    <div class="prev">${templateFullPreview(tpl.content)}</div>
     <div class="actions">
-      <button class="primary" data-a="use">استفاده از قالب</button>
-      ${personal?`<button data-a="rename">✏️ تغییر نام</button>
-      <button data-a="dup">⧉ کپی</button>
-      <button class="danger" data-a="del">🗑 حذف</button>`:''}
+      <button class="primary" data-a="use">${t('useTemplate')}</button>
+      ${personal ? `<button data-a="rename">${t('rename')}</button>
+      <button data-a="dup">${t('duplicate')}</button>
+      <button class="danger" data-a="del">${t('delete')}</button>` : ''}
     </div>`;
-  card.querySelector('[data-a=use]').onclick=()=>useTemplate(t);
-  if(personal){
-    card.querySelector('[data-a=rename]').onclick=async()=>{
-      const name=prompt('نام جدید قالب:',t.name);
-      if(!name||!name.trim()||name.trim()===t.name)return;
-      try{
-        const res=await api('renameTemplate',{templateId:t.id,name:name.trim()});
-        if(res.template)Object.assign(t,res.template);
-        renderTemplates();toast('نام قالب عوض شد ✅');
-      }catch(e){toast(errText(e),true);}
+  card.querySelector('[data-a=use]').onclick = () => useTemplate(tpl);
+  if (personal) {
+    card.querySelector('[data-a=rename]').onclick = async () => {
+      const name = prompt(t('renamePrompt'), tpl.name);
+      if (!name || !name.trim() || name.trim() === tpl.name) return;
+      try {
+        const res = await api('renameTemplate', { templateId: tpl.id, name: name.trim() });
+        if (res.template) Object.assign(tpl, res.template);
+        renderTemplates(); toast(t('templateRenamed'));
+      } catch (e) { toast(errText(e), true); }
     };
-    card.querySelector('[data-a=dup]').onclick=async()=>{
-      try{
-        const res=await api('duplicateTemplate',{templateId:t.id});
-        if(res.template)data.templates.unshift(res.template);
-        renderTemplates();toast('کپی قالب ساخته شد ✅');
-      }catch(e){toast(errText(e),true);}
+    card.querySelector('[data-a=dup]').onclick = async () => {
+      try {
+        const res = await api('duplicateTemplate', { templateId: tpl.id });
+        if (res.template) data.templates.unshift(res.template);
+        renderTemplates(); toast(t('templateCopied'));
+      } catch (e) { toast(errText(e), true); }
     };
-    card.querySelector('[data-a=del]').onclick=async()=>{
-      if(!confirm('قالب «'+t.name+'» حذف شود؟'))return;
-      try{
-        await api('deleteTemplate',{templateId:t.id});
-        data.templates=data.templates.filter(x=>String(x.id)!==String(t.id));
-        renderTemplates();toast('قالب حذف شد ✅');
-      }catch(e){toast(errText(e),true);}
+    card.querySelector('[data-a=del]').onclick = async () => {
+      if (!confirm(t('confirmDeleteTemplate', { name: tpl.name }))) return;
+      try {
+        await api('deleteTemplate', { templateId: tpl.id });
+        data.templates = data.templates.filter((x) => String(x.id) !== String(tpl.id));
+        renderTemplates(); toast(t('templateDeleted'));
+      } catch (e) { toast(errText(e), true); }
     };
   }
   return card;
 }
-function renderTemplates(){
-  renderTemplateChips();
-  const q=($('templateSearch')?.value||'').trim();
-  const match=t=>!q||(t.name+' '+(t.description||'')).includes(q);
-  const ready=$('readyTemplates');ready.innerHTML='';
-  const readyList=data.readyTemplates.filter(match);
-  if(!readyList.length)ready.innerHTML='<div class="empty">قالبی پیدا نشد.</div>';
-  readyList.forEach(t=>ready.appendChild(templateCard(t,false)));
-  const mine=$('myTemplates');mine.innerHTML='';
-  const mineList=data.templates.filter(match);
-  if(!mineList.length)mine.innerHTML='<div class="empty">هنوز قالب شخصی نداری؛ پست فعلی سازنده را بالا ذخیره کن.</div>';
-  mineList.forEach(t=>mine.appendChild(templateCard(t,true)));
+function renderTemplates() {
+  const q = ($('templateSearch')?.value || '').trim().toLowerCase();
+  const match = (tpl) => !q || (tpl.name + ' ' + (tpl.description || '')).toLowerCase().includes(q);
+  const ready = $('readyTemplates'); ready.innerHTML = '';
+  const readyList = data.readyTemplates.filter(match);
+  if (!readyList.length) ready.innerHTML = `<div class="empty">${t('noTemplateFound')}</div>`;
+  readyList.forEach((tpl) => ready.appendChild(templateCard(tpl, false)));
+  const mine = $('myTemplates'); mine.innerHTML = '';
+  const mineList = data.templates.filter(match);
+  if (!mineList.length) mine.innerHTML = `<div class="empty">${t('noMyTemplates')}</div>`;
+  mineList.forEach((tpl) => mine.appendChild(templateCard(tpl, true)));
 }
 
-/* ===== My posts ===== */
-const POST_STATUS={draft:['پیش‌نویس','grey'],published:['منتشرشده','ok']};
-const PUB_STATUS={published:['منتشرشده','ok'],deleted:['حذف‌شده','grey'],
-  failed:['ناموفق','bad'],edited:['ویرایش‌شده','']};
-function statusBadge(map,status){
-  const [label,cls]=map[status]||[status||'','grey'];
-  return label?`<span class="badge ${cls}">${esc(label)}</span>`:'';
+/* ===== Dashboard (home) ===== */
+// Only live publications exist client-side: the server purges
+// deleted rows and never returns them, and every delete below
+// removes the item from state before re-rendering.
+const livePubs = (postId) => data.publications.filter(
+  (x) => String(x.postId) === String(postId) && x.status === 'published');
+function renderImportNote() {
+  const el = $('importNote');
+  const lines = [current.source ? '📩 ' + current.source : null, current.note].filter(Boolean);
+  el.classList.toggle('hidden', !lines.length);
+  el.textContent = lines.join('\n');
 }
-function renderImportNote(){
-  const el=$('importNote');
-  const lines=[current.source?'📩 '+current.source:null,current.note].filter(Boolean);
-  el.classList.toggle('hidden',!lines.length);
-  el.textContent=lines.join('\n');
-}
-function loadPost(post,pubId){
-  if(hasWork()&&String(current.postId)!==String(post.id)
-    &&!confirm('پست «'+(post.title||'بدون عنوان')+'» در سازنده باز شود؟ تغییرات ذخیره‌نشده پست فعلی از بین می‌رود.'))return;
-  const pubs=data.publications.filter(x=>String(x.postId)===String(post.id)&&x.status==='published');
-  editing=pubs.length?{postId:post.id,
-    pubIds:new Set(pubId?[String(pubId)]:pubs.map(x=>String(x.id))),
-    snapshot:structuredClone({title:post.title||'',content:sanitizeContent(post.content)})}:null;
-  current={postId:post.id,title:post.title||'',source:post.source||null,
-    note:post.note||null,content:sanitizeContent(post.content)};
-  replaceTarget=null;renderImportNote();
-  $('mediaDetails').open=current.content.media.items.length>0;
-  $('postTitle').value=current.title;
-  $('fullText').value='';
-  dirty=false;clearTimeout(autosaveTimer);
-  renderEditBar();renderBlocks();renderMedia();renderPreview();renderSaveStat();
-  renderChannelChecks($('publishChannels'));
+function loadPost(post, pubId) {
+  if (hasWork() && String(current.postId) !== String(post.id)
+    && !confirm(t('confirmOpenPost', { title: post.title || t('untitled') }))) return;
+  const pubs = livePubs(post.id);
+  editing = pubs.length ? { postId: post.id,
+    pubIds: new Set(pubId ? [String(pubId)] : pubs.map((x) => String(x.id))),
+    snapshot: structuredClone({ title: post.title || '', content: sanitizeContent(post.content) }) } : null;
+  current = { postId: post.id, title: post.title || '', source: post.source || null,
+    note: post.note || null, content: sanitizeContent(post.content) };
+  replaceTarget = null; renderImportNote();
+  $('mediaDetails').open = current.content.media.items.length > 0;
+  $('fullText').value = '';
+  dirty = false; clearTimeout(autosaveTimer);
+  renderEditBar(); renderBlocks(); renderMedia(); renderPreview(); renderSaveStat();
+  renderPublishChannels();
   switchTab('build');
-  toast(editing?'در حال ویرایش پست منتشرشده ✏️':'پیش‌نویس باز شد ✏️');
+  toast(t(editing ? 'toastEditing' : 'toastDraftOpened'));
 }
-function renderEditBar(){
-  const bar=$('editBar');
-  const on=!!editing;
-  bar.classList.toggle('hidden',!on);
-  $('editActions').classList.toggle('hidden',!on);
-  $('publishBtn').classList.toggle('hidden',on);
-  $('publishTitle').textContent=on?'۳. اعمال ویرایش':'۳. انتشار';
-  if(!on){bar.innerHTML='';return;}
-  const pubs=data.publications.filter(x=>String(x.postId)===String(editing.postId)&&x.status==='published');
-  bar.innerHTML='<b>✏️ در حال ویرایش پست منتشرشده</b><div class="help">تغییرها را ببین، بعد «ذخیره و اعمال روی پست» را بزن. کانال‌هایی که ویرایش رویشان اعمال شود:</div><div class="chips" id="editPubs"></div>';
-  const wrap=bar.querySelector('#editPubs');
-  pubs.forEach(pub=>{
-    const b=document.createElement('button');
-    const sel=editing.pubIds.has(String(pub.id));
-    b.className=sel?'on':'';b.textContent=(sel?'✅ ':'')+(pub.channel||'کانال');
-    b.onclick=()=>{sel?editing.pubIds.delete(String(pub.id)):editing.pubIds.add(String(pub.id));renderEditBar();};
+function renderEditBar() {
+  const bar = $('editBar');
+  const on = !!editing;
+  bar.classList.toggle('hidden', !on);
+  $('editActions').classList.toggle('hidden', !on);
+  $('publishBtn').classList.toggle('hidden', on);
+  $('publishTitle').textContent = t(on ? 'editStep' : 'publishStep');
+  if (!on) { bar.innerHTML = ''; return; }
+  const pubs = livePubs(editing.postId);
+  bar.innerHTML = `<b>${t('editingPublished')}</b><div class="help">${t('editingHelp')}</div><div class="chips" id="editPubs"></div>`;
+  const wrap = bar.querySelector('#editPubs');
+  pubs.forEach((pub) => {
+    const b = document.createElement('button');
+    const sel = editing.pubIds.has(String(pub.id));
+    b.className = sel ? 'on' : '';
+    b.textContent = (sel ? '✅ ' : '') + (pub.channelTitle || pub.channelUsername || t('channelWord'));
+    b.onclick = () => { sel ? editing.pubIds.delete(String(pub.id)) : editing.pubIds.add(String(pub.id)); renderEditBar(); };
     wrap.appendChild(b);
   });
 }
-function upsertPublication(pub){
-  const at=data.publications.findIndex(x=>String(x.id)===String(pub.id));
-  if(at>=0)data.publications[at]=pub;else data.publications.unshift(pub);
+function upsertPublication(pub) {
+  if (pub.status !== 'published') return;
+  const at = data.publications.findIndex((x) => String(x.id) === String(pub.id));
+  if (at >= 0) data.publications[at] = pub; else data.publications.unshift(pub);
 }
-function showEditResults(results){
-  $('publishResults').innerHTML=(results||[]).map(r=>r.ok
-    ?`<div class="result ok">✅ در «${esc(r.channel||'کانال')}» ویرایش شد.${r.url?` <a href="${esc(r.url)}" target="_blank" rel="noopener">دیدن پست</a>`:''}</div>`
-    :`<div class="result bad">⚠️ در «${esc(r.channel||'کانال')}» ویرایش نشد: ${esc(r.error||'خطای نامشخص')}</div>`).join('');
+function showEditResults(results) {
+  $('publishResults').innerHTML = (results || []).map((r) => r.ok
+    ? `<div class="result ok">${t('editOk', { channel: esc(r.channel || t('channelWord')) })}${r.url ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">${t('viewPost')}</a>` : ''}</div>`
+    : `<div class="result bad">${t('editBad', { channel: esc(r.channel || t('channelWord')), error: esc(r.error || t('unknownError')) })}</div>`).join('');
 }
-async function applyCurrentEdit(){
-  if(!editing)return;
-  const problem=validateForPublish(collectContent());
-  if(problem){toast('⚠️ '+problem,true);return;}
-  if(!editing.pubIds.size){toast('دست‌کم یک کانال را برای اعمال ویرایش انتخاب کن.',true);return;}
-  const btn=$('applyEditBtn');btn.disabled=true;
-  try{
+async function applyCurrentEdit() {
+  if (!editing) return;
+  const problem = validateForPublish(collectContent());
+  if (problem) { toast('⚠️ ' + problem, true); return; }
+  if (!editing.pubIds.size) { toast(t('pickEditChannel'), true); return; }
+  const btn = $('applyEditBtn'); btn.disabled = true;
+  try {
     clearTimeout(autosaveTimer);
-    const res=await api('applyEdits',{postId:editing.postId,
-      title:current.title.trim()||'پست',content:collectContent(),
-      publicationIds:[...editing.pubIds].map(Number)});
-    if(res.post){upsertPost(res.post);current.title=res.post.title;}
-    (res.publications||[]).forEach(upsertPublication);
-    dirty=false;showEditResults(res.results);renderPosts();renderSaveStat();
-    const ok=(res.results||[]).filter(r=>r.ok).length;
-    toast(ok===res.results.length?'ویرایش روی همه کانال‌ها اعمال شد ✅':'ویرایش در '+faNum(ok)+' کانال اعمال شد؛ بقیه را ببین.',ok!==res.results.length);
-  }catch(e){toast(errText(e),true);}
-  finally{btn.disabled=false;}
+    const res = await api('applyEdits', { postId: editing.postId,
+      title: current.title.trim() || t('newPostTitle'), content: collectContent(),
+      publicationIds: [...editing.pubIds].map(Number) });
+    if (res.post) { upsertPost(res.post); current.title = res.post.title; }
+    (res.publications || []).forEach(upsertPublication);
+    dirty = false; showEditResults(res.results); renderDashboard(); renderSaveStat();
+    const ok = (res.results || []).filter((r) => r.ok).length;
+    toast(ok === res.results.length ? t('editAppliedAll') : t('editAppliedSome', { n: num(ok) }), ok !== res.results.length);
+  } catch (e) { toast(errText(e), true); }
+  finally { btn.disabled = false; }
 }
-function renderPosts(){
-  const list=$('postList');
-  if(!data.posts.length){
-    list.innerHTML='<div class="empty">هنوز پستی نداری؛ «ساخت پست جدید» را بزن.</div>';
+function renderDashboard() {
+  const drafts = data.posts.filter((post) => !livePubs(post.id).length);
+  $('statChannelsN').textContent = num(data.channels.length);
+  $('statDraftsN').textContent = num(drafts.length);
+  $('statPublishedN').textContent = num(data.publications.filter((x) => x.status === 'published').length);
+  const noChannel = $('noChannelCard');
+  noChannel.classList.toggle('hidden', data.channels.length > 0);
+  if (!data.channels.length) {
+    noChannel.innerHTML = `<b>${t('noChannelTitle')}</b><br>${t('noChannelBody')}<br>`
+      + `<button id="noChannelGo" class="primary" style="margin-top:8px">${t('goSettings')}</button>`;
+    $('noChannelGo').onclick = () => switchTab('settings');
+  }
+  document.querySelectorAll('#postFilters button').forEach((b) =>
+    b.classList.toggle('on', b.dataset.filter === postFilter));
+  const list = $('postList');
+  const q = ($('postSearch')?.value || '').trim().toLowerCase();
+  const posts = [...data.posts]
+    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
+    .filter((post) => {
+      const published = livePubs(post.id).length > 0;
+      if (postFilter === 'draft' && published) return false;
+      if (postFilter === 'published' && !published) return false;
+      if (!q) return true;
+      const hay = (post.title + ' ' + (post.source || '') + ' '
+        + (post.content?.caption?.text || '')
+        + ' ' + (post.content?.blocks || []).filter((b) => b.type === 'text').map((b) => b.text).join(' ')).toLowerCase();
+      return hay.includes(q);
+    });
+  if (!posts.length) {
+    list.innerHTML = `<div class="empty">${t(data.posts.length ? 'noPostsFound' : 'noPosts')}</div>`;
     return;
   }
-  list.innerHTML='';
-  const posts=[...data.posts].sort((a,b)=>
-    String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
-  posts.forEach(post=>{
-    const pubs=data.publications.filter(p=>String(p.postId)===String(post.id));
-    const card=document.createElement('div');card.className='card';
-    card.innerHTML=`<span class="ttl">${esc(post.title||'بدون عنوان')}</span>
-      ${statusBadge(POST_STATUS,post.status)}
-      ${post.source?'<span class="badge">📩 '+esc(post.source)+'</span>':''}
-      ${post.content?.media?.items?.length?'<span class="badge">'+(post.content.media.items.length>1?'🖼 آلبوم '+faNum(post.content.media.items.length)+'تایی':esc(KIND_FA[post.content.media.items[0].kind]||'رسانه'))+'</span>':''}
-      ${String(current.postId)===String(post.id)?'<span class="badge">در سازنده باز است</span>':''}
-      <div class="help">${templatePreview(post.content)}</div>
-      ${post.updatedAt?`<div class="help">آخرین تغییر: ${esc(fmtDate(post.updatedAt))}</div>`:''}
+  list.innerHTML = '';
+  posts.forEach((post) => {
+    const pubs = livePubs(post.id);
+    const card = document.createElement('div'); card.className = 'card';
+    card.innerHTML = `<span class="ttl">${esc(post.title || t('untitled'))}</span>
+      <span class="badge ${pubs.length ? 'ok' : 'grey'}">${t(pubs.length ? 'publishedBadge' : 'draftBadge')}</span>
+      ${post.source ? '<span class="badge">📩 ' + esc(post.source) + '</span>' : ''}
+      ${post.content?.media?.items?.length ? '<span class="badge">' + (post.content.media.items.length > 1 ? t('albumBadge', { n: num(post.content.media.items.length) }) : esc(kindLabel(post.content.media.items[0].kind))) + '</span>' : ''}
+      ${String(current.postId) === String(post.id) ? `<span class="badge">${t('inBuilder')}</span>` : ''}
+      <div class="help">${postPreviewLine(post.content)}</div>
+      ${post.updatedAt ? `<div class="help">${t('lastChange', { date: esc(fmtDate(post.updatedAt)) })}</div>` : ''}
       <div class="actions">
-        <button class="small" data-a="load">✏️ باز کردن و ویرایش</button>
-        <button class="small" data-a="publish">🚀 انتشار در کانال‌های انتخاب‌شده</button>
-        ${post.status==='draft'?'<button class="small danger" data-a="del">🗑 حذف پیش‌نویس</button>':''}
+        <button class="small" data-a="load">${t('openEdit')}</button>
+        <button class="small" data-a="publish">${t('publishBtn')}</button>
+        ${!pubs.length ? `<button class="small danger" data-a="del">${t('deleteDraft')}</button>` : ''}
       </div>
-      ${pubs.some(x=>x.status==='published')?`<details class="quickedit"><summary>⚡ ویرایش سریع متن</summary>
-        <textarea data-q="text">${esc(post.content.caption?.text||post.content.blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n\n'))}</textarea>
-        <button class="primary" data-q="apply" style="width:100%;margin-top:8px">ذخیره و اعمال روی همه کانال‌ها</button></details>`:''}
       <div class="pubs"></div>`;
-    card.querySelector('[data-a=load]').onclick=()=>loadPost(post);
-    card.querySelector('[data-a=publish]').onclick=()=>publishPost(post);
-    const del=card.querySelector('[data-a=del]');
-    if(del)del.onclick=async()=>{
-      if(!confirm('پیش‌نویس «'+(post.title||'بدون عنوان')+'» حذف شود؟'))return;
-      try{
-        await api('deleteDraft',{postId:post.id});
-        data.posts=data.posts.filter(x=>String(x.id)!==String(post.id));
-        if(String(current.postId)===String(post.id))resetBuilder(false);
-        renderPosts();toast('پیش‌نویس حذف شد ✅');
-      }catch(e){toast(errText(e),true);}
+    card.querySelector('[data-a=load]').onclick = () => loadPost(post);
+    card.querySelector('[data-a=publish]').onclick = () => publishPost(post);
+    const del = card.querySelector('[data-a=del]');
+    if (del) del.onclick = async () => {
+      if (!confirm(t('confirmDeleteDraft', { title: post.title || t('untitled') }))) return;
+      try {
+        await api('deleteDraft', { postId: post.id });
+        data.posts = data.posts.filter((x) => String(x.id) !== String(post.id));
+        data.publications = data.publications.filter((x) => String(x.postId) !== String(post.id));
+        data.media = data.media.filter((m) => String(m.postId) !== String(post.id));
+        if (String(current.postId) === String(post.id)) resetBuilder(false);
+        renderDashboard(); renderMedia(); toast(t('draftDeleted'));
+      } catch (e) { toast(errText(e), true); }
     };
-    const qApply=card.querySelector('[data-q=apply]');
-    if(qApply)qApply.onclick=async()=>{
-      const text=card.querySelector('[data-q=text]').value;
-      if(!text.trim()){toast('متن خالی نمی‌شود.',true);return;}
-      qApply.disabled=true;
-      try{
-        const content=sanitizeContent(post.content);
-        if(content.media.items.length){
-          content.caption={text};
-          content.blocks=content.blocks.filter(b=>b.type!=='text'
-            ||/^#[\w@]+$/.test(b.text.trim()));
-        }
-        let placed=false;
-        content.blocks=content.blocks.map(b=>{
-          if(b.type!=='text')return b;
-          if(!placed){placed=true;return{type:'text',text};}
-          return /^#[\w@]+$/.test(b.text.trim())?b:{type:'text',text:''};
-        }).filter(b=>b.type!=='text'||b.text.trim());
-        const ids=pubs.filter(x=>x.status==='published').map(x=>x.id);
-        const res=await api('applyEdits',{postId:post.id,title:post.title,content,publicationIds:ids});
-        if(res.post)upsertPost(res.post);
-        (res.publications||[]).forEach(upsertPublication);
-        showEditResults(res.results);
-        renderPosts();
-        toast((res.results||[]).every(r=>r.ok)?'ویرایش روی کانال‌ها اعمال شد ✅':'بعضی کانال‌ها ویرایش نشدند؛ نتیجه را ببین.',!(res.results||[]).every(r=>r.ok));
-      }catch(e){toast(errText(e),true);}
-      finally{qApply.disabled=false;}
-    };
-    const pubsEl=card.querySelector('.pubs');
-    pubs.forEach(pub=>{
-      const div=document.createElement('div');div.className='pub';
-      div.innerHTML=`<span class="ttl">📣 ${esc(pub.channel||'')}</span>
-        ${statusBadge(PUB_STATUS,pub.status)}
-        ${pub.createdAt?`<div class="help">${esc(fmtDate(pub.createdAt))}</div>`:''}
+    const pubsEl = card.querySelector('.pubs');
+    pubs.forEach((pub) => {
+      const div = document.createElement('div'); div.className = 'pub';
+      const name = pub.channelTitle || pub.channelUsername || t('channelWord');
+      div.innerHTML = `<span class="ttl">📣 ${esc(name)}</span>
+        <span class="badge ok">${t('publishedBadge')}</span>
+        ${pub.publishedAt ? `<div class="help">${esc(fmtDate(pub.publishedAt))}</div>` : ''}
         <div class="actions">
-          ${pub.url&&/^https?:\/\//.test(pub.url)?`<a class="btn" href="${esc(pub.url)}" target="_blank" rel="noopener">👀 دیدن در کانال</a>`:''}
-          <button class="small" data-a="edit">✏️ ویرایش این پست</button>
-          <button class="small danger" data-a="delpub">🗑 حذف از کانال</button>
-        </div>
-        `;
-      div.querySelector('[data-a=edit]').onclick=()=>loadPost(post,pub.id);
-      div.querySelector('[data-a=delpub]').onclick=async()=>{
-        if(!confirm('این پست از کانال «'+(pub.channel||'')+'» حذف شود؟ خود پست در فهرستت می‌ماند.'))return;
-        try{
-          await api('deletePublication',{publicationId:pub.id});
-          data.publications=data.publications.filter(x=>String(x.id)!==String(pub.id));
-          renderPosts();toast('از کانال حذف شد ✅');
-        }catch(e){toast(errText(e),true);}
+          ${pub.url && /^https?:\/\//.test(pub.url) ? `<a class="btn" href="${esc(pub.url)}" target="_blank" rel="noopener">${t('viewInChannel')}</a>` : ''}
+          <button class="small" data-a="edit">${t('editThisPost')}</button>
+          <button class="small danger" data-a="delpub">${t('deleteFromChannel')}</button>
+        </div>`;
+      div.querySelector('[data-a=edit]').onclick = () => loadPost(post, pub.id);
+      div.querySelector('[data-a=delpub]').onclick = async () => {
+        if (!confirm(t('confirmDeletePub', { channel: name }))) return;
+        try {
+          const res = await api('deletePublication', { publicationId: pub.id });
+          data.publications = data.publications.filter((x) => String(x.id) !== String(pub.id));
+          if (res.post) upsertPost(res.post);
+          if (editing) editing.pubIds.delete(String(pub.id));
+          renderDashboard(); renderEditBar(); toast(t('pubDeleted'));
+        } catch (e) { toast(errText(e), true); }
       };
       pubsEl.appendChild(div);
     });
@@ -1307,258 +1581,285 @@ function renderPosts(){
 }
 
 /* ===== Save & publish ===== */
-function upsertPost(post){
-  if(!post||post.id===undefined)return;
-  const at=data.posts.findIndex(x=>String(x.id)===String(post.id));
-  if(at>=0)data.posts[at]={...data.posts[at],...post};
+function upsertPost(post) {
+  if (!post || post.id === undefined) return;
+  const at = data.posts.findIndex((x) => String(x.id) === String(post.id));
+  if (at >= 0) data.posts[at] = { ...data.posts[at], ...post };
   else data.posts.unshift(post);
 }
-async function savePost(manual){
-  if(saving)return null;
-  if(!hasWork()){
-    if(manual)toast('اول چیزی بنویس؛ پست خالی ذخیره نمی‌شود.',true);
+async function savePost(manual) {
+  if (saving) return null;
+  if (!hasWork()) {
+    if (manual) toast(t('emptySave'), true);
     return null;
   }
-  saving=true;renderSaveStat();
-  try{
-    const res=await api('savePost',{
-      ...(current.postId?{postId:current.postId}:{}),
-      title:(current.title.trim()||((collectContent().caption?.text||collectContent().blocks.find(b=>b.type==='text'&&b.text.trim())?.text||'پست جدید').trim().split('\n')[0]).slice(0,80)),content:collectContent()});
-    if(res.post){current.postId=res.post.id;upsertPost(res.post);}
-    dirty=false;
-    if(manual)toast('پیش‌نویس ذخیره شد ✅');
-    renderPosts();
-    return res.post||null;
-  }catch(e){
-    toast(errText(e),true);
-    if(manual)throw e;
+  saving = true; renderSaveStat();
+  try {
+    const content = collectContent();
+    const title = current.title.trim()
+      || ((content.caption?.text
+        || content.blocks.find((b) => b.type === 'text' && b.text.trim())?.text
+        || t('newPostTitle')).trim().split('\n')[0]).slice(0, 80);
+    const res = await api('savePost', {
+      ...(current.postId ? { postId: current.postId } : {}),
+      title, content });
+    if (res.post) { current.postId = res.post.id; current.title = res.post.title; upsertPost(res.post); }
+    dirty = false;
+    if (manual) toast(t('draftSaved'));
+    renderDashboard();
+    return res.post || null;
+  } catch (e) {
+    toast(errText(e), true);
+    if (manual) throw e;
     return null;
-  }finally{saving=false;renderSaveStat();}
+  } finally { saving = false; renderSaveStat(); }
 }
-function showPublishResults(results){
-  const box=$('publishResults');
-  box.innerHTML=(results||[]).map(r=>{
-    const c=data.channels.find(x=>String(x.id)===String(r.channelId));
-    const name=esc(c?(c.title||c.channel):('کانال '+r.channelId));
+function showPublishResults(results) {
+  $('publishResults').innerHTML = (results || []).map((r) => {
+    const c = data.channels.find((x) => String(x.id) === String(r.channelId));
+    const name = esc(c ? channelName(c) : t('channelWord') + ' ' + r.channelId);
     return r.ok
-      ?`<div class="result ok">✅ در «${name}» منتشر شد.${r.url&&/^https?:\/\//.test(r.url)?` <a href="${esc(r.url)}" target="_blank" rel="noopener">دیدن پست</a>`:''}</div>`
-      :`<div class="result bad">⚠️ در «${name}» منتشر نشد: ${esc(r.error||'خطای نامشخص')}</div>`;
+      ? `<div class="result ok">${t('publishOk', { channel: name })}${r.url && /^https?:\/\//.test(r.url) ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">${t('viewPost')}</a>` : ''}</div>`
+      : `<div class="result bad">${t('publishBad', { channel: name, error: esc(r.error || t('unknownError')) })}</div>`;
   }).join('');
 }
-async function doPublish(postId){
-  const channelIds=data.channels
-    .filter(c=>selectedChannels.has(String(c.id))).map(c=>c.id);
-  if(!channelIds.length){
-    toast('اول دست‌کم یک کانال را انتخاب کن.',true);
-    return null;
-  }
-  const res=await api('publish',{postId,channelIds});
-  if(res.post)upsertPost(res.post);
-  if(Array.isArray(res.publications)){
-    for(const pub of res.publications){
-      const at=data.publications.findIndex(x=>String(x.id)===String(pub.id));
-      if(at>=0)data.publications[at]=pub;else data.publications.unshift(pub);
-    }
-  }
+async function doPublish(postId) {
+  const channelIds = data.channels
+    .filter((c) => selectedChannels.has(String(c.id))).map((c) => c.id);
+  if (!channelIds.length) { toast(t('pickChannelFirst'), true); return null; }
+  const res = await api('publish', { postId, channelIds });
+  if (res.post) upsertPost(res.post);
+  if (Array.isArray(res.publications)) res.publications.forEach(upsertPublication);
   showPublishResults(res.results);
-  renderPosts();
-  const ok=(res.results||[]).filter(r=>r.ok).length;
-  toast(ok?'در '+faNum(ok)+' کانال منتشر شد 🚀':'انتشار انجام نشد؛ نتیجه‌ها را ببین.',!ok);
+  renderDashboard();
+  const ok = (res.results || []).filter((r) => r.ok).length;
+  toast(ok ? t('publishedIn', { n: num(ok) }) : t('publishFailed'), !ok);
   return res;
 }
-async function publishCurrent(){
-  const problem=validateForPublish(collectContent());
-  if(problem){toast('⚠️ '+problem,true);return;}
-  const btn=$('publishBtn');btn.disabled=true;
-  try{
-    await savePost(false); // publish flow saves first
-    if(!current.postId)throw new Error('ذخیره پیش‌نویس انجام نشد؛ اول ذخیره کن.');
+async function publishCurrent() {
+  const problem = validateForPublish(collectContent());
+  if (problem) { toast('⚠️ ' + problem, true); return; }
+  const btn = $('publishBtn'); btn.disabled = true;
+  try {
+    await savePost(false);
+    if (!current.postId) throw new Error(t('saveFailedFirst'));
     await doPublish(current.postId);
-  }catch(e){toast(errText(e),true);}
-  finally{btn.disabled=false;}
+  } catch (e) { toast(errText(e), true); }
+  finally { btn.disabled = false; }
 }
-async function publishPost(post){
-  const btns=document.querySelectorAll('#postList [data-a=publish]');
-  btns.forEach(b=>b.disabled=true);
-  try{
-    if(String(current.postId)===String(post.id)&&dirty){
-      const problem=validateForPublish(collectContent());
-      if(problem){toast('⚠️ '+problem,true);return;}
+async function publishPost(post) {
+  const btns = document.querySelectorAll('#postList [data-a=publish]');
+  btns.forEach((b) => b.disabled = true);
+  try {
+    if (String(current.postId) === String(post.id) && dirty) {
+      const problem = validateForPublish(collectContent());
+      if (problem) { toast('⚠️ ' + problem, true); return; }
       await savePost(false);
     }
-    await doPublish(post.id);
-  }catch(e){toast(errText(e),true);}
-  finally{btns.forEach(b=>b.disabled=false);}
+    const res = await doPublish(post.id);
+    if (res) switchTab('build');
+  } catch (e) { toast(errText(e), true); }
+  finally { btns.forEach((b) => b.disabled = false); }
 }
-function resetBuilder(confirmFirst=true){
-  if(confirmFirst&&!confirm('همه‌چیز پاک می‌شود: عنوان، متن، دکمه‌ها، رسانه‌ها و کادر متن کامل. پیش‌نویس ذخیره‌شده در «پست‌های من» می‌ماند. شروع از اول؟'))return false;
-  editing=null;replaceTarget=null;
-  current={postId:null,title:'',source:null,note:null,content:emptyContent()};
+function resetBuilder(confirmFirst = true) {
+  if (confirmFirst && !confirm(t('confirmClear'))) return false;
+  editing = null; replaceTarget = null;
+  current = { postId:null, title:'', source:null, note:null, content:emptyContent() };
   renderImportNote();
-  $('postTitle').value='';$('fullText').value='';renderEditBar();
-  $('splitMsg').textContent='';$('mediaMsg').textContent='';
-  $('publishResults').innerHTML='';
-  dirty=false;clearTimeout(autosaveTimer);
-  renderBlocks();renderMedia();renderPreview();renderSaveStat();renderPosts();
+  $('fullText').value = ''; renderEditBar();
+  $('splitMsg').textContent = ''; $('mediaMsg').textContent = '';
+  $('publishResults').innerHTML = '';
+  dirty = false; clearTimeout(autosaveTimer);
+  renderBlocks(); renderMedia(); renderPreview(); renderSaveStat(); renderDashboard();
   return true;
 }
 
+/* ===== Language ===== */
+function renderGuide() {
+  $('guideBox').innerHTML = GUIDE[lang].map(([title, lines], i) =>
+    `<details class="guide-sec" ${i === 0 ? 'open' : ''}><summary>${esc(title)}</summary><ol>`
+    + lines.map((line) => `<li>${esc(line)}</li>`).join('') + '</ol></details>').join('');
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+  document.title = t('appTitle').replace(/^📣 /, '');
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPh);
+  });
+  $('fullText').placeholder = t('fullTextPh');
+  $('channelHelp').innerHTML = t('channelHelp');
+  $('aboutText').textContent = t('aboutText', { v: num('4.0.0') });
+  $('version').textContent = t('version', { v: num('4.0.0') });
+  $('langFa').classList.toggle('on', lang === 'fa');
+  $('langEn').classList.toggle('on', lang === 'en');
+  const name = data.user && (data.user.firstName || data.user.first_name);
+  $('greeting').textContent = name ? t('hello', { name }) : t('greeting');
+  renderGuide();
+  renderAll();
+}
+async function setLang(next, save = true) {
+  lang = next === 'en' ? 'en' : 'fa';
+  try { localStorage.setItem('language', lang); } catch (e) {}
+  applyLang();
+  if (save && serverless) {
+    try {
+      const res = await api('setLanguage', { language: lang });
+      if (res.user) data.user = res.user;
+      if (Array.isArray(res.readyTemplates)) {
+        data.readyTemplates = res.readyTemplates;
+        renderTemplates();
+      }
+    } catch (e) { toast(errText(e), true); }
+  }
+}
+
 /* ===== Wiring ===== */
-function switchTab(name){
-  document.querySelectorAll('.tabpage').forEach(p=>
-    p.classList.toggle('on',p.id==='tab-'+name));
-  document.querySelectorAll('#tabs button').forEach(b=>
-    b.classList.toggle('on',b.dataset.tab===name));
-  window.scrollTo({top:0});
+function switchTab(name) {
+  document.querySelectorAll('.tabpage').forEach((p) =>
+    p.classList.toggle('on', p.id === 'tab-' + name));
+  document.querySelectorAll('#tabs button').forEach((b) =>
+    b.classList.toggle('on', b.dataset.tab === name));
+  window.scrollTo({ top: 0 });
 }
-document.querySelectorAll('#tabs button').forEach(b=>
-  b.onclick=()=>switchTab(b.dataset.tab));
+document.querySelectorAll('#tabs button').forEach((b) =>
+  b.onclick = () => switchTab(b.dataset.tab));
+$('langFa').onclick = () => setLang('fa');
+$('langEn').onclick = () => setLang('en');
+$('postSearch').oninput = () => renderDashboard();
+document.querySelectorAll('#postFilters button').forEach((b) =>
+  b.onclick = () => { postFilter = b.dataset.filter; renderDashboard(); });
+$('statChannels').onclick = () => switchTab('settings');
+$('statDrafts').onclick = () => { postFilter = 'draft'; renderDashboard(); };
+$('statPublished').onclick = () => { postFilter = 'published'; renderDashboard(); };
+$('homeNewBtn').onclick = () => { if (resetBuilder(hasWork())) switchTab('build'); };
 
-$('postTitle').oninput=e=>{current.title=e.target.value;markDirty();};
-$('splitBtn').onclick=()=>{
+$('splitBtn').onclick = () => {
   let parsed;
-  try{parsed=parseFullPost($('fullText').value);}
-  catch(e){$('splitMsg').textContent='⚠️ '+e.message;return;}
-  if(hasWork()&&!confirm('بلاک‌های فعلی با متن جدید جایگزین می‌شوند. رسانه‌های انتخاب‌شده می‌مانند. ادامه می‌دهی؟'))return;
-  current.content.blocks=parsed.blocks;
-  $('splitMsg').textContent='';
-  renderBlocks();markDirty();toast('جدا شد ✅ حالا مدیریتش کن.');
-  $('blocks').scrollIntoView({behavior:'smooth',block:'start'});
+  try { parsed = parseFullPost($('fullText').value); }
+  catch (e) { $('splitMsg').textContent = '⚠️ ' + e.message; return; }
+  if (hasWork() && !confirm(t('confirmSplit'))) return;
+  current.content.blocks = parsed.blocks;
+  $('splitMsg').textContent = '';
+  renderBlocks(); markDirty(); toast(t('splitDone'));
+  $('blocks').scrollIntoView({ behavior:'smooth', block:'start' });
 };
-$('addText').onclick=()=>{
-  current.content.blocks.push({type:'text',text:''});
-  renderBlocks();markDirty();
-  const areas=document.querySelectorAll('#blocks textarea');
-  const last=areas[areas.length-1];
-  if(last){last.focus();last.scrollIntoView({behavior:'smooth',block:'center'});}
+$('addText').onclick = () => {
+  current.content.blocks.push({ type:'text', text:'' });
+  renderBlocks(); markDirty();
+  const areas = document.querySelectorAll('#blocks textarea');
+  const last = areas[areas.length - 1];
+  if (last) { last.focus(); last.scrollIntoView({ behavior:'smooth', block:'center' }); }
 };
-$('addRow').onclick=()=>{
-  current.content.blocks.push({type:'row',buttons:[{text:'',type:'url',value:'',color:'green'}]});
-  renderBlocks();markDirty();focusLastButton();
+$('addRow').onclick = () => {
+  current.content.blocks.push({ type:'row', buttons:[{ text:'', type:'url', value:'', color:'green' }] });
+  renderBlocks(); markDirty(); focusLastButton();
 };
-$('clearAll').onclick=()=>{if(resetBuilder(true))toast('از اول شروع کردیم 🧹');};
-$('addMediaUrl').onclick=()=>{
-  const url=$('mediaUrl').value.trim();
-  const items=current.content.media.items;
-  if(!/^https?:\/\/[^\s.]+\.[^\s]+$/.test(url)){
-    $('mediaMsg').textContent='⚠️ لینک مستقیم فایل را درست بنویس؛ باید با https شروع شود.';return;
+$('clearAll').onclick = () => { if (resetBuilder(true)) toast(t('cleared')); };
+$('addMediaUrl').onclick = () => {
+  const url = $('mediaUrl').value.trim();
+  const items = current.content.media.items;
+  if (!/^https?:\/\/[^\s.]+\.[^\s]+$/.test(url)) {
+    $('mediaMsg').textContent = t('mediaUrlBad'); return;
   }
-  if(items.length>=10){$('mediaMsg').textContent='⚠️ حداکثر ۱۰ رسانه در یک پست می‌شود.';return;}
-  const kind=$('mediaKind').value==='auto'?guessKind(url):$('mediaKind').value;
-  const name=$('mediaName').value.trim()
-    ||decodeURIComponent(url.split('/').pop().split(/[?#]/)[0]||'رسانه');
-  items.push({kind,fileId:'',url,name});
-  $('mediaUrl').value='';$('mediaName').value='';$('mediaMsg').textContent='';
-  renderMedia();markDirty();toast('رسانه اضافه شد ✅');
-};
-$('saveBtn').onclick=()=>savePost(true).catch(()=>{});
-$('publishBtn').onclick=publishCurrent;
-$('applyEditBtn').onclick=applyCurrentEdit;
-$('saveDraftBtn').onclick=()=>savePost(true).catch(()=>{});
-$('cancelEditBtn').onclick=()=>{
-  if(!editing)return;
-  if(dirty&&!confirm('ویرایش لغو شود؟ تغییرهای اعمال‌نشده از بین می‌رود.'))return;
-  const snap=editing.snapshot;editing=null;
-  current={...current,title:snap.title,content:structuredClone(snap.content)};
-  dirty=false;clearTimeout(autosaveTimer);
-  renderEditBar();renderBlocks();renderMedia();renderPreview();renderSaveStat();
-  switchTab('home');toast('ویرایش لغو شد؛ پست کانال دست نخورد.');
-};
-$('newPostBtn').onclick=()=>{if(resetBuilder(true))switchTab('build');};
-
-$('addChannelBtn').onclick=async()=>{
-  const btn=$('addChannelBtn');btn.disabled=true;
-  try{
-    if(await addChannelFrom($('channelInput'),$('channelMsg')))toast('کانال اضافه شد ✅');
-  }catch(e){$('channelMsg').textContent=errText(e);}
-  finally{btn.disabled=false;}
-};
-
-$('templateSearch').oninput=()=>renderTemplates();
-$('saveTemplateBtn2').onclick=async()=>{
-  const name=$('templateName2').value.trim();
-  if(!name){$('templateMsg2').textContent='⚠️ اول برای قالب یک نام بنویس.';return;}
-  if(!hasWork()){$('templateMsg2').textContent='⚠️ پست سازنده خالی است؛ اول چیزی بساز.';return;}
-  $('templateMsg2').textContent='';
-  const btn=$('saveTemplateBtn2');btn.disabled=true;
-  try{
-    const res=await api('saveTemplate',{name,content:collectContent()});
-    if(res.template)data.templates.unshift(res.template);
-    $('templateName2').value='';
-    renderTemplates();toast('قالب ذخیره شد ✅');
-  }catch(e){$('templateMsg2').textContent=errText(e);}
-  finally{btn.disabled=false;}
-};
-
-async function addChannelFrom(inputEl,msgEl){
-  const channel=inputEl.value.trim().replace(/^(?:https?:\/\/)?(?:t\.me\/)?@?/,'@');
-  if(!/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(channel)){
-    msgEl.textContent='⚠️ آیدی کانال را درست بنویس؛ مثلاً @erffan_hub';return false;
+  if (items.length >= 10) { $('mediaMsg').textContent = '⚠️ ' + t('maxMedia'); return; }
+  const kind = $('mediaKind').value === 'auto' ? guessKind(url) : $('mediaKind').value;
+  let name = $('mediaName').value.trim();
+  if (!name) {
+    try { name = decodeURIComponent(url.split('/').pop().split(/[?#]/)[0] || ''); } catch (e) { name = ''; }
   }
-  msgEl.textContent='';
-  const res=await api('addChannel',{channel});
-  if(res.channel&&!data.channels.some(x=>String(x.id)===String(res.channel.id))){
-    data.channels.push(res.channel);selectedChannels.add(String(res.channel.id));
-  }
-  inputEl.value='';renderChannels();return true;
-}
-$('setupAddBtn').onclick=async()=>{
-  const btn=$('setupAddBtn');btn.disabled=true;
-  try{
-    if(await addChannelFrom($('setupChannelInput'),$('setupMsg'))){
-      toast('کانال اضافه شد ✅');switchTab('home');
-    }
-  }catch(e){$('setupMsg').textContent=errText(e);}
-  finally{btn.disabled=false;}
+  items.push({ kind, fileId:'', url, name: name || t('mediaWord') });
+  $('mediaUrl').value = ''; $('mediaName').value = ''; $('mediaMsg').textContent = '';
+  renderMedia(); markDirty(); toast(t('mediaAdded'));
 };
-$('setupSkipBtn').onclick=()=>switchTab('home');
-$('homeNewBtn').onclick=()=>{resetBuilder(hasWork());switchTab('build');};
+$('publishBtn').onclick = publishCurrent;
+$('applyEditBtn').onclick = applyCurrentEdit;
+$('saveDraftBtn').onclick = () => savePost(true).catch(() => {});
+$('cancelEditBtn').onclick = () => {
+  if (!editing) return;
+  if (dirty && !confirm(t('confirmCancelEdit'))) return;
+  const snap = editing.snapshot; editing = null;
+  current = { ...current, title: snap.title, content: structuredClone(snap.content) };
+  dirty = false; clearTimeout(autosaveTimer);
+  renderEditBar(); renderBlocks(); renderMedia(); renderPreview(); renderSaveStat();
+  switchTab('home'); toast(t('editCancelled'));
+};
+$('addChannelBtn').onclick = async () => {
+  const btn = $('addChannelBtn'); btn.disabled = true;
+  try {
+    if (await addChannelFrom($('channelInput'), $('channelMsg'))) toast(t('channelAdded'));
+  } catch (e) { $('channelMsg').textContent = errText(e); }
+  finally { btn.disabled = false; }
+};
+$('templateSearch').oninput = () => renderTemplates();
+$('saveTemplateBtn').onclick = async () => {
+  const name = $('templateName').value.trim();
+  if (!name) { $('templateMsg').textContent = t('templateNameFirst'); return; }
+  if (!hasWork()) { $('templateMsg').textContent = t('builderEmpty'); return; }
+  $('templateMsg').textContent = '';
+  const btn = $('saveTemplateBtn'); btn.disabled = true;
+  try {
+    const res = await api('saveTemplate', { name, content: collectContent() });
+    if (res.template) data.templates.unshift(res.template);
+    $('templateName').value = '';
+    renderTemplates(); toast(t('templateSaved'));
+  } catch (e) { $('templateMsg').textContent = errText(e); }
+  finally { btn.disabled = false; }
+};
 
 /* ===== Boot ===== */
-function renderAll(){
-  renderBlocks();renderMedia();renderPreview();renderSaveStat();
-  renderChannels();renderTemplates();renderPosts();
+function renderAll() {
+  renderBlocks(); renderMedia(); renderPreview(); renderSaveStat();
+  renderChannels(); renderTemplates(); renderDashboard(); renderEditBar();
 }
-async function boot(){
-  renderAll(); // shell renders even outside Telegram
-  if(!serverless){
-    const n=$('notice');
-    n.hidden=false;
-    n.innerHTML='<b>⚠️ از داخل تلگرام باز کن.</b><br>'
-      +'ربات <span dir="ltr">@erffanhub_post_bot</span> را باز کن و «باز کردن پیام‌ساز» را بزن.';
+async function boot() {
+  applyLang();
+  if (!serverless) {
+    const n = $('notice');
+    n.hidden = false;
+    n.innerHTML = `<b>${t('openInTelegram')}</b><br>${t('openInTelegramBody')}`;
     switchTab('home');
     return;
   }
-  $('loadBox').hidden=false;
-  try{
-    const res=await api('bootstrap');
-    data={
-      user:res.user||null,
-      channels:Array.isArray(res.channels)?res.channels:[],
-      posts:Array.isArray(res.posts)?res.posts:[],
-      publications:Array.isArray(res.publications)?res.publications:[],
-      templates:Array.isArray(res.templates)?res.templates:[],
-      readyTemplates:Array.isArray(res.readyTemplates)?res.readyTemplates:[],
-      media:Array.isArray(res.media)?res.media:[],
+  $('loadBox').hidden = false;
+  $('loadBox').textContent = t('loading');
+  try {
+    const res = await api('bootstrap');
+    data = {
+      user: res.user || null,
+      channels: Array.isArray(res.channels) ? res.channels : [],
+      posts: Array.isArray(res.posts) ? res.posts : [],
+      // Deleted items never render, even if an old server sent them.
+      publications: (Array.isArray(res.publications) ? res.publications : [])
+        .filter((pub) => pub.status === 'published'),
+      templates: Array.isArray(res.templates) ? res.templates : [],
+      readyTemplates: Array.isArray(res.readyTemplates) ? res.readyTemplates : [],
+      media: Array.isArray(res.media) ? res.media : [],
     };
-    let remembered=null;
-    try{remembered=JSON.parse(localStorage.getItem('selectedChannels')||'null');}catch(e){}
-    selectedChannels=new Set(data.channels
-      .filter(c=>!Array.isArray(remembered)||remembered.includes(c.channel))
-      .map(c=>String(c.id)));
-    if(!selectedChannels.size&&data.channels.length)
-      selectedChannels=new Set(data.channels.map(c=>String(c.id)));
-    const name=data.user&&(data.user.firstName||data.user.first_name||data.user.name);
-    if(name)$('greeting').textContent='سلام '+name+' 👋';
-    renderAll();
-    switchTab(data.channels.length?'home':'setup');
-  }catch(e){
-    const n=$('notice');
-    n.hidden=false;
-    n.innerHTML='<b>'+esc(errText(e))+'</b><br>'
-      +'<button id="retryBtn" class="primary" style="margin-top:8px">تلاش دوباره</button>';
-    const r=$('retryBtn');if(r)r.onclick=()=>{n.hidden=true;boot();};
-  }finally{$('loadBox').hidden=true;}
+    let remembered = null;
+    try { remembered = JSON.parse(localStorage.getItem('selectedChannels') || 'null'); } catch (e) {}
+    selectedChannels = new Set(data.channels
+      .filter((c) => !Array.isArray(remembered) || remembered.includes(c.username))
+      .map((c) => String(c.id)));
+    if (!selectedChannels.size && data.channels.length)
+      selectedChannels = new Set(data.channels.map((c) => String(c.id)));
+    const serverLang = data.user?.language;
+    if ((serverLang === 'en' || serverLang === 'fa') && serverLang !== lang) {
+      lang = serverLang;
+      try { localStorage.setItem('language', lang); } catch (e) {}
+    }
+    applyLang();
+    switchTab('home');
+  } catch (e) {
+    const n = $('notice');
+    n.hidden = false;
+    n.innerHTML = '<b>' + esc(errText(e)) + '</b><br>'
+      + `<button id="retryBtn" class="primary" style="margin-top:8px">${t('retry')}</button>`;
+    const r = $('retryBtn'); if (r) r.onclick = () => { n.hidden = true; boot(); };
+  } finally { $('loadBox').hidden = true; }
 }
 boot();
 })();

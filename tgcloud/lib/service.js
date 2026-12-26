@@ -13,25 +13,21 @@
 import {
   AppError,
   MINI_APP_URL,
-  READY_TEMPLATES,
-  callbackData,
   cloneContent,
   contentForm,
-  endRows,
   flattenButtons,
-  fullGuideText,
-  guideText,
   messageToDraft,
   normalizeChannelInput,
   parseCallbackData,
-  plainText,
   publicationUrl,
+  readyTemplates,
   renderNormal,
   renderRich,
   validateContent,
   validateTemplateName,
   validateTitle,
 } from './model.js';
+import { fullGuideText, guideText, normalizeLang, t } from './i18n.js';
 
 const RATE_LIMITS = {
   publish: { limit: 30, windowMs: 3_600_000 },
@@ -53,7 +49,7 @@ export function createService({ api, store, now = Date.now }) {
   // ---------- users & rate limit ----------
 
   async function ensureUser(user) {
-    if (!user?.id) throw new AppError('کاربر مشخص نیست؛ دوباره وارد برنامه شو.', 'UNAUTHORIZED');
+    if (!user?.id) throw new AppError(t('fa', 'unauthorized'), 'UNAUTHORIZED');
     return store.upsertUser({
       id: user.id,
       username: user.username || null,
@@ -77,11 +73,13 @@ export function createService({ api, store, now = Date.now }) {
     return false;
   }
 
-  async function checkRate(userId, kind, message) {
+  async function checkRate(userId, kind, lang, key) {
     if (await rateLimited(userId, kind)) {
-      throw new AppError(message, 'RATE_LIMITED');
+      throw new AppError(t(lang, key), 'RATE_LIMITED');
     }
   }
+
+  const langOf = (user) => normalizeLang(user?.language);
 
   // ---------- channel ownership ----------
 
@@ -94,19 +92,16 @@ export function createService({ api, store, now = Date.now }) {
     }
   }
 
-  const ownerError = (label) =>
-    `فقط سازنده یا ادمین ${label} می‌تواند در آن منتشر کند. مطمئن شو خودت ادمین همان کانالی و ربات هم در آن ادمین است (فقط اجازه «ارسال پیام» کافی است)، بعد دوباره تلاش کن.`;
-
-  async function requireOwner(userId, chatId, label) {
+  async function requireOwner(userId, chatId, label, lang) {
     if (!(await isChannelAdmin(userId, chatId))) {
-      throw new AppError(ownerError(label), 'NOT_CHANNEL_ADMIN');
+      throw new AppError(t(lang, 'ownerOnly', { label }), 'NOT_CHANNEL_ADMIN');
     }
   }
 
   // The bot itself must be able to post; checked at add time so
   // the user hears it before building a post. Best-effort: if
   // the check itself is unavailable, publishing will surface it.
-  async function requireBotCanPost(chatId, label) {
+  async function requireBotCanPost(chatId, label, lang) {
     if (typeof api.getMe !== 'function') return;
     let me;
     try {
@@ -124,9 +119,9 @@ export function createService({ api, store, now = Date.now }) {
     const canPost =
       member?.status === 'administrator' && member.can_post_messages !== false;
     if (!canPost) {
-      const botName = me.username ? `@${me.username}` : 'ربات';
+      const botName = me.username ? `@${me.username}` : t(lang, 'botWord');
       throw new AppError(
-        `ربات هنوز در ${label} ادمین نیست. در کانالت ← ادمین‌ها ← افزودن ادمین ← ${botName} را اضافه کن (فقط اجازه «ارسال پیام»)، بعد دوباره تلاش کن.`,
+        t(lang, 'botNotAdmin', { label, bot: botName }),
         'BOT_NOT_ADMIN',
       );
     }
@@ -138,13 +133,13 @@ export function createService({ api, store, now = Date.now }) {
     id: user.id,
     username: user.username || null,
     firstName: user.firstName || null,
+    language: langOf(user),
   });
 
   const publicChannel = (channel) => ({
     id: channel.id,
     chatId: channel.chatId,
     username: channel.username || null,
-    channel: channel.username || null,
     title: channel.title || channel.username || String(channel.chatId),
     createdAt: channel.createdAt,
   });
@@ -168,7 +163,6 @@ export function createService({ api, store, now = Date.now }) {
     chatId: pub.chatId,
     channelUsername: pub.channelUsername || null,
     channelTitle: pub.channelTitle || pub.channelUsername || String(pub.chatId),
-    channel: pub.channelUsername || pub.channelTitle || String(pub.chatId),
     createdAt: pub.publishedAt,
     messageId: pub.messageId,
     followupMessageId: pub.followupMessageId || null,
@@ -202,7 +196,7 @@ export function createService({ api, store, now = Date.now }) {
   // one scoped to the user: the stored fileId/kind/name win over
   // whatever the client sent, and an unknown id is rejected.
   // Runs before save/publish/edit so stored content is canonical.
-  async function resolveMedia(userId, content) {
+  async function resolveMedia(userId, content, lang) {
     for (const item of content.media.items) {
       if (!item.mediaId) continue;
       const stored = await store.getMedia(userId, item.mediaId);
@@ -213,10 +207,7 @@ export function createService({ api, store, now = Date.now }) {
           item.mediaId = null;
           continue;
         }
-        throw new AppError(
-          'یک رسانه پیدا نشد؛ شاید حذف شده باشد. دوباره برای ربات بفرستش و انتخابش کن.',
-          'MEDIA_NOT_FOUND',
-        );
+        throw new AppError(t(lang, 'mediaNotFound'), 'MEDIA_NOT_FOUND');
       }
       item.kind = stored.kind;
       item.fileId = stored.fileId;
@@ -225,7 +216,7 @@ export function createService({ api, store, now = Date.now }) {
     }
     // Kind may have changed under us (e.g. inbox animation in an
     // album): re-validate the resolved content as a whole.
-    return validateContent(content);
+    return validateContent(content, lang);
   }
 
   // ---------- sending / editing one post ----------
@@ -234,7 +225,7 @@ export function createService({ api, store, now = Date.now }) {
   // followupMessageId, mediaMessageIds, warning? }.
   // Callback buttons encode the publication id, so the
   // publication row exists before this is called.
-  async function sendContent(chatId, content, publicationId) {
+  async function sendContent(chatId, content, publicationId, lang) {
     const form = contentForm(content);
     const { text, entities, reply_markup } = renderNormal(content, publicationId);
 
@@ -282,7 +273,7 @@ export function createService({ api, store, now = Date.now }) {
           });
           followupMessageId = followup.message_id;
         } catch {
-          warning = 'آلبوم منتشر شد ولی پیام دکمه‌ها فرستاده نشد.';
+          warning = t(lang, 'albumButtonsFailed');
         }
       }
       return { messageId: ids[0], followupMessageId, mediaMessageIds: ids, warning };
@@ -308,16 +299,13 @@ export function createService({ api, store, now = Date.now }) {
   // The media form cannot change after publishing (Telegram
   // cannot turn a photo post into an album); that is a clear
   // Persian error, never a silent half-edit.
-  async function editContent(pub, content) {
+  async function editContent(pub, content, lang) {
     const form = contentForm(content);
     const { text, entities, reply_markup } = renderNormal(content, pub.id);
     const chatId = pub.chatId;
     const messageId = pub.messageId;
     const formChanged = () => {
-      throw new AppError(
-        'نوع رسانه این پست عوض شده و تلگرام اجازه ویرایشش را نمی‌دهد؛ پست را حذف کن و دوباره منتشرش کن.',
-        'FORM_CHANGED',
-      );
+      throw new AppError(t(lang, 'formChanged'), 'FORM_CHANGED');
     };
 
     try {
@@ -413,27 +401,28 @@ export function createService({ api, store, now = Date.now }) {
   }
 
   // Bot API failure → clear Persian message for the user.
-  function botErrorMessage(error, label) {
+  function botErrorMessage(error, label, lang) {
     const description = String(error?.description || error?.message || '');
     if (error?.code === 403 || /not enough rights|chat_write_forbidden|bot was kicked|bot is not a member/i.test(description)) {
-      return `در ${label} اجازه انتشار ندارم. ربات را در کانال ادمین کن (فقط اجازه «ارسال پیام») و مطمئن شو خودت هم ادمین همان کانالی.`;
+      return t(lang, 'botNoRights', { label });
     }
     if (/chat not found/i.test(description)) {
-      return `${label} پیدا نشد؛ آیدی کانال را بررسی کن و ربات را در آن ادمین کن.`;
+      return t(lang, 'chatNotFound', { label });
     }
     if (/message to (edit|delete) not found|message_id_invalid/i.test(description)) {
-      return 'این پیام دیگر در کانال نیست؛ شاید قبلاً حذف شده باشد.';
+      return t(lang, 'messageGone');
     }
     if (error?.code === 429) {
-      return 'تلگرام موقتاً محدودم کرده؛ کمی صبر کن و دوباره تلاش کن.';
+      return t(lang, 'telegramRate');
     }
-    return `انجام نشد؛ دوباره تلاش کن.${description ? ` (${description})` : ''}`;
+    return t(lang, 'failedRetry') + (description ? ` (${description})` : '');
   }
 
   // ---------- endpoint actions ----------
 
   async function bootstrap(user) {
     const me = await ensureUser(user);
+    const lang = langOf(me);
     const [channels, posts, publications, templates, media] =
       await Promise.all([
         store.listChannels(me.id),
@@ -442,37 +431,48 @@ export function createService({ api, store, now = Date.now }) {
         store.listTemplates(me.id),
         store.listMedia(me.id),
       ]);
+    // Deleted publications never come back: purge legacy
+    // 'deleted' rows and only ever return live ones, so the
+    // dashboard cannot show something the user deleted.
+    for (const pub of publications) {
+      if (pub.status === 'deleted') {
+        await store.deletePublicationRow(me.id, pub.id).catch(() => {});
+      }
+    }
     return {
       user: publicUser(me),
       channels: channels.map(publicChannel),
       posts: posts.map(publicPost),
-      publications: publications.map(publicPublication),
+      publications: publications
+        .filter((pub) => pub.status === 'published')
+        .map(publicPublication),
       templates: templates.map(publicTemplate),
-      readyTemplates: READY_TEMPLATES,
+      readyTemplates: readyTemplates(lang),
       media: media.map(publicMedia),
     };
   }
 
   async function addChannel(user, input) {
     const me = await ensureUser(user);
-    await checkRate(me.id, 'addChannel', 'کانال‌های زیادی پشت سر هم اضافه کردی؛ کمی صبر کن.');
+    const lang = langOf(me);
+    await checkRate(me.id, 'addChannel', lang, 'rateAddChannel');
     const target = normalizeChannelInput(input?.channel);
     if (!target) {
-      throw new AppError('آیدی کانال درست نیست؛ مثلاً @erffan_hub بفرست.');
+      throw new AppError(t(lang, 'channelInputBad'));
     }
     const chatRef = target.username || target.chatId;
     let chat;
     try {
       chat = await api.getChat({ chat_id: chatRef });
     } catch (error) {
-      throw new AppError(botErrorMessage(error, String(chatRef)), 'CHANNEL_NOT_FOUND');
+      throw new AppError(botErrorMessage(error, String(chatRef), lang), 'CHANNEL_NOT_FOUND');
     }
     if (chat?.type !== 'channel') {
-      throw new AppError('این یک کانال نیست؛ آیدی کانال خودت را بفرست.', 'NOT_A_CHANNEL');
+      throw new AppError(t(lang, 'notChannel'), 'NOT_A_CHANNEL');
     }
-    const label = chat.username ? `@${chat.username}` : chat.title || 'این کانال';
-    await requireOwner(me.id, chat.id, label);
-    await requireBotCanPost(chat.id, label);
+    const label = chat.username ? `@${chat.username}` : chat.title || t(lang, 'thisChannel');
+    await requireOwner(me.id, chat.id, label, lang);
+    await requireBotCanPost(chat.id, label, lang);
 
     const existing = await store.findChannelByChat(me.id, chat.id);
     if (existing) {
@@ -494,21 +494,23 @@ export function createService({ api, store, now = Date.now }) {
 
   async function removeChannel(user, input) {
     const me = await ensureUser(user);
+    const lang = langOf(me);
     const channelId = Number(input?.channelId);
     const channel = await store.getChannel(me.id, channelId);
-    if (!channel) throw new AppError('این کانال در فهرست تو نیست.', 'NOT_FOUND');
+    if (!channel) throw new AppError(t(lang, 'channelNotInList'), 'NOT_FOUND');
     await store.deleteChannel(me.id, channelId);
     return { ok: true, channelId };
   }
 
   async function savePost(user, input) {
     const me = await ensureUser(user);
-    await checkRate(me.id, 'save', 'ذخیره‌های زیادی پشت سر هم انجام شد؛ کمی صبر کن.');
-    const title = validateTitle(input?.title);
-    const content = await resolveMedia(me.id, validateContent(input?.content));
+    const lang = langOf(me);
+    await checkRate(me.id, 'save', lang, 'rateSave');
+    const title = validateTitle(input?.title, { lang });
+    const content = await resolveMedia(me.id, validateContent(input?.content, lang), lang);
     if (input?.postId) {
       const post = await store.getPost(me.id, Number(input.postId));
-      if (!post) throw new AppError('این پیش‌نویس پیدا نشد.', 'NOT_FOUND');
+      if (!post) throw new AppError(t(lang, 'draftNotFound'), 'NOT_FOUND');
       const updated = await store.updatePost(me.id, post.id, {
         title,
         content,
@@ -530,10 +532,16 @@ export function createService({ api, store, now = Date.now }) {
 
   async function deleteDraft(user, input) {
     const me = await ensureUser(user);
+    const lang = langOf(me);
     const postId = Number(input?.postId);
     const post = await store.getPost(me.id, postId);
-    if (!post) throw new AppError('این پیش‌نویس پیدا نشد.', 'NOT_FOUND');
+    if (!post) throw new AppError(t(lang, 'draftNotFound'), 'NOT_FOUND');
     await store.deletePost(me.id, postId);
+    for (const pub of await store.listPublications(me.id)) {
+      if (String(pub.postId) === String(postId)) {
+        await store.deletePublicationRow(me.id, pub.id);
+      }
+    }
     // Media imported into this draft leaves the inbox with it,
     // so nothing orphaned mixes into later posts. Copies other
     // posts attached keep their fileId snapshot and still work.
@@ -550,9 +558,10 @@ export function createService({ api, store, now = Date.now }) {
   // deleting media never breaks an unrelated post.
   async function deleteMedia(user, input) {
     const me = await ensureUser(user);
+    const lang = langOf(me);
     const mediaId = Number(input?.mediaId);
     const item = await store.getMedia(me.id, mediaId);
-    if (!item) throw new AppError('این رسانه پیدا نشد.', 'NOT_FOUND');
+    if (!item) throw new AppError(t(lang, 'mediaNotFound'), 'NOT_FOUND');
     const sweep = async (rows, update) => {
       for (const row of rows) {
         const items = row.content?.media?.items || [];
@@ -594,7 +603,7 @@ export function createService({ api, store, now = Date.now }) {
         }
         try {
           await update(row.id, {
-            content: validateContent(content),
+            content: validateContent(content, lang),
             updatedAt: now(),
           });
         } catch {
@@ -617,25 +626,26 @@ export function createService({ api, store, now = Date.now }) {
   // the others, and every result is reported back.
   async function publish(user, input) {
     const me = await ensureUser(user);
-    await checkRate(me.id, 'publish', 'در یک ساعت گذشته پست‌های زیادی منتشر کردی؛ کمی صبر کن و دوباره تلاش کن.');
+    const lang = langOf(me);
+    await checkRate(me.id, 'publish', lang, 'ratePublish');
     const post = await store.getPost(me.id, Number(input?.postId));
-    if (!post) throw new AppError('این پیش‌نویس پیدا نشد.', 'NOT_FOUND');
-    const content = await resolveMedia(me.id, validateContent(post.content));
+    if (!post) throw new AppError(t(lang, 'draftNotFound'), 'NOT_FOUND');
+    const content = await resolveMedia(me.id, validateContent(post.content, lang), lang);
     const channelIds = Array.isArray(input?.channelIds)
       ? [...new Set(input.channelIds.map(Number).filter(Number.isInteger))]
       : [];
     if (!channelIds.length) {
-      throw new AppError('حداقل یک کانال برای انتشار انتخاب کن.');
+      throw new AppError(t(lang, 'chooseChannel'));
     }
     if (channelIds.length > 20) {
-      throw new AppError('در هر انتشار حداکثر ۲۰ کانال می‌شود.');
+      throw new AppError(t(lang, 'maxChannels'));
     }
 
     const results = [];
     for (const channelId of channelIds) {
       const channel = await store.getChannel(me.id, channelId);
       if (!channel) {
-        results.push({ channelId, ok: false, error: 'این کانال در فهرست تو نیست.' });
+        results.push({ channelId, ok: false, error: t(lang, 'channelNotInList') });
         continue;
       }
       const label =
@@ -644,7 +654,7 @@ export function createService({ api, store, now = Date.now }) {
       // its id. A failed send removes the row again.
       let pub = null;
       try {
-        await requireOwner(me.id, channel.chatId, label);
+        await requireOwner(me.id, channel.chatId, label, lang);
         pub = await store.insertPublication({
           userId: me.id,
           postId: post.id,
@@ -661,7 +671,7 @@ export function createService({ api, store, now = Date.now }) {
           publishedAt: now(),
           updatedAt: now(),
         });
-        const sent = await sendContent(channel.chatId, content, pub.id);
+        const sent = await sendContent(channel.chatId, content, pub.id, lang);
         pub = await store.updatePublication(me.id, pub.id, {
           messageId: sent.messageId,
           followupMessageId: sent.followupMessageId,
@@ -686,7 +696,7 @@ export function createService({ api, store, now = Date.now }) {
           error:
             error instanceof AppError
               ? error.message
-              : botErrorMessage(error, label),
+              : botErrorMessage(error, label, lang),
         });
       }
     }
@@ -704,52 +714,24 @@ export function createService({ api, store, now = Date.now }) {
     return {
       results,
       post: publicPost(updatedPost),
-      publications: publications.map(publicPublication),
+      publications: publications
+        .filter((pub) => pub.status === 'published')
+        .map(publicPublication),
     };
   }
 
   async function loadPublication(user, input) {
     const me = await ensureUser(user);
+    const lang = langOf(me);
     const pub = await store.getPublication(me.id, Number(input?.publicationId));
-    if (!pub) throw new AppError('این پست منتشرشده پیدا نشد.', 'NOT_FOUND');
-    return { me, pub };
-  }
-
-  async function applyEdit(user, input) {
-    const { me, pub } = await loadPublication(user, input);
-    if (pub.status !== 'published') {
-      throw new AppError('این پست حذف شده و دیگر قابل ویرایش نیست.', 'NOT_PUBLISHED');
-    }
-    const post = await store.getPost(me.id, pub.postId);
-    if (!post) {
-      throw new AppError('پیش‌نویس این پست حذف شده؛ ویرایش ممکن نیست.', 'NOT_FOUND');
-    }
-    const content = await resolveMedia(me.id, validateContent(post.content));
-    const label = pub.channelUsername || pub.channelTitle || String(pub.chatId);
-    await requireOwner(me.id, pub.chatId, label);
-    let edited;
-    try {
-      edited = await editContent(pub, content);
-    } catch (error) {
-      if (error instanceof AppError) throw error;
-      throw new AppError(botErrorMessage(error, label), 'EDIT_FAILED');
-    }
-    const updated = await store.updatePublication(me.id, pub.id, {
-      content: cloneContent(content),
-      form: contentForm(content),
-      followupMessageId: edited.followupMessageId,
-      updatedAt: now(),
-    });
-    return { publication: publicPublication(updated) };
+    if (!pub) throw new AppError(t(lang, 'publicationNotFound'), 'NOT_FOUND');
+    return { me, pub, lang };
   }
 
   async function deletePublication(user, input) {
-    const { me, pub } = await loadPublication(user, input);
-    if (pub.status === 'deleted') {
-      return { publication: publicPublication(pub) };
-    }
+    const { me, pub, lang } = await loadPublication(user, input);
     const label = pub.channelUsername || pub.channelTitle || String(pub.chatId);
-    await requireOwner(me.id, pub.chatId, label);
+    await requireOwner(me.id, pub.chatId, label, lang);
     const ids = [
       ...(pub.mediaMessageIds?.length ? pub.mediaMessageIds : [pub.messageId]),
       ...(pub.followupMessageId ? [pub.followupMessageId] : []),
@@ -768,26 +750,43 @@ export function createService({ api, store, now = Date.now }) {
       }
     }
     if (failure) {
-      throw new AppError(
-        `حذف از ${label} انجام نشد. برای حذف، ربات باید در کانال اجازه «حذف پیام» داشته باشد و خودت هم ادمین همان کانال باشی.`,
-        'DELETE_FAILED',
-      );
+      throw new AppError(t(lang, 'deleteFailed', { label }), 'DELETE_FAILED');
     }
-    const updated = await store.updatePublication(me.id, pub.id, {
-      status: 'deleted',
-      updatedAt: now(),
-    });
-    return { publication: publicPublication(updated) };
+    // The row goes away entirely: a deleted post must never
+    // linger on the dashboard. If no live publication remains,
+    // the post itself returns to draft so it can be deleted
+    // or published again.
+    await store.deletePublicationRow(me.id, pub.id);
+    const remaining = (await store.listPublications(me.id)).filter(
+      (row) =>
+        String(row.postId) === String(pub.postId) &&
+        row.status === 'published',
+    );
+    let post = await store.getPost(me.id, pub.postId);
+    if (post && !remaining.length && post.status !== 'draft') {
+      post =
+        (await store.updatePost(me.id, post.id, {
+          status: 'draft',
+          publishedAt: null,
+          updatedAt: now(),
+        })) || post;
+    }
+    return {
+      ok: true,
+      publicationId: pub.id,
+      ...(post ? { post: publicPost(post) } : {}),
+    };
   }
 
   async function saveTemplate(user, input) {
     const me = await ensureUser(user);
-    await checkRate(me.id, 'save', 'ذخیره‌های زیادی پشت سر هم انجام شد؛ کمی صبر کن.');
-    const name = validateTemplateName(input?.name);
-    const content = await resolveMedia(me.id, validateContent(input?.content));
+    const lang = langOf(me);
+    await checkRate(me.id, 'save', lang, 'rateSave');
+    const name = validateTemplateName(input?.name, lang);
+    const content = await resolveMedia(me.id, validateContent(input?.content, lang), lang);
     if (input?.templateId) {
       const existing = await store.getTemplate(me.id, Number(input.templateId));
-      if (!existing) throw new AppError('این قالب پیدا نشد.', 'NOT_FOUND');
+      if (!existing) throw new AppError(t(lang, 'templateNotFound'), 'NOT_FOUND');
       const updated = await store.updateTemplate(me.id, existing.id, {
         name,
         content,
@@ -810,16 +809,17 @@ export function createService({ api, store, now = Date.now }) {
   // publication; one channel failing never blocks the others.
   async function applyEdits(user, input) {
     const me = await ensureUser(user);
-    await checkRate(me.id, 'publish', 'ویرایش‌های زیادی پشت سر هم انجام شد؛ کمی صبر کن.');
+    const lang = langOf(me);
+    await checkRate(me.id, 'publish', lang, 'rateEdit');
     const post = await store.getPost(me.id, Number(input?.postId));
-    if (!post) throw new AppError('این پست پیدا نشد.', 'NOT_FOUND');
-    const title = validateTitle(input?.title ?? post.title);
+    if (!post) throw new AppError(t(lang, 'postNotFound'), 'NOT_FOUND');
+    const title = validateTitle(input?.title ?? post.title, { lang });
     const content = await resolveMedia(
-      me.id, validateContent(input?.content ?? post.content));
+      me.id, validateContent(input?.content ?? post.content, lang), lang);
     const ids = Array.isArray(input?.publicationIds)
       ? [...new Set(input.publicationIds.map(Number).filter(Number.isInteger))]
       : [];
-    if (!ids.length) throw new AppError('دست‌کم یک کانال برای اعمال ویرایش انتخاب کن.');
+    if (!ids.length) throw new AppError(t(lang, 'chooseEditChannel'));
     const updatedPost = await store.updatePost(me.id, post.id, {
       title, content, updatedAt: now(),
     });
@@ -828,16 +828,16 @@ export function createService({ api, store, now = Date.now }) {
     for (const publicationId of ids) {
       const pub = await store.getPublication(me.id, publicationId);
       if (!pub || String(pub.postId) !== String(post.id)) {
-        results.push({ publicationId, ok: false, error: 'این انتشار پیدا نشد.' });
+        results.push({ publicationId, ok: false, error: t(lang, 'publicationNotFound') });
         continue;
       }
       const label = pub.channelUsername || pub.channelTitle || String(pub.chatId);
       try {
         if (pub.status !== 'published') {
-          throw new AppError('این پست حذف شده و دیگر قابل ویرایش نیست.', 'NOT_PUBLISHED');
+          throw new AppError(t(lang, 'postDeletedNoEdit'), 'NOT_PUBLISHED');
         }
-        await requireOwner(me.id, pub.chatId, label);
-        const edited = await editContent(pub, content);
+        await requireOwner(me.id, pub.chatId, label, lang);
+        const edited = await editContent(pub, content, lang);
         const updated = await store.updatePublication(me.id, pub.id, {
           content: cloneContent(content),
           form: contentForm(content),
@@ -850,7 +850,7 @@ export function createService({ api, store, now = Date.now }) {
       } catch (error) {
         results.push({ publicationId, channel: label, ok: false,
           error: error instanceof AppError ? error.message
-            : botErrorMessage(error, label) });
+            : botErrorMessage(error, label, lang) });
       }
     }
     return { post: publicPost(updatedPost || post), publications, results };
@@ -858,21 +858,23 @@ export function createService({ api, store, now = Date.now }) {
 
   async function renameTemplate(user, input) {
     const me = await ensureUser(user);
+    const lang = langOf(me);
     const template = await store.getTemplate(me.id, Number(input?.templateId));
-    if (!template) throw new AppError('این قالب پیدا نشد.', 'NOT_FOUND');
+    if (!template) throw new AppError(t(lang, 'templateNotFound'), 'NOT_FOUND');
     const updated = await store.updateTemplate(me.id, template.id, {
-      name: validateTemplateName(input?.name), updatedAt: now(),
+      name: validateTemplateName(input?.name, lang), updatedAt: now(),
     });
     return { template: publicTemplate(updated) };
   }
 
   async function duplicateTemplate(user, input) {
     const me = await ensureUser(user);
+    const lang = langOf(me);
     const template = await store.getTemplate(me.id, Number(input?.templateId));
-    if (!template) throw new AppError('این قالب پیدا نشد.', 'NOT_FOUND');
+    if (!template) throw new AppError(t(lang, 'templateNotFound'), 'NOT_FOUND');
     const copy = await store.insertTemplate({
       userId: me.id,
-      name: validateTemplateName(`${template.name} (کپی)`),
+      name: validateTemplateName(`${template.name}${t(lang, 'copySuffix')}`, lang),
       content: cloneContent(template.content),
       createdAt: now(), updatedAt: now(),
     });
@@ -881,22 +883,36 @@ export function createService({ api, store, now = Date.now }) {
 
   async function deleteTemplate(user, input) {
     const me = await ensureUser(user);
+    const lang = langOf(me);
     const templateId = Number(input?.templateId);
     const template = await store.getTemplate(me.id, templateId);
-    if (!template) throw new AppError('این قالب پیدا نشد.', 'NOT_FOUND');
+    if (!template) throw new AppError(t(lang, 'templateNotFound'), 'NOT_FOUND');
     await store.deleteTemplate(me.id, templateId);
     return { ok: true, templateId };
   }
 
+  async function setLanguage(user, input) {
+    const me = await ensureUser(user);
+    const lang = normalizeLang(input?.language);
+    const updated =
+      typeof store.setUserLanguage === 'function'
+        ? await store.setUserLanguage(me.id, lang, now())
+        : null;
+    return {
+      user: publicUser(updated || { ...me, language: lang }),
+      readyTemplates: readyTemplates(lang),
+    };
+  }
+
   const ACTIONS = {
     bootstrap: (user) => bootstrap(user),
+    setLanguage,
     addChannel,
     removeChannel,
     savePost,
     deleteDraft,
     deleteMedia,
     publish,
-    applyEdit,
     applyEdits,
     deletePublication,
     saveTemplate,
@@ -908,26 +924,27 @@ export function createService({ api, store, now = Date.now }) {
   async function dispatch(action, input, user) {
     const handler = ACTIONS[action];
     if (!handler) {
-      throw new AppError('این درخواست شناخته نشد؛ برنامه را دوباره باز کن.', 'UNKNOWN_ACTION');
+      const me = await ensureUser(user).catch(() => null);
+      throw new AppError(t(langOf(me), 'unknownAction'), 'UNKNOWN_ACTION');
     }
     return handler(user, input || {});
   }
 
   // ---------- bot chat ----------
 
-  const appKeyboard = {
+  const appKeyboard = (lang) => ({
     inline_keyboard: [
-      [{ text: '🚀 باز کردن پیام‌ساز', web_app: { url: MINI_APP_URL } }],
-      [{ text: '📖 راهنما', callback_data: 'guide' }],
+      [{ text: t(lang, 'openApp'), web_app: { url: MINI_APP_URL } }],
+      [{ text: t(lang, 'guideButton'), callback_data: 'guide' }],
     ],
-  };
+  });
 
-  async function reply(chatId, text) {
+  async function reply(chatId, text, lang) {
     try {
       await api.sendMessage({
         chat_id: chatId,
         text,
-        reply_markup: appKeyboard,
+        reply_markup: appKeyboard(lang),
         link_preview_options: { is_disabled: true },
       });
     } catch {
@@ -935,8 +952,9 @@ export function createService({ api, store, now = Date.now }) {
     }
   }
 
-  const sendGuide = (chatId) => reply(chatId, guideText());
-  const sendFullGuide = (chatId) => reply(chatId, fullGuideText());
+  const sendGuide = (chatId, lang) => reply(chatId, guideText(lang), lang);
+  const sendFullGuide = (chatId, lang) =>
+    reply(chatId, fullGuideText(lang), lang);
 
   // Album items arrive as separate messages with one
   // media_group_id. They collect into ONE draft: the first item
@@ -944,7 +962,7 @@ export function createService({ api, store, now = Date.now }) {
   // arrival order and fill the caption if theirs carries it. A
   // duplicate forward of the same album (same original messages)
   // is a new draft, never merged into the first.
-  async function importAlbumItem(user, draft) {
+  async function importAlbumItem(user, draft, lang) {
     const groupId = String(draft.mediaGroupId);
     const siblings = await store.listMediaByGroup(user.id, groupId);
     const candidates = await store.listPostsByImportKey(user.id, groupId);
@@ -991,20 +1009,22 @@ export function createService({ api, store, now = Date.now }) {
       content.blocks = draft.content.blocks;
     }
     const title =
-      target.title && target.title !== 'پست رسانه‌ای'
+      target.title &&
+      target.title !== t('fa', 'mediaPostTitle') &&
+      target.title !== t('en', 'mediaPostTitle')
         ? target.title
         : draft.title;
     const updated = await store.updatePost(user.id, target.id, {
       title,
-      content: validateContent(content),
+      content: validateContent(content, lang),
       updatedAt: now(),
     });
     return { post: updated || target, media: saved, appended: true };
   }
 
-  async function importDraft(user, draft) {
+  async function importDraft(user, draft, lang) {
     if (draft.mediaGroupId) {
-      const appended = await importAlbumItem(user, draft);
+      const appended = await importAlbumItem(user, draft, lang);
       if (appended) return appended;
     }
     const post = await store.insertPost({
@@ -1052,15 +1072,15 @@ export function createService({ api, store, now = Date.now }) {
     const user = message.from;
     if (!user?.id) return { ok: false, ignored: true };
     const chatId = message.chat.id;
-    await ensureUser(user);
+    const lang = langOf(await ensureUser(user));
 
     const text = typeof message.text === 'string' ? message.text.trim() : '';
     if (/^\/help(@\S+)?(\s|$)/.test(text)) {
-      await sendFullGuide(chatId);
+      await sendFullGuide(chatId, lang);
       return { ok: true, action: 'help' };
     }
     if (/^\/(start|guide)(@\S+)?(\s|$)/.test(text) || /^\/\S+$/.test(text)) {
-      await sendGuide(chatId);
+      await sendGuide(chatId, lang);
       return { ok: true, action: 'guide' };
     }
 
@@ -1069,16 +1089,13 @@ export function createService({ api, store, now = Date.now }) {
     // or a whole album as one draft.
     let draft = null;
     try {
-      draft = messageToDraft(message);
+      draft = messageToDraft(message, lang);
     } catch {
       draft = null;
     }
     if (!draft) {
       if (!(await rateLimited(user.id, 'guide'))) {
-        await reply(
-          chatId,
-          'این نوع پیام را نمی‌توانم به پست تبدیل کنم 🙏\nمتن، عکس، ویدیو، فایل، آلبوم یا یک پست فورواردی بفرست تا پیش‌نویسش را بسازم.',
-        );
+        await reply(chatId, t(lang, 'unsupportedMessage'), lang);
       }
       return { ok: false, action: 'unsupported' };
     }
@@ -1088,24 +1105,19 @@ export function createService({ api, store, now = Date.now }) {
         ? await store.findMediaByGroup(user.id, String(draft.mediaGroupId))
         : null;
       if (!groupSeen) {
-        await reply(
-          chatId,
-          'پست‌های زیادی پشت سر هم فرستادی؛ کمی صبر کن و دوباره بفرست.',
-        );
+        await reply(chatId, t(lang, 'rateImport'), lang);
       }
       return { ok: false, action: 'import', rateLimited: true };
     }
-    const { post, media, appended } = await importDraft(user, draft);
+    const { post, media, appended } = await importDraft(user, draft, lang);
     if (!appended) {
       const lines = [
-        draft.mediaGroupId
-          ? 'آلبوم رسید و پیش‌نویسش ساخته شد ✅'
-          : 'پیش‌نویس ساخته شد ✅',
+        t(lang, draft.mediaGroupId ? 'albumDraftCreated' : 'draftCreated'),
       ];
       if (draft.source) lines.push(draft.source);
       if (draft.note) lines.push(draft.note);
-      lines.push('داخل پیام‌ساز بازش کن، تغییرش بده و منتشرش کن.');
-      await reply(chatId, lines.join('\n'));
+      lines.push(t(lang, 'openEditPublish'));
+      await reply(chatId, lines.join('\n'), lang);
     }
     return {
       ok: true,
@@ -1131,7 +1143,8 @@ export function createService({ api, store, now = Date.now }) {
     };
     if (query?.data === 'guide' && query?.from?.id) {
       await answer(null);
-      await sendFullGuide(query.from.id);
+      const lang = langOf(await ensureUser(query.from).catch(() => null));
+      await sendFullGuide(query.from.id, lang);
       return { ok: true, action: 'guide' };
     }
     const parsed = parseCallbackData(query?.data);
@@ -1142,7 +1155,11 @@ export function createService({ api, store, now = Date.now }) {
     const pub = await store.getPublicationById(parsed.publicationId);
     const button = pub ? flattenButtons(pub.content)[parsed.flatIndex] : null;
     if (!pub || pub.status !== 'published' || button?.type !== 'callback') {
-      await answer('این دکمه دیگر فعال نیست.');
+      const owner =
+        pub && typeof store.getUser === 'function'
+          ? await store.getUser(pub.userId).catch(() => null)
+          : null;
+      await answer(t(langOf(owner), 'buttonInactive'));
       return { ok: false, ignored: true };
     }
     await answer(button.value || button.text);
@@ -1152,13 +1169,13 @@ export function createService({ api, store, now = Date.now }) {
   return {
     dispatch,
     bootstrap,
+    setLanguage,
     addChannel,
     removeChannel,
     savePost,
     deleteDraft,
     deleteMedia,
     publish,
-    applyEdit,
     applyEdits,
     deletePublication,
     saveTemplate,
@@ -1168,6 +1185,3 @@ export function createService({ api, store, now = Date.now }) {
   };
 }
 
-// Re-exported so tests can build expected callback data without
-// reaching into model.js directly.
-export { callbackData, plainText, endRows };

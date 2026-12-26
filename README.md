@@ -10,90 +10,99 @@ entirely on Telegram Serverless. Open the Mini App from the
 bot, build the post, and publish it to your own channels with
 colored or glass buttons — no copy-paste, no signup, no
 password. Everyone uses the same bot; everyone sees and
-publishes only their own channels and posts.
+publishes only their own channels and posts. The whole app
+and bot speak **Persian and English**; pick your language in
+Settings and it is saved to your account.
 
 - **Bot:** [@erffanhub_post_bot](https://t.me/erffanhub_post_bot)
 - **Mini App:** [app9129146372.tgcloud.ai](https://app9129146372.tgcloud.ai/)
   (open it from inside the bot so Telegram can sign you in)
 
+## The app in four sections
+
+- **Home** is a management dashboard: your channel, draft and
+  published counts, search and filters, and every post with
+  its live channel publications. Deleted posts leave the list
+  for good — deleting from a channel removes the record, and
+  the post returns to draft so you can delete or republish it.
+- **New post** is the builder: paste a whole post and it
+  splits itself into text, hashtag and button rows, or build
+  block by block. Buttons sit in the middle of the text or at
+  the end, each with its own color (green, blue, red, grey,
+  glass) and type (link, callback, copy text, disabled
+  badge), explained in place. Drafts autosave on the server.
+- **Templates**: ready sales, news, crypto, download and
+  announcement templates with preview and one-tap use, plus
+  personal templates you save, rename, duplicate and delete.
+- **Settings**: language (Persian/English), your channels,
+  the full step-by-step guide, and about/version — one place,
+  no duplicate sections.
+
 ## How it works
 
-1. Open the bot and tap «🚀 باز کردن پیام‌ساز». The Mini App
+1. Open the bot and tap “Open post builder”. The Mini App
    opens inside Telegram and the platform verifies who you are.
-2. First open asks for one thing only: add your channel. Make the bot an
-   admin in each channel with **post, edit and delete
-   messages** permission. The bot verifies that you are the
-   channel's creator or an administrator — nobody can publish
-   to someone else's channel, and ownership is checked again
+2. In Settings, add your channel. Make the bot an admin in
+   each channel with **post, edit and delete messages**
+   permission. The bot verifies that you are the channel's
+   creator or an administrator — nobody can publish to
+   someone else's channel, and ownership is checked again
    before every publish, edit and delete.
-3. Build the post in «ساخت پست»: paste the whole post and it
-   splits itself into text blocks, hashtag and button rows,
-   or build block by block. Buttons can sit in the middle of
-   the text or at the end, each with its own color (green,
-   blue, red, grey, glass) and type (link, callback, copy
-   text, disabled badge) — every type is explained in place,
-   new buttons and text blocks start empty, and clear move
-   controls arrange blocks, rows and buttons. Drafts autosave
-   on the server.
-4. Pick the channels and publish. The same post goes to every
-   selected channel, with a separate result per channel.
-5. Manage everything later from home («خانه»): reopen a draft,
-   edit a published post and apply the edit to the channel
-   message, or delete it from the channel.
-6. Forward any post to the bot and it becomes an editable
+3. Build the post, pick the channels and publish. The same
+   post goes to every selected channel, with a separate
+   result per channel.
+4. Manage everything later from the Home dashboard: reopen a
+   draft, edit a published post and apply the edit to the
+   channel message, or delete it from the channel.
+5. Forward any post to the bot and it becomes an editable
    draft: text with its formatting (bold, links, code, …),
-   photo/video/file or a whole album as one draft, its caption
-   and its link buttons with their colors. Republishing sends
-   a fresh message, so no «forwarded from» label appears.
-   Callback buttons belong to the original bot, so they become
-   a disabled badge you can edit or delete — never a fake
-   working button. Text or media you send the bot directly
-   becomes a draft too. (A channel with protected content
-   cannot be forwarded at all; Telegram blocks it.)
-7. Not sure how a job works? «/help» in the bot and the
-   «راهنما» tab in the Mini App explain every job step by step.
+   photo/video/file or a whole album as one draft, its
+   caption and its link buttons with their colors.
+   Republishing sends a fresh message, so no “forwarded
+   from” label appears. Callback buttons belong to the
+   original bot, so they become a disabled badge you can
+   edit or delete — never a fake working button. Text or
+   media you send the bot directly becomes a draft too. (A
+   channel with protected content cannot be forwarded at
+   all; Telegram blocks it.)
 
 Buttons in the middle of the text publish inside the message;
 buttons only at the end publish as a normal Telegram message
 with colored buttons under it, exactly like a hand-written
 post. A trailing hashtag block stays at the very bottom.
 
-## Media and templates
+## Media
 
-- **Media:** send or forward a photo, video, file or album to
-  the bot; it becomes its own draft and also lands in your
-  media inbox inside the Mini App, grouped per album in
-  arrival order. From the inbox you attach, detach, replace
-  or delete items; deleting media or a draft never breaks
-  other posts. Media can also be added by URL.
-- **Caption:** kept separate from the post text, edited in its
-  own box under the media (max 1024 characters), so a photo's
-  caption never mixes with a post body. A single media item
-  carries the caption and buttons under it. An album cannot
-  carry buttons in Telegram, so you choose: buttons in a
-  follow-up message under the album, or no buttons.
-- **Templates:** a dedicated templates screen with ready
-  templates for sales, news, crypto, downloads and
-  announcements (preview + one-tap use), plus personal
-  templates you can save, rename, duplicate and delete.
-- **Scheduling** is not in yet: Telegram Serverless has no
-  clock trigger, so timed publishing needs a small external
+- Send or forward a photo, video, file or album to the bot;
+  it becomes its own draft and also lands in your media
+  inbox inside the builder, grouped per album in arrival
+  order. From the inbox you attach, detach, replace or
+  delete items; deleting media or a draft never breaks other
+  posts. Media can also be added by URL.
+- The caption is kept separate from the post text, edited in
+  its own box under the media, so a photo's caption never
+  mixes with a post body. A single media item carries the
+  caption and buttons under it. An album cannot carry
+  buttons in Telegram, so you choose: buttons in a follow-up
+  message under the album, or no buttons.
+- Scheduling is not in yet: Telegram Serverless has no clock
+  trigger, so timed publishing needs a small external
   trigger and is a later phase — there are no fake schedule
   buttons.
 
 ## Security
 
-- Identity comes from Telegram itself (platform-verified Mini
-  App init data); every database query is scoped to the
+- Identity comes from Telegram itself (platform-verified
+  Mini App init data); every database query is scoped to the
   signed-in user.
 - Channel ownership is verified when a channel is added and
   again before publish, edit and delete.
-- Button and media URLs must be https (or tg:// for buttons);
-  user text is never treated as markup, so no hidden links or
-  formatting can be injected. Forwarded formatting is kept as
-  validated Telegram entities only. Size caps and per-user rate
-  limits keep abuse down. No token or secret lives in the
-  Mini App or this repo.
+- Button and media URLs must be https (or tg:// for
+  buttons); user text is never treated as markup, so no
+  hidden links or formatting can be injected. Forwarded
+  formatting is kept as validated Telegram entities only.
+  Size caps and per-user rate limits keep abuse down. No
+  token or secret lives in the Mini App or this repo.
 
 ## Run your own copy
 
@@ -112,21 +121,24 @@ post. A trailing hashtag block stays at the very bottom.
 
 ## Project layout
 
-- `app/index.html` — the Mini App (static, Persian RTL, no
-  build step), hosted by Telegram Serverless.
-- `tgcloud/endpoints/app.js` — the Mini App's server endpoint;
-  the platform verifies the caller before it runs.
+- `app/index.html` — the bilingual Mini App (static, RTL/LTR,
+  no build step), hosted by Telegram Serverless.
+- `tgcloud/endpoints/app.js` — the Mini App's server
+  endpoint; the platform verifies the caller before it runs.
 - `tgcloud/handlers/` — bot chat: `/start` short guide,
   `/help` full guide, forward/send-to-bot draft import,
   callback button answers.
 - `tgcloud/lib/service.js` — all business logic: channels,
-  posts, publishing, editing and templates.
+  posts, publishing, editing, templates and language.
 - `tgcloud/lib/model.js` — pure validation, rendering and
   ready templates.
-- `tgcloud/lib/store.js` + `tgcloud/schema.js` — the database:
-  users, channels, posts, publications, templates
+- `tgcloud/lib/i18n.js` — every server/bot string in Persian
+  and English, plus the bot guide.
+- `tgcloud/lib/store.js` + `tgcloud/schema.js` — the
+  database: users, channels, posts, publications, templates
   and media, every row owned by one user.
-- `test/` — service, security and rendering tests with fakes.
+- `test/` — service, security, rendering and Mini App tests
+  with fakes.
 
 ## Development
 

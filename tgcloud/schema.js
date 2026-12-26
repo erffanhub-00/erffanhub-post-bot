@@ -9,6 +9,7 @@ export const users = table('users', {
   id: integer('id').primaryKey(), // Telegram user id
   username: text('username'),
   firstName: text('first_name'),
+  language: text('language').default('fa'), // 'fa' | 'en'
   rate: json('rate'), // { kind: [timestamps] } sliding windows
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),

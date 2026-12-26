@@ -21,6 +21,8 @@
 // inside a rich message, so that form is used then — and only
 // then. Rich rendering for ordinary posts is rejected.
 
+import { normalizeLang, t } from './i18n.js';
+
 export const MINI_APP_URL = 'https://app9129146372.tgcloud.ai/';
 
 export const CAPS = {
@@ -46,8 +48,8 @@ export class AppError extends Error {
   }
 }
 
-const fail = (message, code) => {
-  throw new AppError(message, code);
+const fail = (lang, key, params, code) => {
+  throw new AppError(t(lang, key, params), code);
 };
 
 const isObject = (value) =>
@@ -160,32 +162,32 @@ const BUTTON_COLORS = new Set(['green', 'blue', 'red', 'grey', 'glass']);
 // Telegram button styles; grey/glass render as the plain button.
 const BUTTON_STYLES = { green: 'success', blue: 'primary', red: 'danger' };
 
-function validateButton(raw) {
-  if (!isObject(raw)) fail('یک دکمه درست ساخته نشده؛ دوباره بسازش.');
+function validateButton(raw, lang) {
+  if (!isObject(raw)) fail(lang, 'buttonBad');
   const text = String(raw.text ?? '').trim();
-  if (!text) fail('متن یک دکمه خالی است.');
+  if (!text) fail(lang, 'buttonTextEmpty');
   if (text.length > CAPS.buttonText) {
-    fail(`متن دکمه «${text.slice(0, 20)}…» خیلی بلند است؛ کوتاه‌ترش کن.`);
+    fail(lang, 'buttonTextLong', { name: text.slice(0, 20) });
   }
   const type = BUTTON_TYPES.has(raw.type) ? raw.type : null;
-  if (!type) fail(`نوع دکمه «${text}» درست نیست.`);
+  if (!type) fail(lang, 'buttonTypeBad', { name: text });
   let color = String(raw.color ?? 'grey').toLowerCase();
   if (color === 'gray') color = 'grey';
-  if (!BUTTON_COLORS.has(color)) fail(`رنگ دکمه «${text}» درست نیست.`);
+  if (!BUTTON_COLORS.has(color)) fail(lang, 'buttonColorBad', { name: text });
   let value = typeof raw.value === 'string' ? raw.value.trim() : '';
   if (type === 'url' && !isValidButtonUrl(value)) {
-    fail(`لینک دکمه «${text}» درست نیست؛ باید با https:// یا tg:// شروع شود.`);
+    fail(lang, 'buttonUrlBad', { name: text });
   }
   if (type === 'callback') {
-    if (!value) fail(`پیام دکمه «${text}» خالی است؛ متنی بنویس که با کلیک نشان داده شود.`);
+    if (!value) fail(lang, 'buttonCallbackEmpty', { name: text });
     if (value.length > CAPS.callbackValue) {
-      fail(`پیام دکمه «${text}» خیلی بلند است؛ کوتاه‌ترش کن.`);
+      fail(lang, 'buttonCallbackLong', { name: text });
     }
   }
   if (type === 'copy') {
-    if (!value) fail(`متن کپی دکمه «${text}» خالی است.`);
+    if (!value) fail(lang, 'buttonCopyEmpty', { name: text });
     if (value.length > CAPS.copyValue) {
-      fail(`متن کپی دکمه «${text}» خیلی بلند است؛ کوتاه‌ترش کن.`);
+      fail(lang, 'buttonCopyLong', { name: text });
     }
   }
   if (type === 'disabled') value = '';
@@ -196,10 +198,10 @@ function validateButton(raw) {
 // sendAnimation); the Mini App contract kinds are the first three.
 const MEDIA_KINDS = new Set(['photo', 'video', 'document', 'animation']);
 
-function validateMediaItem(raw) {
-  if (!isObject(raw)) fail('یک رسانه درست انتخاب نشده؛ دوباره انتخابش کن.');
+function validateMediaItem(raw, lang) {
+  if (!isObject(raw)) fail(lang, 'mediaBad');
   const kind = MEDIA_KINDS.has(raw.kind) ? raw.kind : null;
-  if (!kind) fail('نوع یک رسانه درست نیست.');
+  if (!kind) fail(lang, 'mediaKindBad');
   const fileId =
     typeof raw.fileId === 'string' && raw.fileId.trim()
       ? raw.fileId.trim()
@@ -213,16 +215,16 @@ function validateMediaItem(raw) {
       ? Number(raw.mediaId)
       : null;
   if (raw.mediaId !== undefined && raw.mediaId !== null && !mediaId) {
-    fail('شناسه یک رسانه درست نیست؛ دوباره انتخابش کن.');
+    fail(lang, 'mediaIdBad');
   }
   if (fileId && (fileId.length > CAPS.fileId || /\s/.test(fileId))) {
-    fail('شناسه یک رسانه درست نیست؛ دوباره برای ربات بفرستش.');
+    fail(lang, 'mediaFileBad');
   }
   if (url && !isValidHttpsUrl(url)) {
-    fail('لینک یک رسانه درست نیست؛ باید با https:// شروع شود.');
+    fail(lang, 'mediaUrlBad');
   }
   if (!fileId && !url && !mediaId) {
-    fail('یک رسانه نه فایل دارد نه لینک؛ دوباره انتخابش کن.');
+    fail(lang, 'mediaEmpty');
   }
   const name =
     typeof raw.name === 'string' && raw.name.trim()
@@ -231,32 +233,32 @@ function validateMediaItem(raw) {
   return { kind, fileId, url, name, mediaId };
 }
 
-function validateMedia(raw) {
+function validateMedia(raw, lang) {
   if (raw === undefined || raw === null) {
     return { mode: 'none', items: [], albumButtons: 'followup' };
   }
-  if (!isObject(raw)) fail('بخش رسانه درست نیست.');
+  if (!isObject(raw)) fail(lang, 'mediaSectionBad');
   const mode = ['none', 'single', 'album'].includes(raw.mode)
     ? raw.mode
     : null;
-  if (!mode) fail('حالت رسانه درست نیست.');
+  if (!mode) fail(lang, 'mediaModeBad');
   const albumButtons = raw.albumButtons === 'none' ? 'none' : 'followup';
-  const items = Array.isArray(raw.items) ? raw.items.map(validateMediaItem) : [];
+  const items = Array.isArray(raw.items) ? raw.items.map((item) => validateMediaItem(item, lang)) : [];
   if (mode === 'none') return { mode, items: [], albumButtons };
   if (mode === 'single' && items.length !== 1) {
-    fail('برای رسانه تکی دقیقاً یک فایل انتخاب کن.');
+    fail(lang, 'mediaSingleOne');
   }
   if (mode === 'album') {
-    if (items.length < 2) fail('آلبوم حداقل دو رسانه می‌خواهد.');
+    if (items.length < 2) fail(lang, 'albumMin');
     if (items.length > CAPS.albumItems) {
-      fail(`آلبوم حداکثر ${CAPS.albumItems} رسانه می‌گیرد.`);
+      fail(lang, 'albumMax', { n: CAPS.albumItems });
     }
     if (items.some((item) => item.kind === 'animation')) {
-      fail('گیف داخل آلبوم نمی‌شود؛ تکی بفرستش.');
+      fail(lang, 'albumGif');
     }
     const documents = items.filter((item) => item.kind === 'document').length;
     if (documents && documents !== items.length) {
-      fail('فایل‌ها را نمی‌شود با عکس و ویدیو در یک آلبوم گذاشت؛ جدا بفرستشان.');
+      fail(lang, 'albumDocMix');
     }
   }
   return { mode, items, albumButtons };
@@ -265,16 +267,16 @@ function validateMedia(raw) {
 // Raw Mini App content → canonical content, or AppError with a
 // clear Persian message. Unknown fields are stripped; empty
 // text blocks are dropped.
-export function validateContent(raw) {
-  if (!isObject(raw)) fail('محتوای پست درست نیست؛ دوباره بسازش.');
+export function validateContent(raw, lang = 'fa') {
+  if (!isObject(raw)) fail(lang, 'contentBad');
   const rawBlocks = Array.isArray(raw.blocks) ? raw.blocks : null;
-  if (!rawBlocks) fail('محتوای پست درست نیست؛ دوباره بسازش.');
-  if (rawBlocks.length > CAPS.blocks) fail('بلاک‌های پست خیلی زیادند؛ کمترشان کن.');
+  if (!rawBlocks) fail(lang, 'contentBad');
+  if (rawBlocks.length > CAPS.blocks) fail(lang, 'blocksMany');
 
   const blocks = [];
   let buttonCount = 0;
   for (const rawBlock of rawBlocks) {
-    if (!isObject(rawBlock)) fail('یک بلاک پست درست نیست؛ دوباره بسازش.');
+    if (!isObject(rawBlock)) fail(lang, 'blockBad');
     if (rawBlock.type === 'text' || rawBlock.type === 'paragraph') {
       const { text, entities } = trimWithEntities(
         rawBlock.text,
@@ -291,20 +293,20 @@ export function validateContent(raw) {
       const rawButtons = Array.isArray(rawBlock.buttons)
         ? rawBlock.buttons
         : [];
-      if (!rawButtons.length) fail('یک ردیف دکمه خالی است؛ حذفش کن یا دکمه بگذار.');
+      if (!rawButtons.length) fail(lang, 'rowEmpty');
       if (rawButtons.length > CAPS.buttonsPerRow) {
-        fail(`در هر ردیف حداکثر ${CAPS.buttonsPerRow} دکمه می‌شود؛ ردیف را دو تا کن.`);
+        fail(lang, 'rowMax', { n: CAPS.buttonsPerRow });
       }
-      const buttons = rawButtons.map(validateButton);
+      const buttons = rawButtons.map((button) => validateButton(button, lang));
       buttonCount += buttons.length;
       blocks.push({ type: 'row', buttons });
     } else {
-      fail('یک بلاک پست درست نیست؛ دوباره بسازش.');
+      fail(lang, 'blockBad');
     }
   }
-  if (buttonCount > CAPS.buttonsTotal) fail('دکمه‌ها خیلی زیادند؛ کمترشان کن.');
+  if (buttonCount > CAPS.buttonsTotal) fail(lang, 'buttonsMany');
 
-  const media = validateMedia(raw.media);
+  const media = validateMedia(raw.media, lang);
   // Caption: { text, entities } or a plain string. Kept apart
   // from text blocks so a photo's caption never mixes with a
   // post body. Without media it folds back into a text block.
@@ -326,27 +328,23 @@ export function validateContent(raw) {
   }
   const text = plainText({ blocks });
   if (!text && !caption && media.mode === 'none') {
-    fail(
-      buttonCount
-        ? 'متن پیام نیست؛ پست فقط با دکمه نمی‌شود. متن را هم بنویس.'
-        : 'چیزی برای انتشار نیست؛ اول متن یا رسانه بگذار.',
-    );
+fail(lang, buttonCount ? 'emptyButtonsOnly' : 'emptyPost');
   }
   if (media.mode !== 'none') {
     if (caption && text && !onlyHashtags({ blocks })) {
-      fail('با رسانه، نوشته پست همان کپشن است؛ متن جدا را به کپشن ببر یا حذفش کن تا قاطی نشوند.');
+      fail(lang, 'captionMix');
     }
     const captionLength = caption
       ? caption.text.length + (text ? text.length + 2 : 0)
       : text.length;
     if (captionLength > CAPS.captionTotal) {
-      fail(`کپشن رسانه حداکثر ${CAPS.captionTotal} نویسه می‌شود؛ کپشن را کوتاه‌تر کن.`);
+      fail(lang, 'captionLong', { n: CAPS.captionTotal });
     }
     if (hasMiddleButtons({ blocks })) {
-      fail('با رسانه، دکمه فقط آخر پست می‌شود؛ دکمه وسط متن را به آخر ببر.');
+      fail(lang, 'mediaMiddleButtons');
     }
   } else if (text.length > CAPS.textTotal) {
-    fail('متن پیام خیلی بلند است؛ کوتاه‌ترش کن.');
+    fail(lang, 'textLong');
   }
   return { blocks, caption, media };
 }
@@ -356,17 +354,17 @@ const onlyHashtags = (content) =>
     .filter((block) => block.type === 'text')
     .every((block) => isHashtagOnly(block));
 
-export function validateTitle(raw, { required = false } = {}) {
+export function validateTitle(raw, { required = false, lang = 'fa' } = {}) {
   const title = String(raw ?? '').trim();
-  if (!title && required) fail('عنوان را بنویس.');
-  if (title.length > CAPS.title) fail('عنوان خیلی بلند است؛ کوتاه‌ترش کن.');
-  return title || 'بدون عنوان';
+  if (!title && required) fail(lang, 'titleRequired');
+  if (title.length > CAPS.title) fail(lang, 'titleLong');
+  return title || t(lang, 'untitled');
 }
 
-export function validateTemplateName(raw) {
+export function validateTemplateName(raw, lang = 'fa') {
   const name = String(raw ?? '').trim();
-  if (!name) fail('اسم قالب را بنویس.');
-  if (name.length > CAPS.templateName) fail('اسم قالب خیلی بلند است؛ کوتاه‌ترش کن.');
+  if (!name) fail(lang, 'templateNameRequired');
+  if (name.length > CAPS.templateName) fail(lang, 'templateNameLong');
   return name;
 }
 
@@ -667,41 +665,82 @@ const textBlock = (text) => ({ type: 'text', text });
 const rowBlock = (...buttons) => ({ type: 'row', buttons });
 const btn = (text, type, value, color) => ({ text, type, value, color });
 
-export const READY_TEMPLATES = [
-  template('sale', 'فروش', [
-    textBlock('🔥 [نام محصول] رسید!\n\n[توضیح کوتاه محصول و مزیت اصلی‌اش]\n\n💰 قیمت: [قیمت] تومان\n⏰ فقط تا [تاریخ]'),
-    rowBlock(
-      btn('🛒 خرید', 'url', 'https://example.com', 'green'),
-      btn('💬 سفارش در تلگرام', 'url', 'tg://resolve?domain=username', 'blue'),
-    ),
-    rowBlock(btn('📋 کپی کد تخفیف', 'copy', 'OFF10', 'grey')),
-    textBlock('#فروش'),
-  ], '🛍️', 'محصول، قیمت و دکمه خرید'),
-  template('news', 'خبر', [
-    textBlock('📰 [تیتر خبر]\n\n[متن خبر؛ چه اتفاقی افتاد و چرا مهم است]\n\nمنبع: [نام منبع]'),
-    rowBlock(btn('🔗 خواندن کامل خبر', 'url', 'https://example.com', 'blue')),
-    textBlock('#خبر'),
-  ], '📰', 'تیتر، متن خبر و منبع'),
-  template('crypto', 'کریپتو', [
-    textBlock('📊 [نام ارز] — [قیمت]\n\nتغییر ۲۴ ساعت: [درصد]\n[تحلیل کوتاه و نکته اصلی]'),
-    rowBlock(
-      btn('📈 نمودار', 'url', 'https://example.com', 'green'),
-      btn('🔔 هشدار قیمت', 'callback', 'به‌زودی فعال می‌شود 🔔', 'grey'),
-    ),
-    textBlock('#کریپتو'),
-  ], '📊', 'قیمت، تغییر و تحلیل کوتاه'),
-  template('download', 'دانلود', [
-    textBlock('⬇️ [نام فایل یا برنامه]\n\n[توضیح کوتاه؛ نسخه و حجم فایل]\n\n⚠️ قبل از نصب، توضیحات را بخوان.'),
-    rowBlock(btn('⬇️ دانلود مستقیم', 'url', 'https://example.com', 'green')),
-    rowBlock(btn('📋 کپی لینک', 'copy', 'https://example.com', 'grey')),
-    textBlock('#دانلود'),
-  ], '⬇️', 'فایل، نسخه و دکمه دانلود'),
-  template('announcement', 'اطلاعیه', [
-    textBlock('📢 اطلاعیه\n\n[متن اطلاعیه؛ چه چیزی، از کی و برای چه کسانی]\n\nبا تشکر 🙏'),
-    rowBlock(btn('✅ متوجه شدم', 'callback', 'ممنون که خواندی ✅', 'green')),
-    textBlock('#اطلاعیه'),
-  ], '📢', 'اطلاعیه کوتاه و روشن'),
-];
+// Ready templates in both languages; the service serves the
+// set matching the user's saved language.
+const READY = {
+  fa: [
+    template('sale', 'فروش', [
+      textBlock('🔥 [نام محصول] رسید!\n\n[توضیح کوتاه محصول و مزیت اصلی‌اش]\n\n💰 قیمت: [قیمت] تومان\n⏰ فقط تا [تاریخ]'),
+      rowBlock(
+        btn('🛒 خرید', 'url', 'https://example.com', 'green'),
+        btn('💬 سفارش در تلگرام', 'url', 'tg://resolve?domain=username', 'blue'),
+      ),
+      rowBlock(btn('📋 کپی کد تخفیف', 'copy', 'OFF10', 'grey')),
+      textBlock('#فروش'),
+    ], '🛍️', 'محصول، قیمت و دکمه خرید'),
+    template('news', 'خبر', [
+      textBlock('📰 [تیتر خبر]\n\n[متن خبر؛ چه اتفاقی افتاد و چرا مهم است]\n\nمنبع: [نام منبع]'),
+      rowBlock(btn('🔗 خواندن کامل خبر', 'url', 'https://example.com', 'blue')),
+      textBlock('#خبر'),
+    ], '📰', 'تیتر، متن خبر و منبع'),
+    template('crypto', 'کریپتو', [
+      textBlock('📊 [نام ارز] — [قیمت]\n\nتغییر ۲۴ ساعت: [درصد]\n[تحلیل کوتاه و نکته اصلی]'),
+      rowBlock(
+        btn('📈 نمودار', 'url', 'https://example.com', 'green'),
+        btn('🔔 هشدار قیمت', 'callback', 'به‌زودی فعال می‌شود 🔔', 'grey'),
+      ),
+      textBlock('#کریپتو'),
+    ], '📊', 'قیمت، تغییر و تحلیل کوتاه'),
+    template('download', 'دانلود', [
+      textBlock('⬇️ [نام فایل یا برنامه]\n\n[توضیح کوتاه؛ نسخه و حجم فایل]\n\n⚠️ قبل از نصب، توضیحات را بخوان.'),
+      rowBlock(btn('⬇️ دانلود مستقیم', 'url', 'https://example.com', 'green')),
+      rowBlock(btn('📋 کپی لینک', 'copy', 'https://example.com', 'grey')),
+      textBlock('#دانلود'),
+    ], '⬇️', 'فایل، نسخه و دکمه دانلود'),
+    template('announcement', 'اطلاعیه', [
+      textBlock('📢 اطلاعیه\n\n[متن اطلاعیه؛ چه چیزی، از کی و برای چه کسانی]\n\nبا تشکر 🙏'),
+      rowBlock(btn('✅ متوجه شدم', 'callback', 'ممنون که خواندی ✅', 'green')),
+      textBlock('#اطلاعیه'),
+    ], '📢', 'اطلاعیه کوتاه و روشن'),
+  ],
+  en: [
+    template('sale', 'Sale', [
+      textBlock('🔥 [Product name] is here!\n\n[Short description and its main benefit]\n\n💰 Price: [price]\n⏰ Only until [date]'),
+      rowBlock(
+        btn('🛒 Buy', 'url', 'https://example.com', 'green'),
+        btn('💬 Order on Telegram', 'url', 'tg://resolve?domain=username', 'blue'),
+      ),
+      rowBlock(btn('📋 Copy discount code', 'copy', 'OFF10', 'grey')),
+      textBlock('#sale'),
+    ], '🛍️', 'Product, price and buy button'),
+    template('news', 'News', [
+      textBlock('📰 [Headline]\n\n[The story; what happened and why it matters]\n\nSource: [source name]'),
+      rowBlock(btn('🔗 Read the full story', 'url', 'https://example.com', 'blue')),
+      textBlock('#news'),
+    ], '📰', 'Headline, story and source'),
+    template('crypto', 'Crypto', [
+      textBlock('📊 [Coin] — [price]\n\n24h change: [percent]\n[Short analysis and the key point]'),
+      rowBlock(
+        btn('📈 Chart', 'url', 'https://example.com', 'green'),
+        btn('🔔 Price alert', 'callback', 'Coming soon 🔔', 'grey'),
+      ),
+      textBlock('#crypto'),
+    ], '📊', 'Price, change and short analysis'),
+    template('download', 'Download', [
+      textBlock('⬇️ [File or app name]\n\n[Short description; version and file size]\n\n⚠️ Read the notes before installing.'),
+      rowBlock(btn('⬇️ Direct download', 'url', 'https://example.com', 'green')),
+      rowBlock(btn('📋 Copy link', 'copy', 'https://example.com', 'grey')),
+      textBlock('#download'),
+    ], '⬇️', 'File, version and download button'),
+    template('announcement', 'Announcement', [
+      textBlock('📢 Announcement\n\n[The announcement; what, from when and for whom]\n\nThank you 🙏'),
+      rowBlock(btn('✅ Got it', 'callback', 'Thanks for reading ✅', 'green')),
+      textBlock('#announcement'),
+    ], '📢', 'A short, clear announcement'),
+  ],
+};
+
+export const readyTemplates = (lang) => READY[normalizeLang(lang)];
 
 // ---------- forward / send-to-bot import ----------
 
@@ -711,7 +750,7 @@ const STYLE_COLORS = { success: 'green', primary: 'blue', danger: 'red' };
 // with a note). Callback buttons belong to the original bot and
 // cannot work here, so they become a disabled badge the user
 // can edit or delete — never a fake working button.
-function importButton(raw, notes) {
+function importButton(raw, notes, lang) {
   const text = String(raw?.text ?? '').trim().slice(0, CAPS.buttonText);
   if (!text) return null;
   const color = STYLE_COLORS[raw.style] || 'grey';
@@ -721,7 +760,7 @@ function importButton(raw, notes) {
     if (isValidButtonUrl(fixed)) {
       return { text, type: 'url', value: fixed, color };
     }
-    notes.push(`لینک دکمه «${text}» امن نبود و حذف شد.`);
+    notes.push(t(lang, 'importLinkUnsafe', { name: text }));
     return null;
   }
   if (raw.copy_text?.text) {
@@ -729,22 +768,20 @@ function importButton(raw, notes) {
     if (value.length <= CAPS.copyValue) {
       return { text, type: 'copy', value, color };
     }
-    notes.push(`متن کپی دکمه «${text}» خیلی بلند بود و حذف شد.`);
+    notes.push(t(lang, 'importCopyLong', { name: text }));
     return null;
   }
   if (raw.callback_data !== undefined || raw.disabled !== undefined) {
     if (raw.callback_data !== undefined) {
-      notes.push(
-        `دکمه «${text}» مال ربات مبدأ بود؛ اینجا به نشان غیرفعال تبدیل شد تا خودت عوضش کنی.`,
-      );
+notes.push(t(lang, 'importCallback', { name: text }));
     }
     return { text, type: 'disabled', value: '', color };
   }
-  notes.push(`دکمه «${text}» اینجا قابل استفاده نبود و حذف شد.`);
+  notes.push(t(lang, 'importButtonDropped', { name: text }));
   return null;
 }
 
-function importRows(message, notes) {
+function importRows(message, notes, lang) {
   const keyboard = message.reply_markup?.inline_keyboard;
   if (!Array.isArray(keyboard)) return [];
   const rows = [];
@@ -754,10 +791,10 @@ function importRows(message, notes) {
     const buttons = [];
     for (const raw of rawRow) {
       if (buttons.length >= CAPS.buttonsPerRow || total >= CAPS.buttonsTotal) {
-        notes.push('بعضی دکمه‌های اضافه حذف شدند؛ سقف دکمه پر بود.');
+        notes.push(t(lang, 'importButtonsCapped'));
         break;
       }
-      const button = importButton(raw, notes);
+      const button = importButton(raw, notes, lang);
       if (button) {
         buttons.push(button);
         total += 1;
@@ -803,19 +840,19 @@ const isForwarded = (message) =>
 
 // Where a forward came from, for the draft label, plus a stable
 // key of the original message (duplicate-forward detection).
-function forwardSource(message) {
+function forwardSource(message, lang) {
   const origin = message.forward_origin;
   if (origin?.type === 'channel' && origin.chat) {
     const chat = origin.chat;
     return {
-      label: chat.username ? `@${chat.username}` : chat.title || 'کانال',
+      label: chat.username ? `@${chat.username}` : chat.title || t(lang, 'channelWord'),
       originKey: `c:${chat.id}:${origin.message_id}`,
     };
   }
   if (origin?.type === 'chat' && origin.sender_chat) {
     const chat = origin.sender_chat;
     return {
-      label: chat.username ? `@${chat.username}` : chat.title || 'گروه',
+      label: chat.username ? `@${chat.username}` : chat.title || t(lang, 'groupWord'),
       originKey: `c:${chat.id}:${message.message_id}`,
     };
   }
@@ -824,27 +861,27 @@ function forwardSource(message) {
     return {
       label: user.username
         ? `@${user.username}`
-        : user.first_name || 'کاربر',
+        : user.first_name || t(lang, 'userWord'),
       originKey: `u:${user.id}:${origin.date || ''}:${message.message_id}`,
     };
   }
   if (origin?.type === 'hidden_user') {
     return {
-      label: origin.sender_user_name || 'کاربر',
+      label: origin.sender_user_name || t(lang, 'userWord'),
       originKey: `h:${origin.sender_user_name || ''}:${origin.date || ''}:${message.message_id}`,
     };
   }
   if (message.forward_from_chat) {
     const chat = message.forward_from_chat;
     return {
-      label: chat.username ? `@${chat.username}` : chat.title || 'کانال',
+      label: chat.username ? `@${chat.username}` : chat.title || t(lang, 'channelWord'),
       originKey: `c:${chat.id}:${message.forward_from_message_id}`,
     };
   }
   if (message.forward_from) {
     const user = message.forward_from;
     return {
-      label: user.username ? `@${user.username}` : user.first_name || 'کاربر',
+      label: user.username ? `@${user.username}` : user.first_name || t(lang, 'userWord'),
       originKey: `u:${user.id}:${message.forward_date || ''}:${message.message_id}`,
     };
   }
@@ -863,7 +900,7 @@ const titleFrom = (text, fallback) => {
 // Returns null for kinds we cannot turn into a post (sticker,
 // voice, poll, …). Album items return one media item each; the
 // service groups them into a single draft by media_group_id.
-export function messageToDraft(message) {
+export function messageToDraft(message, lang = 'fa') {
   if (!isObject(message)) return null;
   const notes = [];
   const media = messageMedia(message);
@@ -878,10 +915,10 @@ export function messageToDraft(message) {
   if (media && (!media.fileId || media.fileId.length > CAPS.fileId)) {
     return null;
   }
-  const rows = importRows(message, notes);
+  const rows = importRows(message, notes, lang);
   const forwarded = isForwarded(message);
   const { label, originKey } = forwarded
-    ? forwardSource(message)
+    ? forwardSource(message, lang)
     : { label: null, originKey: null };
   const blocks = media
     ? rows
@@ -906,81 +943,22 @@ export function messageToDraft(message) {
           }],
         }
       : { mode: 'none', items: [], albumButtons: 'followup' },
-  });
+  }, lang);
   return {
     content,
     title: titleFrom(
       text,
-      media ? media.name || 'پست رسانه‌ای' : 'پست فورواردی',
+      media ? media.name || t(lang, 'mediaPostTitle') : t(lang, 'forwardedPostTitle'),
     ),
     media,
     mediaGroupId: message.media_group_id || null,
     forwarded,
     source: forwarded
-      ? `فوروارد از ${label || 'جای دیگر'}`
+      ? t(lang, 'forwardedFrom', { label: label || t(lang, 'elsewhere') })
       : null,
     originKey,
     note: [...new Set(notes)].join('\n') || null,
   };
-}
-
-// ---------- guide ----------
-
-// Short /start text. The full guide is /help and the in-app
-// «راهنما» tab; /start stays one screen.
-export function guideText() {
-  return [
-    'سلام 👋 من پیام‌ساز کانالم.',
-    'پستت را داخل برنامه می‌سازی و من در کانال‌های خودت منتشرش می‌کنم؛ با دکمه رنگی، عکس، آلبوم و قالب آماده.',
-    '',
-    '📩 پستی از کانال دیگری خوشت آمد؟ همین‌جا برایم فورواردش کن؛ پیش‌نویس قابل ویرایشش را می‌سازم تا تغییرش بدهی و در کانال خودت منتشر کنی.',
-    '',
-    'از «باز کردن پیام‌ساز» شروع کن؛ راهنمای کامل هر کار در دکمه «راهنما» و داخل برنامه هست.',
-  ].join('\n');
-}
-
-export function fullGuideText() {
-  return [
-    '📖 راهنمای پیام‌ساز کانال',
-    '',
-    'من چه کار می‌کنم؟ پست کانالت را اینجا می‌سازی (متن، دکمه رنگی، عکس، ویدیو، فایل، آلبوم) و من در یک یا چند کانال خودت منتشرش می‌کنم. بعداً هم از همین‌جا ویرایش یا حذفش می‌کنی.',
-    '',
-    '۱) افزودن کانال',
-    '• در کانالت: تنظیمات ← ادمین‌ها ← افزودن ادمین ← @erffanhub_post_bot را اضافه کن و اجازه‌های «ارسال، ویرایش و حذف پیام» را روشن کن.',
-    '• در برنامه، تب «کانال‌ها» آیدی کانال را بنویس و «افزودن کانال» را بزن.',
-    '• فقط سازنده یا ادمین کانال می‌تواند در آن منتشر کند؛ قبل از هر انتشار، ویرایش و حذف دوباره بررسی می‌کنم.',
-    '',
-    '۲) ساخت پست',
-    '• «ساخت پست جدید» را بزن. متن را بنویس، یا کل پست را در کادر بالا بچسبان تا متن، هشتگ و دکمه‌ها خودشان جدا شوند.',
-    '• پیش‌نویس خودکار ذخیره می‌شود؛ در «خانه» پیدایش می‌کنی.',
-    '',
-    '۳) دکمه و رنگ',
-    '• «افزودن دکمه» را بزن، متن و لینکش را بنویس و رنگش را انتخاب کن: سبز کار اصلی، آبی لینک دوم، خاکستری یا شیشه‌ای خنثی، قرمز فقط هشدار واقعی.',
-    '• دکمه می‌تواند لینک، کپی متن، نشان غیرفعال یا واکنشی باشد؛ هرکدام همان‌جا توضیح داده شده. دکمه وسط متن هم می‌شود؛ آن‌وقت داخل خود پیام می‌نشیند.',
-    '',
-    '۴) فوروارد و ویرایش پست دیگران',
-    '• هر پستی را همین‌جا برایم فوروارد کن؛ متن و قالب‌بندی‌اش (بولد، لینک و…)، عکس یا آلبوم، کپشن و دکمه‌های لینک‌دارش پیش‌نویس می‌شود. اسم «فوروارد شده از» در انتشار تازه نمی‌آید.',
-    '• دکمه واکنشی مال ربات مبدأ کار نمی‌کند؛ به نشان غیرفعال تبدیل می‌شود تا خودت عوضش کنی.',
-    '• اگر کانال مبدأ محتوای محافظت‌شده داشته باشد، خود تلگرام اجازه فوروارد نمی‌دهد و چیزی به دستم نمی‌رسد.',
-    '• متن یا رسانه‌ای را هم که خودت همین‌جا بفرستی، پیش‌نویس می‌کنم.',
-    '',
-    '۵) رسانه، آلبوم و کپشن',
-    '• عکس، ویدیو، فایل یا آلبوم را برای ربات بفرست؛ پیش‌نویسش ساخته می‌شود و خودش هم در «صندوق ورودی رسانه» می‌ماند تا به پست دیگری بچسبانی، برداری، جایگزین یا حذفش کنی.',
-    '• کپشن از متن پست جداست و زیر رسانه می‌آید (حداکثر ۱۰۲۴ نویسه). ترتیب آلبوم با بالا/پایین عوض می‌شود.',
-    '• روی آلبوم تلگرام دکمه نمی‌گذارد؛ انتخاب می‌کنی دکمه‌ها در پیام جدا زیر آلبوم بیایند یا اصلاً نباشند.',
-    '',
-    '۶) قالب‌ها',
-    '• تب «قالب‌ها»: قالب آماده فروش، خبر، کریپتو، دانلود و اطلاعیه با پیش‌نمایش و استفاده با یک لمس.',
-    '• پست فعلی سازنده را با یک نام ذخیره کن تا قالب شخصی‌ات شود؛ تغییر نام، کپی و حذف هم دارد.',
-    '',
-    '۷) انتشار در چند کانال',
-    '• در قدم «انتشار» کانال‌ها را انتخاب کن و «انتشار» را بزن؛ نتیجه هر کانال جدا نشان داده می‌شود و خرابی یکی، بقیه را نگه نمی‌دارد.',
-    '',
-    '۸) ویرایش یا حذف پست منتشرشده',
-    '• در «خانه» روی پست «ویرایش» را بزن، تغییر بده و «ذخیره و اعمال روی پست» را بزن؛ برای تغییر فقط متن، «ویرایش سریع متن» هم هست. حذف از کانال هم همان‌جاست.',
-    '',
-    'امنیت: هرکس فقط کانال‌ها، پست‌ها و رسانه‌های خودش را می‌بیند.',
-  ].join('\n');
 }
 
 export const cloneContent = (content) => clone(content);

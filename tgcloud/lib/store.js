@@ -23,7 +23,7 @@ export async function upsertUser({ id, username, firstName, now }) {
   if (!existing) {
     const rows = await db
       .insert(users)
-      .values({ id, username, firstName, rate: {}, createdAt: now, updatedAt: now })
+      .values({ id, username, firstName, language: 'fa', rate: {}, createdAt: now, updatedAt: now })
       .returning()
       .run();
     return first(rows);
@@ -38,6 +38,19 @@ export async function upsertUser({ id, username, firstName, now }) {
     return first(rows) || existing;
   }
   return existing;
+}
+
+export const getUser = (userId) =>
+  db.select().from(users).where(eq(users.id, userId)).get();
+
+export async function setUserLanguage(userId, language, now) {
+  const rows = await db
+    .update(users)
+    .set({ language, updatedAt: now })
+    .where(eq(users.id, userId))
+    .returning()
+    .run();
+  return first(rows);
 }
 
 export async function getUserRate(userId) {
@@ -268,17 +281,6 @@ export const listMediaByPost = (userId, postId) =>
     .from(media)
     .where(and(eq(media.userId, userId), eq(media.postId, postId)))
     .all();
-
-export async function updateMedia(userId, mediaId, patch) {
-  return first(
-    await db
-      .update(media)
-      .set(patch)
-      .where(and(eq(media.userId, userId), eq(media.id, mediaId)))
-      .returning()
-      .run(),
-  );
-}
 
 export async function deleteMedia(userId, mediaId) {
   await db

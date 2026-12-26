@@ -14,7 +14,7 @@ const service = createService({ api, store });
 export default async function (input, ctx) {
   const user = ctx.initData?.user;
   if (!user?.id) {
-    throw new EndpointError('کاربر مشخص نیست؛ برنامه را از داخل تلگرام باز کن.', {
+    throw new EndpointError('کاربر مشخص نیست؛ برنامه را از داخل تلگرام باز کن. / User not identified; open the app inside Telegram.', {
       code: 'UNAUTHORIZED',
     });
   }
