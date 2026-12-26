@@ -427,9 +427,12 @@ export function publicationUrl(chatId, username, messageId) {
 
 // Ready templates: starting points the user edits, never
 // published as-is by the backend.
-const template = (id, name, blocks) => ({
+const template = (id, name, blocks, icon, description) => ({
   id,
   name,
+  category: name,
+  icon,
+  description,
   content: { blocks, media: { mode: 'none', items: [], albumButtons: 'followup' } },
 });
 const textBlock = (text) => ({ type: 'text', text });
@@ -445,12 +448,12 @@ export const READY_TEMPLATES = [
     ),
     rowBlock(btn('📋 کپی کد تخفیف', 'copy', 'OFF10', 'grey')),
     textBlock('#فروش'),
-  ]),
+  ], '🛍️', 'محصول، قیمت و دکمه خرید'),
   template('news', 'خبر', [
     textBlock('📰 [تیتر خبر]\n\n[متن خبر؛ چه اتفاقی افتاد و چرا مهم است]\n\nمنبع: [نام منبع]'),
     rowBlock(btn('🔗 خواندن کامل خبر', 'url', 'https://example.com', 'blue')),
     textBlock('#خبر'),
-  ]),
+  ], '📰', 'تیتر، متن خبر و منبع'),
   template('crypto', 'کریپتو', [
     textBlock('📊 [نام ارز] — [قیمت]\n\nتغییر ۲۴ ساعت: [درصد]\n[تحلیل کوتاه و نکته اصلی]'),
     rowBlock(
@@ -458,18 +461,18 @@ export const READY_TEMPLATES = [
       btn('🔔 هشدار قیمت', 'callback', 'به‌زودی فعال می‌شود 🔔', 'grey'),
     ),
     textBlock('#کریپتو'),
-  ]),
+  ], '📊', 'قیمت، تغییر و تحلیل کوتاه'),
   template('download', 'دانلود', [
     textBlock('⬇️ [نام فایل یا برنامه]\n\n[توضیح کوتاه؛ نسخه و حجم فایل]\n\n⚠️ قبل از نصب، توضیحات را بخوان.'),
     rowBlock(btn('⬇️ دانلود مستقیم', 'url', 'https://example.com', 'green')),
     rowBlock(btn('📋 کپی لینک', 'copy', 'https://example.com', 'grey')),
     textBlock('#دانلود'),
-  ]),
+  ], '⬇️', 'فایل، نسخه و دکمه دانلود'),
   template('announcement', 'اطلاعیه', [
     textBlock('📢 اطلاعیه\n\n[متن اطلاعیه؛ چه چیزی، از کی و برای چه کسانی]\n\nبا تشکر 🙏'),
     rowBlock(btn('✅ متوجه شدم', 'callback', 'ممنون که خواندی ✅', 'green')),
     textBlock('#اطلاعیه'),
-  ]),
+  ], '📢', 'اطلاعیه کوتاه و روشن'),
 ];
 
 export function guideText() {
@@ -481,7 +484,7 @@ export function guideText() {
     '۱. «باز کردن پیام‌ساز» را بزن.',
     '۲. کانالت را اضافه کن؛ ربات را در کانالت ادمین کن، فقط با اجازه «ارسال پیام».',
     '۳. پیام را بساز: متن، دکمه رنگی، عکس یا آلبوم؛ بعد «انتشار» را بزن.',
-    '۴. پست منتشرشده را از همان‌جا می‌توانی ویرایش یا حذف کنی و کلیک دکمه‌ها را ببینی.',
+    '۴. پست منتشرشده را از همان‌جا می‌توانی ویرایش یا حذف کنی.',
     '',
     '📎 رسانه: عکس، ویدیو یا فایل را همین‌جا برایم بفرست تا داخل پیام‌ساز پیدایش کنی.',
     '',

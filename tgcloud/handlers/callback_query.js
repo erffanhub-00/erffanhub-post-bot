@@ -1,5 +1,5 @@
-// Callback handler: clicks on published posts
-// (clk:<publicationId>:<flatIndex>) are recorded and answered
+// Callback handler: buttons on published posts
+// (clk:<publicationId>:<flatIndex>) are answered
 // with a toast; anything else is ignored safely.
 
 import { api } from 'sdk';

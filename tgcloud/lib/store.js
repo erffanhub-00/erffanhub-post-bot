@@ -1,13 +1,12 @@
 // sdk db implementation of the store interface lib/service.js
 // depends on. Every query is scoped by userId; the single
-// exception is getPublicationById, used by the click handler
+// exception is getPublicationById, used by the callback handler
 // where the caller is a channel reader, not the owner.
 
 import { db } from 'sdk';
 import { and, desc, eq } from 'sdk/db';
 import {
   channels,
-  clicks,
   media,
   posts,
   publications,
@@ -155,7 +154,7 @@ export const getPublication = (userId, publicationId) =>
     )
     .get();
 
-// Click handler only: the clicker is not the owner, so this
+// Callback handler only: the clicker is not the owner, so this
 // lookup cannot be user-scoped. The row's own userId scopes
 // everything written from it.
 export const getPublicationById = (publicationId) =>
@@ -227,12 +226,6 @@ export async function deleteTemplate(userId, templateId) {
     .run();
 }
 
-// ---------- clicks ----------
-
-export async function insertClick(values) {
-  return first(await db.insert(clicks).values(values).returning().run());
-}
-
 // ---------- media inbox ----------
 
 export const listMedia = (userId) =>
@@ -262,15 +255,3 @@ export const findMediaByGroup = (userId, mediaGroupId) =>
     .where(and(eq(media.userId, userId), eq(media.mediaGroupId, mediaGroupId)))
     .get();
 
-// ---------- stats ----------
-
-// Raw click rows for the owner; the service aggregates them per
-// publication/button for the Mini App stats view.
-export const listClicks = (userId) =>
-  db
-    .select()
-    .from(clicks)
-    .where(eq(clicks.userId, userId))
-    .orderBy(desc(clicks.createdAt))
-    .limit(5000)
-    .all();

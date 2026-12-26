@@ -2,9 +2,9 @@
 // ({ api, store }) so it can be tested with fakes. The endpoint
 // and the two handlers only wire the real sdk in.
 //
-// Every query is scoped by userId (the one exception: a click on
-// a published post looks its publication up by id, because the
-// clicker is a channel reader, not the owner). Channel ownership
+// Every query is scoped by userId (the one exception: a callback
+// on a published post looks its publication up by id, because the
+// reader is not the owner). Channel ownership
 // — creator or administrator — is verified when a channel is
 // added and again before publish / edit / delete, so the bot
 // being admin in someone else's channel can never be used by a
@@ -170,7 +170,6 @@ export function createService({ api, store, now = Date.now }) {
     form: pub.form,
     content: pub.content,
     status: pub.status,
-    clickCount: pub.clickCount || 0,
     url: publicationUrl(pub.chatId, pub.channelUsername, pub.messageId),
     publishedAt: pub.publishedAt,
     updatedAt: pub.updatedAt,
@@ -415,36 +414,14 @@ export function createService({ api, store, now = Date.now }) {
 
   async function bootstrap(user) {
     const me = await ensureUser(user);
-    const [channels, posts, publications, templates, media, clickRows] =
+    const [channels, posts, publications, templates, media] =
       await Promise.all([
         store.listChannels(me.id),
         store.listPosts(me.id),
         store.listPublications(me.id),
         store.listTemplates(me.id),
         store.listMedia(me.id),
-        store.listClicks(me.id),
       ]);
-    // Callback click stats per publication/button, labelled from
-    // the publication's content snapshot.
-    const statsByKey = new Map();
-    for (const click of clickRows) {
-      const key = `${click.publicationId}:${click.buttonIndex}`;
-      const entry = statsByKey.get(key) || {
-        publicationId: click.publicationId,
-        buttonIndex: click.buttonIndex,
-        label: null,
-        count: 0,
-      };
-      entry.count += 1;
-      statsByKey.set(key, entry);
-    }
-    const stats = [...statsByKey.values()].map((entry) => {
-      const publication = publications.find((p) => p.id === entry.publicationId);
-      const button = publication
-        ? flattenButtons(publication.content)[entry.buttonIndex]
-        : null;
-      return { ...entry, label: button?.text || null };
-    });
     return {
       user: publicUser(me),
       channels: channels.map(publicChannel),
@@ -453,7 +430,6 @@ export function createService({ api, store, now = Date.now }) {
       templates: templates.map(publicTemplate),
       readyTemplates: READY_TEMPLATES,
       media: media.map(publicMedia),
-      stats,
     };
   }
 
@@ -586,7 +562,6 @@ export function createService({ api, store, now = Date.now }) {
           form: contentForm(content),
           content: cloneContent(content),
           status: 'sending',
-          clickCount: 0,
           publishedAt: now(),
           updatedAt: now(),
         });
@@ -734,6 +709,80 @@ export function createService({ api, store, now = Date.now }) {
     return { template: publicTemplate(template) };
   }
 
+
+  // Save the edited post once, then apply it to every selected
+  // publication; one channel failing never blocks the others.
+  async function applyEdits(user, input) {
+    const me = await ensureUser(user);
+    await checkRate(me.id, 'publish', 'ویرایش‌های زیادی پشت سر هم انجام شد؛ کمی صبر کن.');
+    const post = await store.getPost(me.id, Number(input?.postId));
+    if (!post) throw new AppError('این پست پیدا نشد.', 'NOT_FOUND');
+    const title = validateTitle(input?.title ?? post.title);
+    const content = await resolveMedia(
+      me.id, validateContent(input?.content ?? post.content));
+    const ids = Array.isArray(input?.publicationIds)
+      ? [...new Set(input.publicationIds.map(Number).filter(Number.isInteger))]
+      : [];
+    if (!ids.length) throw new AppError('دست‌کم یک کانال برای اعمال ویرایش انتخاب کن.');
+    const updatedPost = await store.updatePost(me.id, post.id, {
+      title, content, updatedAt: now(),
+    });
+    const results = [];
+    const publications = [];
+    for (const publicationId of ids) {
+      const pub = await store.getPublication(me.id, publicationId);
+      if (!pub || String(pub.postId) !== String(post.id)) {
+        results.push({ publicationId, ok: false, error: 'این انتشار پیدا نشد.' });
+        continue;
+      }
+      const label = pub.channelUsername || pub.channelTitle || String(pub.chatId);
+      try {
+        if (pub.status !== 'published') {
+          throw new AppError('این پست حذف شده و دیگر قابل ویرایش نیست.', 'NOT_PUBLISHED');
+        }
+        await requireOwner(me.id, pub.chatId, label);
+        const edited = await editContent(pub, content);
+        const updated = await store.updatePublication(me.id, pub.id, {
+          content: cloneContent(content),
+          form: contentForm(content),
+          followupMessageId: edited.followupMessageId,
+          updatedAt: now(),
+        });
+        publications.push(publicPublication(updated));
+        results.push({ publicationId, channel: label, ok: true,
+          url: publicationUrl(pub.chatId, pub.channelUsername, pub.messageId) });
+      } catch (error) {
+        results.push({ publicationId, channel: label, ok: false,
+          error: error instanceof AppError ? error.message
+            : botErrorMessage(error, label) });
+      }
+    }
+    return { post: publicPost(updatedPost || post), publications, results };
+  }
+
+  async function renameTemplate(user, input) {
+    const me = await ensureUser(user);
+    const template = await store.getTemplate(me.id, Number(input?.templateId));
+    if (!template) throw new AppError('این قالب پیدا نشد.', 'NOT_FOUND');
+    const updated = await store.updateTemplate(me.id, template.id, {
+      name: validateTemplateName(input?.name), updatedAt: now(),
+    });
+    return { template: publicTemplate(updated) };
+  }
+
+  async function duplicateTemplate(user, input) {
+    const me = await ensureUser(user);
+    const template = await store.getTemplate(me.id, Number(input?.templateId));
+    if (!template) throw new AppError('این قالب پیدا نشد.', 'NOT_FOUND');
+    const copy = await store.insertTemplate({
+      userId: me.id,
+      name: validateTemplateName(`${template.name} (کپی)`),
+      content: cloneContent(template.content),
+      createdAt: now(), updatedAt: now(),
+    });
+    return { template: publicTemplate(copy) };
+  }
+
   async function deleteTemplate(user, input) {
     const me = await ensureUser(user);
     const templateId = Number(input?.templateId);
@@ -751,8 +800,11 @@ export function createService({ api, store, now = Date.now }) {
     deleteDraft,
     publish,
     applyEdit,
+    applyEdits,
     deletePublication,
     saveTemplate,
+    renameTemplate,
+    duplicateTemplate,
     deleteTemplate,
   };
 
@@ -863,7 +915,7 @@ export function createService({ api, store, now = Date.now }) {
     return { ok: true, action: 'guide' };
   }
 
-  // Clicks on published posts: record + toast. Anything that is
+  // Callbacks on published posts: answer with a toast. Anything that is
   // not one of our clk: buttons is ignored safely.
   async function handleCallback(query) {
     const answer = async (text) => {
@@ -887,19 +939,6 @@ export function createService({ api, store, now = Date.now }) {
       await answer('این دکمه دیگر فعال نیست.');
       return { ok: false, ignored: true };
     }
-    await store.insertClick({
-      userId: pub.userId,
-      publicationId: pub.id,
-      buttonIndex: parsed.flatIndex,
-      clickerId: query.from.id,
-      createdAt: now(),
-    });
-    await store
-      .updatePublication(pub.userId, pub.id, {
-        clickCount: (pub.clickCount || 0) + 1,
-        updatedAt: now(),
-      })
-      .catch(() => {});
     await answer(button.value || button.text);
     return { ok: true, publicationId: pub.id, buttonIndex: parsed.flatIndex };
   }
@@ -913,6 +952,7 @@ export function createService({ api, store, now = Date.now }) {
     deleteDraft,
     publish,
     applyEdit,
+    applyEdits,
     deletePublication,
     saveTemplate,
     deleteTemplate,

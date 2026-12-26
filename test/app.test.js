@@ -13,13 +13,14 @@ test('mini app script has no window-colliding globals and hides raw errors', () 
   assert.doesNotMatch(script, /function\s+head\s*\(/);
   assert.match(script, /\(\(\) => \{/); // IIFE: nothing leaks to window
   assert.doesNotMatch(script, /errText.*e\.message\?e\.message/);
-  assert.match(html, /name="app-version" content="3\.1\.0"/);
+  assert.match(html, /name="app-version" content="3\.2\.0"/);
   // Simple path: setup -> home -> build -> channels, no tab maze.
   for (const id of ['tab-setup', 'tab-home', 'tab-build', 'tab-channels',
-    'homeNewBtn', 'templateChips', 'publishBtn']) {
+    'homeNewBtn', 'templateChips', 'publishBtn', 'tab-templates', 'templateSearch', 'editBar', 'applyEditBtn']) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
-  assert.doesNotMatch(html, /data-tab="(templates|posts)"/);
+  assert.match(html, /data-tab="templates"/);
+  assert.doesNotMatch(html, /آمار کلیک|data\.stats|stats:/);
 });
 
 // Minimal DOM shim: enough to run the real init/render path.
@@ -58,12 +59,12 @@ class El {
 
 function runApp(bootstrap) {
   const byId = new Map();
-  const tabs = ['home', 'build', 'channels'].map((name) => {
+  const tabs = ['home', 'build', 'templates', 'channels'].map((name) => {
     const el = new El('button');
     el.dataset.tab = name;
     return el;
   });
-  const pages = ['setup', 'home', 'build', 'channels'].map((name) => {
+  const pages = ['setup', 'home', 'build', 'templates', 'channels'].map((name) => {
     const el = new El();
     el.id = `tab-${name}`;
     byId.set(el.id, el);
@@ -104,7 +105,7 @@ function runApp(bootstrap) {
   };
   const context = vm.createContext({
     window, document, console, setTimeout, clearTimeout,
-    structuredClone, confirm: () => true,
+    structuredClone, confirm: () => true, requestAnimationFrame: (fn) => fn(),
     localStorage: window.localStorage,
   });
   context.window = window;
@@ -117,7 +118,7 @@ const tick = () => new Promise((r) => setTimeout(r, 20));
 test('init with no channel shows the single setup step, no crash', async () => {
   const { pages } = runApp({
     user: { firstName: 'Erfan' }, channels: [], posts: [],
-    publications: [], templates: [], readyTemplates: [], media: [], stats: [],
+    publications: [], templates: [], readyTemplates: [], media: [],
   });
   await tick();
   assert.equal(pages[0].classList.contains('on'), true); // setup
@@ -136,7 +137,7 @@ test('init with channel and post lands on home and renders blocks', async () => 
     }],
     publications: [], templates: [],
     readyTemplates: [{ name: 'فروش', content: { blocks: [{ type: 'text', text: 'قیمت' }] } }],
-    media: [], stats: [],
+    media: [],
   });
   await tick();
   assert.equal(pages[1].classList.contains('on'), true); // home

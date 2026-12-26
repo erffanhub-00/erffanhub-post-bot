@@ -40,14 +40,13 @@ publishes only their own channels and posts.
 5. Manage everything later from home («خانه»): reopen a draft,
    edit a published post and apply the edit to the channel
    message, delete it from the channel, and see callback
-   button click counts.
 
 Buttons in the middle of the text publish inside the message;
 buttons only at the end publish as a normal Telegram message
 with colored buttons under it, exactly like a hand-written
 post. A trailing hashtag block stays at the very bottom.
 
-## Media, templates, stats
+## Media and templates
 
 - **Media:** send a photo, video, file or album to the bot and
   it lands in your media inbox inside the Mini App, or add
@@ -55,11 +54,10 @@ post. A trailing hashtag block stays at the very bottom.
   buttons under it. An album cannot carry buttons in
   Telegram, so you choose: buttons in a follow-up message
   under the album, or no buttons.
-- **Templates:** ready templates for sales, news, crypto,
-  downloads and announcements, plus your own saved templates.
-- **Click stats:** callback buttons report their clicks and
-  the counts show per published post. Direct link buttons do
-  not report clicks to the bot, so link stats are not shown.
+- **Templates:** a dedicated templates screen with ready
+  templates for sales, news, crypto, downloads and
+  announcements (preview + one-tap use), plus personal
+  templates you can save, rename, duplicate and delete.
 - **Scheduling** is not in yet: Telegram Serverless has no
   clock trigger, so timed publishing needs a small external
   trigger and is a later phase — there are no fake schedule
@@ -100,13 +98,13 @@ post. A trailing hashtag block stays at the very bottom.
 - `tgcloud/endpoints/app.js` — the Mini App's server endpoint;
   the platform verifies the caller before it runs.
 - `tgcloud/handlers/` — bot chat: `/start` guide with the
-  Mini App button, media inbox, callback click recording.
+  Mini App button, media inbox, callback button answers.
 - `tgcloud/lib/service.js` — all business logic: channels,
-  posts, publishing, editing, templates, stats.
+  posts, publishing, editing and templates.
 - `tgcloud/lib/model.js` — pure validation, rendering and
   ready templates.
 - `tgcloud/lib/store.js` + `tgcloud/schema.js` — the database:
-  users, channels, posts, publications, templates, clicks
+  users, channels, posts, publications, templates
   and media, every row owned by one user.
 - `test/` — service, security and rendering tests with fakes.
 

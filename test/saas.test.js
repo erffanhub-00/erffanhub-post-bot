@@ -12,7 +12,7 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 function fakeStore() {
   const tables = {
     users: new Map(), channels: [], posts: [], publications: [],
-    templates: [], clicks: [], media: [],
+    templates: [], media: [],
   };
   let seq = 0;
   const insert = (table) => async (values) => {
@@ -71,7 +71,6 @@ function fakeStore() {
     listTemplates: list('templates'), getTemplate: get('templates'),
     insertTemplate: insert('templates'), updateTemplate: update('templates'),
     deleteTemplate: remove('templates'),
-    insertClick: insert('clicks'), listClicks: list('clicks'),
     listMedia: list('media'), getMedia: get('media'),
     insertMedia: insert('media'),
     async findMediaByGroup(userId, groupId) {
@@ -176,7 +175,7 @@ test('rich rendering escapes user html', () => {
   assert.match(JSON.stringify(rich), /&lt;b&gt;/);
 });
 
-test('multi-channel publish, click stats, edit and delete', async () => {
+test('multi-channel publish, callback answer, edit all and delete', async () => {
   const { api, service, user } = await setup();
   const a = await service.dispatch('addChannel', { channel: '@alpha' }, user);
   const b = await service.dispatch('addChannel', { channel: '@betaaa' }, user);
@@ -197,21 +196,20 @@ test('multi-channel publish, click stats, edit and delete', async () => {
   });
   assert.equal(click.ok, true);
   const boot = await service.dispatch('bootstrap', {}, user);
-  assert.equal(boot.stats.length, 1);
-  assert.equal(boot.stats[0].count, 1);
-  assert.equal(boot.stats[0].label, 'ثبت');
+  assert.equal('stats' in boot, false); // click stats removed
 
   const pubId = published.results[0].publicationId;
-  await service.dispatch('savePost', {
+  const edited = await service.dispatch('applyEdits', {
     postId: post.id, title: 'تست',
     content: content({ blocks: [
       { type: 'text', text: 'متن ویرایش‌شده' },
       { type: 'row', buttons: [
         { text: 'کانال', type: 'url', value: 'https://t.me/erffan_hub', color: 'green' }] },
     ] }),
+    publicationIds: published.results.map((r) => r.publicationId),
   }, user);
-  await service.dispatch('applyEdit', { publicationId: pubId }, user);
-  assert.ok(api.calls.some((c) => c.method === 'editMessageText'));
+  assert.equal(edited.results.filter((r) => r.ok).length, 2);
+  assert.equal(api.calls.filter((c) => c.method === 'editMessageText').length, 2);
   await service.dispatch('deletePublication', { publicationId: pubId }, user);
   assert.ok(api.calls.some((c) => c.method === 'deleteMessage'));
 });
@@ -292,9 +290,20 @@ test('personal templates and start guide web app button', async () => {
   const { template } = await service.dispatch('saveTemplate', {
     name: 'قالب من', content: content(),
   }, user);
+  const renamed = await service.dispatch('renameTemplate', {
+    templateId: template.id, name: 'قالب فروش من',
+  }, user);
+  assert.equal(renamed.template.name, 'قالب فروش من');
+  const copy = await service.dispatch('duplicateTemplate', {
+    templateId: template.id,
+  }, user);
+  assert.match(copy.template.name, /کپی/);
+  await service.dispatch('deleteTemplate', { templateId: copy.template.id }, user);
   const boot = await service.dispatch('bootstrap', {}, user);
+  assert.equal(boot.templates.length, 1);
   assert.equal(boot.templates[0].id, template.id);
   assert.equal(boot.readyTemplates.length, 5);
+  assert.ok(boot.readyTemplates.every((t) => t.icon && t.description && t.category));
   await service.handleMessage({
     chat: { id: 1, type: 'private' }, from: user, text: '/start',
   });

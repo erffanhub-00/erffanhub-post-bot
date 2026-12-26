@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>پست‌ساز Erffan Hub</title>
-<meta name="app-version" content="3.1.0">
+<meta name="app-version" content="3.2.0">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
@@ -21,7 +21,7 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;b
 header{padding:16px 16px 4px;text-align:center;max-width:720px;margin:0 auto}
 header h1{font-size:1.35rem;margin:0}
 header p{color:var(--muted);margin:4px 0 0;font-size:.9rem}
-main{max-width:720px;margin:0 auto;padding:12px}
+main{max-width:980px;margin:0 auto;padding:12px}
 section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px}
 h2{font-size:1.02rem;margin:0 0 8px}
 h3{font-size:.95rem;margin:14px 0 6px}
@@ -91,8 +91,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;background:v
 .check .who{flex:1;min-width:0}
 .ltr{direction:ltr;text-align:left;unicode-bidi:embed}
 .pub{border-top:1px dashed var(--border);margin-top:10px;padding-top:10px}
-.stats{font-size:.86rem;margin-top:6px}
-.stats div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 .radio-row{display:flex;gap:8px;flex-wrap:wrap}
 .radio-row label{flex:1;display:flex;gap:8px;align-items:flex-start;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;cursor:pointer;font-size:.88rem}
 .radio-row input{width:18px;height:18px;flex:none;margin-top:4px;accent-color:var(--accent)}
@@ -117,6 +115,26 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 .version{text-align:center;color:var(--muted);font-size:.75rem;padding:8px}
 .setup{padding-top:8vh}.setup h2{font-size:1.3rem;text-align:center}
 .hidden{display:none!important}
+
+.editbar{border:2px solid var(--accent);background:rgba(46,166,255,.1);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.editbar .row{margin-top:8px}
+.tpl-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.tpl{border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--panel2)}
+.tpl .ic{font-size:1.7rem;line-height:1}
+.tpl .ttl{font-weight:800;font-size:1rem}
+.tpl .prev{white-space:pre-wrap;color:var(--muted);font-size:.85rem;background:rgba(0,0,0,.18);border-radius:10px;padding:9px 11px;margin:9px 0;max-height:128px;overflow:hidden}
+.tpl .actions{display:flex;gap:6px;flex-wrap:wrap}.tpl .actions button{flex:1}
+.search{margin-bottom:12px}
+.quickedit{margin-top:10px}.quickedit textarea{min-height:96px}
+@media(min-width:860px){
+  .tpl-grid{grid-template-columns:repeat(2,1fr)}
+  #postList{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  #postList .card{margin:0}
+  .bcard .grid{grid-template-columns:1fr 1fr}
+  .builder-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:14px;align-items:start}
+  .builder-side{position:sticky;top:12px}
+}
+@media(max-width:420px){main{padding:9px}section{padding:12px}nav.tabs button{font-size:.76rem}.move button,.bactions button{padding:7px 8px}}
 </style>
 </head>
 <body>
@@ -151,6 +169,7 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 
 <!-- ===== ساخت پست ===== -->
 <div class="tabpage" id="tab-build">
+<div id="editBar" class="editbar hidden"></div>
 <section>
 <h2>۱. متن پست</h2>
 <p class="help">متن را بنویس یا کل پست را بچسبان؛ دکمه‌ها و هشتگ خودشان جدا می‌شوند.</p>
@@ -204,20 +223,35 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 </section>
 
 <section>
-<h2>۳. انتشار</h2>
+<h2 id="publishTitle">۳. انتشار</h2>
 <p class="savestat" id="saveStat"></p>
 <button id="saveBtn" class="hidden">ذخیره</button>
 <h3>کجا منتشر شود؟</h3>
 <div id="publishChannels"></div>
 <button id="publishBtn" class="big sticky" style="margin-top:10px">🚀 انتشار</button>
+<div id="editActions" class="hidden">
+<button id="applyEditBtn" class="big sticky" style="margin-top:10px">✅ ذخیره و اعمال روی پست</button>
+<div class="row" style="margin-top:8px"><button id="saveDraftBtn">فقط ذخیره پیش‌نویس</button><button id="cancelEditBtn" class="danger">لغو ویرایش</button></div>
+</div>
 
 <div id="publishResults"></div>
-<details><summary>⭐ ذخیره به‌عنوان قالب</summary>
-<input id="templateName" placeholder="نام قالب">
-<button id="saveTemplateBtn" style="width:100%;margin-top:8px">ذخیره قالب</button>
-<p id="templateMsg" class="error"></p>
-<div id="myTemplates"></div>
-</details>
+</section>
+</div>
+
+<!-- ===== قالب‌ها ===== -->
+<div class="tabpage" id="tab-templates">
+<section>
+<h2>🧩 قالب‌های آماده</h2>
+<p class="help">یک قالب را انتخاب کن؛ متن و دکمه‌هایش در سازنده باز می‌شود و فقط جاهای خالی را پر می‌کنی.</p>
+<input id="templateSearch" class="search" placeholder="🔎 جستجو در قالب‌ها…">
+<div id="readyTemplates" class="tpl-grid"></div>
+</section>
+<section>
+<h2>⭐ قالب‌های من</h2>
+<p class="help">قالب شخصی از پست فعلی سازنده ساخته می‌شود؛ بعداً با یک لمس دوباره استفاده‌اش کن.</p>
+<div class="row"><input id="templateName2" placeholder="نام قالب شخصی"><button id="saveTemplateBtn2" class="primary">ذخیره پست فعلی</button></div>
+<p id="templateMsg2" class="error"></p>
+<div id="myTemplates" class="tpl-grid" style="margin-top:10px"></div>
 </section>
 </div>
 
@@ -234,15 +268,16 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
 </section>
 </div>
 
-<div id="readyTemplates" class="hidden"></div><div id="postsChannels" class="hidden"></div><button id="newPostBtn" class="hidden"></button>
+<div id="postsChannels" class="hidden"></div><button id="newPostBtn" class="hidden"></button>
 </main>
 
 <nav class="tabs" id="tabs">
 <button data-tab="home" class="on"><span class="ic">🏠</span>خانه</button>
 <button data-tab="build"><span class="ic">✏️</span>ساخت پست</button>
+<button data-tab="templates"><span class="ic">🧩</span>قالب‌ها</button>
 <button data-tab="channels"><span class="ic">📣</span>کانال‌ها</button>
 </nav>
-<div class="version">نسخه ۳٫۱٫۰</div>
+<div class="version">نسخه ۳٫۲٫۰</div>
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
@@ -330,13 +365,13 @@ const faNum=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 const KIND_FA={photo:'🖼 عکس',video:'🎬 ویدیو',document:'📄 فایل'};
 const TYPE_HINT={
   url:'🔗 <b>لینک:</b> با کلیک، آدرسی که می‌نویسی باز می‌شود؛ مثل کانال، سایت یا گیت‌هاب.',
-  callback:'⚡ <b>واکنشی:</b> با کلیک، ربات واکنش نشان می‌دهد و کلیکش در آمار «پست‌های من» شمرده می‌شود؛ مقدارش یک کلمه کوتاه باشد، مثلاً <span dir="ltr">join</span>.',
+  callback:'⚡ <b>واکنشی:</b> با کلیک، پیام کوتاهی که می‌نویسی به کاربر نشان داده می‌شود؛ مثلاً «ممنون که خواندی ✅».',
   copy:'📋 <b>کپی متن:</b> با کلیک، متنی که می‌نویسی کپی می‌شود؛ مثل کد تخفیف یا یک دستور.',
   disabled:'🏷 <b>نشان غیرفعال:</b> فقط برای نمایش است و کاری نمی‌کند؛ مثل «تمام شد» یا «به‌زودی». مقداری لازم نیست.',
 };
 const TYPE_PLACEHOLDER={
   url:'آدرس را بنویس؛ مثلاً https://t.me/erffan_hub',
-  callback:'مقدار کوتاه؛ مثلاً join',
+  callback:'پیامی که با کلیک نشان داده می‌شود',
   copy:'متنی که کپی شود؛ مثلاً کد تخفیف',
   disabled:'مقداری لازم نیست',
 };
@@ -345,10 +380,11 @@ const emptyContent=()=>({blocks:[{type:'text',text:''}],
   media:{mode:'none',items:[],albumButtons:'followup'}});
 
 let data={user:null,channels:[],posts:[],publications:[],templates:[],
-  readyTemplates:[],media:[],stats:[]};
+  readyTemplates:[],media:[]};
 let current={postId:null,title:'',content:emptyContent()};
 let selectedChannels=new Set();
-let dirty=false,saving=false,autosaveTimer=null;
+let dirty=false,saving=false,autosaveTimer=null,previewQueued=false;
+let editing=null; // {postId,pubIds:Set,snapshot}
 
 const tg=window.Telegram&&window.Telegram.WebApp;
 const serverless=!!(tg&&tg.Serverless&&typeof tg.Serverless.call==='function');
@@ -475,7 +511,8 @@ const channelLabel=c=>esc(c.title||c.channel||'')+(c.title&&c.channel?' <span cl
 
 /* ===== Builder rendering ===== */
 function markDirty(){
-  dirty=true;renderPreview();renderSaveStat();
+  dirty=true;renderSaveStat();
+  if(!previewQueued){previewQueued=true;requestAnimationFrame(()=>{previewQueued=false;renderPreview();});}
   clearTimeout(autosaveTimer);
   if(serverless&&hasWork())
     autosaveTimer=setTimeout(()=>savePost(false).catch(()=>{}),1500);
@@ -518,7 +555,7 @@ function renderBlocks(){
             <option value="url">🔗 لینک — آدرس باز می‌کند</option>
             <option value="copy">📋 کپی متن — متن را کپی می‌کند</option>
             <option value="disabled">🏷 نشان غیرفعال — فقط نمایش</option>
-            <option value="callback">⚡ واکنشی — ربات واکنش نشان می‌دهد و کلیک شمرده می‌شود</option>
+            <option value="callback">⚡ واکنشی — پیام کوتاه نشان می‌دهد</option>
           </select>
           <p class="help type-hint">${TYPE_HINT[b.type]}</p></details>
           <input data-f="value" placeholder="${TYPE_PLACEHOLDER[b.type]}" value="${esc(b.value)}" ${b.type==='disabled'?'disabled':''} style="direction:${b.type==='copy'?'rtl':'ltr'};text-align:${b.type==='copy'?'right':'left'}">
@@ -772,55 +809,63 @@ function templatePreview(content){
   return esc(first?first.text.trim().split('\n')[0]:'')
     +(btns?' <span class="badge">'+faNum(btns)+' دکمه</span>':'');
 }
+function templateFullPreview(content){
+  const c=sanitizeContent(content);
+  const text=c.blocks.filter(b=>b.type==='text').map(b=>b.text.trim()).filter(Boolean).join('\n\n');
+  const btns=c.blocks.filter(b=>b.type==='row').flatMap(b=>b.buttons.map(x=>x.text)).filter(Boolean);
+  return esc(text.slice(0,420))+(btns.length?'\n\n🔘 '+esc(btns.join(' · ')):'');
+}
 function useTemplate(t){
-  if(hasWork()&&!confirm('قالب «'+t.name+'» جای پست فعلی سازنده می‌نشیند. ادامه می‌دهی؟'))return;
+  if(hasWork()&&!confirm('قالب «'+t.name+'» جای پست فعلی سازنده می‌نشیند. پست فعلی ذخیره‌شده در «پست‌های من» می‌ماند. ادامه می‌دهی؟'))return;
+  editing=null;
   current={postId:null,title:t.name||'',content:sanitizeContent(t.content)};
   $('postTitle').value=current.title;
-  dirty=true;renderBlocks();renderMedia();renderPreview();renderSaveStat();
+  dirty=true;renderEditBar();renderBlocks();renderMedia();renderPreview();renderSaveStat();renderChannelChecks($('publishChannels'));
   switchTab('build');
-  toast('قالب آماده است؛ ویرایشش کن ✅');
+  toast('قالب آماده است؛ فقط جاهای خالی را پر کن ✅');
 }
 function renderTemplateChips(){
   const wrap=$('templateChips');if(!wrap)return;wrap.innerHTML='';
   const all=[...data.readyTemplates,...data.templates];
   if(!all.length)return;
   const label=document.createElement('span');label.className='help';label.textContent='قالب:';wrap.appendChild(label);
-  all.forEach(t=>{
-    const b=document.createElement('button');b.textContent=t.name;
+  all.slice(0,8).forEach(t=>{
+    const b=document.createElement('button');b.textContent=(t.icon?t.icon+' ':'')+t.name;
     b.onclick=()=>useTemplate(t);wrap.appendChild(b);
   });
+  const more=document.createElement('button');more.textContent='همه قالب‌ها ←';
+  more.onclick=()=>switchTab('templates');wrap.appendChild(more);
 }
-function renderTemplates(){
-  renderTemplateChips();
-  const ready=$('readyTemplates');
-  if(!data.readyTemplates.length){
-    ready.innerHTML='<div class="empty">قالب آماده‌ای از سرور نیامد.</div>';
-  }else{
-    ready.innerHTML='';
-    data.readyTemplates.forEach(t=>{
-      const card=document.createElement('div');card.className='card';
-      card.innerHTML=`<span class="ttl">${esc(t.name)}</span>
-        <div class="help">${templatePreview(t.content)}</div>
-        <div class="actions"><button class="small" data-a="use">🧩 استفاده از این قالب</button></div>`;
-      card.querySelector('[data-a=use]').onclick=()=>useTemplate(t);
-      ready.appendChild(card);
-    });
-  }
-  const mine=$('myTemplates');
-  if(!data.templates.length){
-    mine.innerHTML='<div class="empty">هنوز قالب شخصی نداری؛ پست فعلی سازنده را بالا به‌عنوان قالب ذخیره کن.</div>';
-    return;
-  }
-  mine.innerHTML='';
-  data.templates.forEach(t=>{
-    const card=document.createElement('div');card.className='card';
-    card.innerHTML=`<span class="ttl">${esc(t.name)}</span>
-      <div class="help">${templatePreview(t.content)}</div>
-      <div class="actions">
-        <button class="small" data-a="use">🧩 استفاده</button>
-        <button class="small danger" data-a="del">🗑 حذف قالب</button>
-      </div>`;
-    card.querySelector('[data-a=use]').onclick=()=>useTemplate(t);
+function templateCard(t,personal){
+  const card=document.createElement('div');card.className='tpl';
+  card.innerHTML=`<div class="ic">${esc(t.icon||'⭐')}</div>
+    <div class="ttl">${esc(t.name)}</div>
+    ${t.description?`<div class="help">${esc(t.description)}</div>`:''}
+    <div class="prev">${templateFullPreview(t.content)}</div>
+    <div class="actions">
+      <button class="primary" data-a="use">استفاده از قالب</button>
+      ${personal?`<button data-a="rename">✏️ تغییر نام</button>
+      <button data-a="dup">⧉ کپی</button>
+      <button class="danger" data-a="del">🗑 حذف</button>`:''}
+    </div>`;
+  card.querySelector('[data-a=use]').onclick=()=>useTemplate(t);
+  if(personal){
+    card.querySelector('[data-a=rename]').onclick=async()=>{
+      const name=prompt('نام جدید قالب:',t.name);
+      if(!name||!name.trim()||name.trim()===t.name)return;
+      try{
+        const res=await api('renameTemplate',{templateId:t.id,name:name.trim()});
+        if(res.template)Object.assign(t,res.template);
+        renderTemplates();toast('نام قالب عوض شد ✅');
+      }catch(e){toast(errText(e),true);}
+    };
+    card.querySelector('[data-a=dup]').onclick=async()=>{
+      try{
+        const res=await api('duplicateTemplate',{templateId:t.id});
+        if(res.template)data.templates.unshift(res.template);
+        renderTemplates();toast('کپی قالب ساخته شد ✅');
+      }catch(e){toast(errText(e),true);}
+    };
     card.querySelector('[data-a=del]').onclick=async()=>{
       if(!confirm('قالب «'+t.name+'» حذف شود؟'))return;
       try{
@@ -829,8 +874,21 @@ function renderTemplates(){
         renderTemplates();toast('قالب حذف شد ✅');
       }catch(e){toast(errText(e),true);}
     };
-    mine.appendChild(card);
-  });
+  }
+  return card;
+}
+function renderTemplates(){
+  renderTemplateChips();
+  const q=($('templateSearch')?.value||'').trim();
+  const match=t=>!q||(t.name+' '+(t.description||'')).includes(q);
+  const ready=$('readyTemplates');ready.innerHTML='';
+  const readyList=data.readyTemplates.filter(match);
+  if(!readyList.length)ready.innerHTML='<div class="empty">قالبی پیدا نشد.</div>';
+  readyList.forEach(t=>ready.appendChild(templateCard(t,false)));
+  const mine=$('myTemplates');mine.innerHTML='';
+  const mineList=data.templates.filter(match);
+  if(!mineList.length)mine.innerHTML='<div class="empty">هنوز قالب شخصی نداری؛ پست فعلی سازنده را بالا ذخیره کن.</div>';
+  mineList.forEach(t=>mine.appendChild(templateCard(t,true)));
 }
 
 /* ===== My posts ===== */
@@ -841,14 +899,68 @@ function statusBadge(map,status){
   const [label,cls]=map[status]||[status||'','grey'];
   return label?`<span class="badge ${cls}">${esc(label)}</span>`:'';
 }
-function loadPost(post){
+function loadPost(post,pubId){
   if(hasWork()&&String(current.postId)!==String(post.id)
     &&!confirm('پست «'+(post.title||'بدون عنوان')+'» در سازنده باز شود؟ تغییرات ذخیره‌نشده پست فعلی از بین می‌رود.'))return;
+  const pubs=data.publications.filter(x=>String(x.postId)===String(post.id)&&x.status==='published');
+  editing=pubs.length?{postId:post.id,
+    pubIds:new Set(pubId?[String(pubId)]:pubs.map(x=>String(x.id))),
+    snapshot:structuredClone({title:post.title||'',content:sanitizeContent(post.content)})}:null;
   current={postId:post.id,title:post.title||'',content:sanitizeContent(post.content)};
   $('postTitle').value=current.title;
+  $('fullText').value='';
   dirty=false;clearTimeout(autosaveTimer);
-  renderBlocks();renderMedia();renderPreview();renderSaveStat();
+  renderEditBar();renderBlocks();renderMedia();renderPreview();renderSaveStat();
+  renderChannelChecks($('publishChannels'));
   switchTab('build');
+  toast(editing?'در حال ویرایش پست منتشرشده ✏️':'پیش‌نویس باز شد ✏️');
+}
+function renderEditBar(){
+  const bar=$('editBar');
+  const on=!!editing;
+  bar.classList.toggle('hidden',!on);
+  $('editActions').classList.toggle('hidden',!on);
+  $('publishBtn').classList.toggle('hidden',on);
+  $('publishTitle').textContent=on?'۳. اعمال ویرایش':'۳. انتشار';
+  if(!on){bar.innerHTML='';return;}
+  const pubs=data.publications.filter(x=>String(x.postId)===String(editing.postId)&&x.status==='published');
+  bar.innerHTML='<b>✏️ در حال ویرایش پست منتشرشده</b><div class="help">تغییرها را ببین، بعد «ذخیره و اعمال روی پست» را بزن. کانال‌هایی که ویرایش رویشان اعمال شود:</div><div class="chips" id="editPubs"></div>';
+  const wrap=bar.querySelector('#editPubs');
+  pubs.forEach(pub=>{
+    const b=document.createElement('button');
+    const sel=editing.pubIds.has(String(pub.id));
+    b.className=sel?'on':'';b.textContent=(sel?'✅ ':'')+(pub.channel||'کانال');
+    b.onclick=()=>{sel?editing.pubIds.delete(String(pub.id)):editing.pubIds.add(String(pub.id));renderEditBar();};
+    wrap.appendChild(b);
+  });
+}
+function upsertPublication(pub){
+  const at=data.publications.findIndex(x=>String(x.id)===String(pub.id));
+  if(at>=0)data.publications[at]=pub;else data.publications.unshift(pub);
+}
+function showEditResults(results){
+  $('publishResults').innerHTML=(results||[]).map(r=>r.ok
+    ?`<div class="result ok">✅ در «${esc(r.channel||'کانال')}» ویرایش شد.${r.url?` <a href="${esc(r.url)}" target="_blank" rel="noopener">دیدن پست</a>`:''}</div>`
+    :`<div class="result bad">⚠️ در «${esc(r.channel||'کانال')}» ویرایش نشد: ${esc(r.error||'خطای نامشخص')}</div>`).join('');
+}
+async function applyCurrentEdit(){
+  if(!editing)return;
+  const problem=validateForPublish(collectContent());
+  if(problem){toast('⚠️ '+problem,true);return;}
+  if(!editing.pubIds.size){toast('دست‌کم یک کانال را برای اعمال ویرایش انتخاب کن.',true);return;}
+  const btn=$('applyEditBtn');btn.disabled=true;
+  try{
+    clearTimeout(autosaveTimer);
+    const res=await api('applyEdits',{postId:editing.postId,
+      title:current.title.trim()||'پست',content:collectContent(),
+      publicationIds:[...editing.pubIds].map(Number)});
+    if(res.post){upsertPost(res.post);current.title=res.post.title;}
+    (res.publications||[]).forEach(upsertPublication);
+    dirty=false;showEditResults(res.results);renderPosts();renderSaveStat();
+    const ok=(res.results||[]).filter(r=>r.ok).length;
+    toast(ok===res.results.length?'ویرایش روی همه کانال‌ها اعمال شد ✅':'ویرایش در '+faNum(ok)+' کانال اعمال شد؛ بقیه را ببین.',ok!==res.results.length);
+  }catch(e){toast(errText(e),true);}
+  finally{btn.disabled=false;}
 }
 function renderPosts(){
   const list=$('postList');
@@ -872,6 +984,9 @@ function renderPosts(){
         <button class="small" data-a="publish">🚀 انتشار در کانال‌های انتخاب‌شده</button>
         ${post.status==='draft'?'<button class="small danger" data-a="del">🗑 حذف پیش‌نویس</button>':''}
       </div>
+      ${pubs.some(x=>x.status==='published')?`<details class="quickedit"><summary>⚡ ویرایش سریع متن</summary>
+        <textarea data-q="text">${esc(post.content.blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n\n'))}</textarea>
+        <button class="primary" data-q="apply" style="width:100%;margin-top:8px">ذخیره و اعمال روی همه کانال‌ها</button></details>`:''}
       <div class="pubs"></div>`;
     card.querySelector('[data-a=load]').onclick=()=>loadPost(post);
     card.querySelector('[data-a=publish]').onclick=()=>publishPost(post);
@@ -885,32 +1000,42 @@ function renderPosts(){
         renderPosts();toast('پیش‌نویس حذف شد ✅');
       }catch(e){toast(errText(e),true);}
     };
+    const qApply=card.querySelector('[data-q=apply]');
+    if(qApply)qApply.onclick=async()=>{
+      const text=card.querySelector('[data-q=text]').value;
+      if(!text.trim()){toast('متن خالی نمی‌شود.',true);return;}
+      qApply.disabled=true;
+      try{
+        const content=sanitizeContent(post.content);
+        let placed=false;
+        content.blocks=content.blocks.map(b=>{
+          if(b.type!=='text')return b;
+          if(!placed){placed=true;return{type:'text',text};}
+          return /^#[\w@]+$/.test(b.text.trim())?b:{type:'text',text:''};
+        }).filter(b=>b.type!=='text'||b.text.trim());
+        const ids=pubs.filter(x=>x.status==='published').map(x=>x.id);
+        const res=await api('applyEdits',{postId:post.id,title:post.title,content,publicationIds:ids});
+        if(res.post)upsertPost(res.post);
+        (res.publications||[]).forEach(upsertPublication);
+        showEditResults(res.results);
+        renderPosts();
+        toast((res.results||[]).every(r=>r.ok)?'ویرایش روی کانال‌ها اعمال شد ✅':'بعضی کانال‌ها ویرایش نشدند؛ نتیجه را ببین.',!(res.results||[]).every(r=>r.ok));
+      }catch(e){toast(errText(e),true);}
+      finally{qApply.disabled=false;}
+    };
     const pubsEl=card.querySelector('.pubs');
     pubs.forEach(pub=>{
-      const stats=data.stats.filter(s=>String(s.publicationId)===String(pub.id));
-      const total=stats.reduce((n,s)=>n+(Number(s.count)||0),0);
       const div=document.createElement('div');div.className='pub';
       div.innerHTML=`<span class="ttl">📣 ${esc(pub.channel||'')}</span>
         ${statusBadge(PUB_STATUS,pub.status)}
         ${pub.createdAt?`<div class="help">${esc(fmtDate(pub.createdAt))}</div>`:''}
         <div class="actions">
           ${pub.url&&/^https?:\/\//.test(pub.url)?`<a class="btn" href="${esc(pub.url)}" target="_blank" rel="noopener">👀 دیدن در کانال</a>`:''}
-          <button class="small" data-a="edit">✏️ اعمال ویرایش روی کانال</button>
+          <button class="small" data-a="edit">✏️ ویرایش این پست</button>
           <button class="small danger" data-a="delpub">🗑 حذف از کانال</button>
         </div>
-        <div class="stats"><div><b>📊 آمار کلیک دکمه‌های واکنشی</b><span>${faNum(total)} کلیک</span></div>
-        ${stats.length?stats.map(s=>`<div><span>${esc(s.label||('دکمه '+faNum((s.buttonIndex??0)+1)))}</span><span>${faNum(s.count||0)}</span></div>`).join('')
-          :'<div class="help">هنوز کلیکی روی دکمه واکنشی این انتشار ثبت نشده.</div>'}
-        </div>`;
-      div.querySelector('[data-a=edit]').onclick=async()=>{
-        try{
-          // Apply the saved version; save first if this post is
-          // open in the builder with unsaved changes.
-          if(String(current.postId)===String(post.id)&&dirty)await savePost(false);
-          await api('applyEdit',{publicationId:pub.id});
-          toast('ویرایش روی کانال اعمال شد ✅');
-        }catch(e){toast(errText(e),true);}
-      };
+        `;
+      div.querySelector('[data-a=edit]').onclick=()=>loadPost(post,pub.id);
       div.querySelector('[data-a=delpub]').onclick=async()=>{
         if(!confirm('این پست از کانال «'+(pub.channel||'')+'» حذف شود؟ خود پست در فهرستت می‌ماند.'))return;
         try{
@@ -1011,8 +1136,8 @@ async function publishPost(post){
 }
 function resetBuilder(confirmFirst=true){
   if(confirmFirst&&!confirm('همه‌چیز پاک می‌شود: عنوان، متن، دکمه‌ها، رسانه‌ها و کادر متن کامل. پیش‌نویس ذخیره‌شده در «پست‌های من» می‌ماند. شروع از اول؟'))return false;
-  current={postId:null,title:'',content:emptyContent()};
-  $('postTitle').value='';$('fullText').value='';
+  editing=null;current={postId:null,title:'',content:emptyContent()};
+  $('postTitle').value='';$('fullText').value='';renderEditBar();
   $('splitMsg').textContent='';$('mediaMsg').textContent='';
   $('publishResults').innerHTML='';
   dirty=false;clearTimeout(autosaveTimer);
@@ -1070,6 +1195,17 @@ $('addMediaUrl').onclick=()=>{
 };
 $('saveBtn').onclick=()=>savePost(true).catch(()=>{});
 $('publishBtn').onclick=publishCurrent;
+$('applyEditBtn').onclick=applyCurrentEdit;
+$('saveDraftBtn').onclick=()=>savePost(true).catch(()=>{});
+$('cancelEditBtn').onclick=()=>{
+  if(!editing)return;
+  if(dirty&&!confirm('ویرایش لغو شود؟ تغییرهای اعمال‌نشده از بین می‌رود.'))return;
+  const snap=editing.snapshot;editing=null;
+  current={postId:current.postId,title:snap.title,content:structuredClone(snap.content)};
+  dirty=false;clearTimeout(autosaveTimer);
+  renderEditBar();renderBlocks();renderMedia();renderPreview();renderSaveStat();
+  switchTab('home');toast('ویرایش لغو شد؛ پست کانال دست نخورد.');
+};
 $('newPostBtn').onclick=()=>{if(resetBuilder(true))switchTab('build');};
 
 $('addChannelBtn').onclick=async()=>{
@@ -1080,18 +1216,19 @@ $('addChannelBtn').onclick=async()=>{
   finally{btn.disabled=false;}
 };
 
-$('saveTemplateBtn').onclick=async()=>{
-  const name=$('templateName').value.trim();
-  if(!name){$('templateMsg').textContent='⚠️ اول برای قالب یک نام بنویس.';return;}
-  if(!hasWork()){$('templateMsg').textContent='⚠️ پست سازنده خالی است؛ اول چیزی بساز.';return;}
-  $('templateMsg').textContent='';
-  const btn=$('saveTemplateBtn');btn.disabled=true;
+$('templateSearch').oninput=()=>renderTemplates();
+$('saveTemplateBtn2').onclick=async()=>{
+  const name=$('templateName2').value.trim();
+  if(!name){$('templateMsg2').textContent='⚠️ اول برای قالب یک نام بنویس.';return;}
+  if(!hasWork()){$('templateMsg2').textContent='⚠️ پست سازنده خالی است؛ اول چیزی بساز.';return;}
+  $('templateMsg2').textContent='';
+  const btn=$('saveTemplateBtn2');btn.disabled=true;
   try{
     const res=await api('saveTemplate',{name,content:collectContent()});
     if(res.template)data.templates.unshift(res.template);
-    $('templateName').value='';
+    $('templateName2').value='';
     renderTemplates();toast('قالب ذخیره شد ✅');
-  }catch(e){$('templateMsg').textContent=errText(e);}
+  }catch(e){$('templateMsg2').textContent=errText(e);}
   finally{btn.disabled=false;}
 };
 
@@ -1145,7 +1282,6 @@ async function boot(){
       templates:Array.isArray(res.templates)?res.templates:[],
       readyTemplates:Array.isArray(res.readyTemplates)?res.readyTemplates:[],
       media:Array.isArray(res.media)?res.media:[],
-      stats:Array.isArray(res.stats)?res.stats:[],
     };
     let remembered=null;
     try{remembered=JSON.parse(localStorage.getItem('selectedChannels')||'null');}catch(e){}
