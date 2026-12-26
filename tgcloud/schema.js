@@ -72,7 +72,6 @@ export const publications = table(
     form: text('form').notNull(), // text|rich|photo|video|document|animation|album
     content: json('content').notNull(),
     status: text('status').notNull().default('published'), // sending|published|deleted
-    clickCount: integer('click_count').deprecated('click stats removed'),
     publishedAt: integer('published_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
   },
@@ -100,11 +99,6 @@ export const templates = table(
   }),
 );
 
-// Click stats removed at owner's request; deprecated so migrate drops it.
-export const clicks = table('clicks', {
-  id: integer('id').primaryKey(),
-}).deprecated('click stats removed');
-
 // Media inbox: file_ids users send the bot in private chat,
 // picked up later inside the Mini App.
 export const media = table(
@@ -127,11 +121,3 @@ export const media = table(
     postIdx: index('idx_media_post').on(t.userId, t.postId),
   }),
 );
-
-// The old single-table store. Kept declared with .deprecated()
-// so `tgcloud migrate` drops it; deleting the declaration alone
-// would not.
-export const settings = table('settings', {
-  key: text('key').primaryKey(),
-  value: text('value'),
-}).deprecated('replaced by SaaS tables');
