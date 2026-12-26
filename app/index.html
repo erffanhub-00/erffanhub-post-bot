@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>پست‌ساز Erffan Hub</title>
+<meta name="app-version" content="3.1.0">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
@@ -107,43 +108,73 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;background:v
 #fullText{min-height:150px}
 .guide{margin:0;padding-inline-start:20px;font-size:.9rem}
 .guide li{margin:5px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chips button{flex:none;border-radius:999px;padding:8px 14px}
+.chips button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
+.big2{width:100%;padding:16px;font-size:1.05rem;font-weight:800;border-radius:14px;background:var(--accent);color:#fff;border-color:var(--accent)}
+.sticky{position:sticky;bottom:76px;z-index:5}
+.version{text-align:center;color:var(--muted);font-size:.75rem;padding:8px}
+.setup{padding-top:8vh}.setup h2{font-size:1.3rem;text-align:center}
+.hidden{display:none!important}
 </style>
 </head>
 <body>
 <header>
 <h1>📣 پست‌ساز Erffan Hub</h1>
-<p id="greeting">پستت را بساز و هم‌زمان در کانال‌های خودت منتشر کن.</p>
+<p id="greeting">پست بساز، در کانالت منتشر کن.</p>
 </header>
 <main>
 <div id="notice" class="notice" hidden></div>
 <div id="loadBox" class="empty" hidden>در حال بارگذاری…</div>
 
+<!-- ===== شروع ===== -->
+<div class="tabpage" id="tab-setup">
+<section class="setup">
+<h2>📣 کانالت را اضافه کن</h2>
+<p class="help" style="text-align:center">اول ربات <span dir="ltr">@erffanhub_post_bot</span> را در کانالت ادمین کن و اجازه‌های <b>ارسال، ویرایش و حذف پیام</b> را روشن کن. بعد آیدی کانال را اینجا بنویس.</p>
+<input id="setupChannelInput" class="ltr" placeholder="@erffan_hub" style="text-align:center;font-size:1.05rem;padding:14px">
+<button id="setupAddBtn" class="big2" style="margin-top:10px">افزودن کانال و ادامه</button>
+<p id="setupMsg" class="error"></p>
+<button id="setupSkipBtn" style="width:100%;margin-top:6px">بعداً اضافه می‌کنم</button>
+</section>
+</div>
+
+<!-- ===== خانه ===== -->
+<div class="tabpage" id="tab-home">
+<button id="homeNewBtn" class="big2">✏️ ساخت پست جدید</button>
+<section style="margin-top:14px">
+<h2>🗂 پست‌های من</h2>
+<div id="postList"></div>
+</section>
+</div>
+
 <!-- ===== ساخت پست ===== -->
-<div class="tabpage on" id="tab-build">
+<div class="tabpage" id="tab-build">
 <section>
-<h2>✂️ متن کامل پست را بچسبان</h2>
-<p class="help">همه پست را یکجا بچسبان؛ متن، هشتگ و دکمه‌ها خودشان جدا می‌شوند. هر خط دکمه این‌طور باشد: <span dir="ltr">سبز | متن دکمه | https://…</span> رنگ‌ها: سبز، آبی، خاکستری، قرمز، شیشه‌ای. دکمه‌های کنار هم را با <span dir="ltr"> + </span> جدا کن. برای دکمه کپی <span dir="ltr">copy:متن</span>، واکنشی <span dir="ltr">callback:مقدار</span> و نشان غیرفعال <span dir="ltr">disabled</span> بنویس. بعد فقط جابه‌جا، رنگ و حذف و اضافه کن.</p>
+<h2>۱. متن پست</h2>
+<p class="help">متن را بنویس یا کل پست را بچسبان؛ دکمه‌ها و هشتگ خودشان جدا می‌شوند.</p>
+<div class="chips" id="templateChips"></div>
 <textarea id="fullText" placeholder="عنوان پست&#10;&#10;متن پست…&#10;&#10;سبز | کانال من | https://t.me/erffan_hub + شیشه‌ای | گیت‌هاب | https://github.com/erffanhub-00&#10;&#10;#Tools@erffan_hub"></textarea>
-<button id="splitBtn" class="primary" style="width:100%;margin-top:8px;padding:12px">✂️ جدا کن و بساز</button>
+<button id="splitBtn" class="primary" style="width:100%;margin-top:8px;padding:12px">جدا کن و ادامه بده</button>
 <p id="splitMsg" class="error"></p>
 </section>
 
 <section>
-<h2>📝 ساخت پست</h2>
-<label class="flabel" for="postTitle">عنوان پست (فقط برای خودت، در کانال دیده نمی‌شود)</label>
-<input id="postTitle" placeholder="مثلاً: معرفی ابزار جدید">
-<p class="help" style="margin-top:10px">بلاک متن و ردیف دکمه را به هر ترتیبی بچین؛ ردیف دکمه بین دو متن یعنی دکمه وسط پیام. هر ردیف تا ۸ دکمه می‌گیرد و رنگ هر دکمه جداست.</p>
+<h2>۲. متن و دکمه‌ها</h2>
+<input id="postTitle" type="hidden">
 <div id="blocks"></div>
 <div class="row">
-<button id="addText" class="primary">➕ بلاک متن</button>
-<button id="addRow" class="primary">➕ ردیف دکمه</button>
+<button id="addText" class="primary">➕ افزودن متن</button>
+<button id="addRow" class="primary">➕ افزودن دکمه</button>
 </div>
 <button id="clearAll" class="danger" style="width:100%;margin-top:8px">🗑 پاک کردن همه‌چیز و شروع از اول</button>
 </section>
 
 <section>
-<h2>🖼 رسانه (عکس، ویدیو، فایل)</h2>
-<p class="help">رسانه را برای ربات بفرست تا در صندوق ورودی بیاید، یا با لینک مستقیم اضافه کن. یک رسانه یعنی «تکی»، دو تا یا بیشتر یعنی «آلبوم» (حداکثر ۱۰ تا).</p>
+<details id="mediaDetails">
+<summary>🖼 رسانه (اختیاری)</summary>
+<p class="help">عکس، ویدیو یا فایل را برای ربات بفرست، یا لینکش را پایین بگذار.</p>
 <h3>رسانه‌های انتخاب‌شده</h3>
 <div id="selectedMedia"></div>
 <div id="albumChoice"></div>
@@ -163,23 +194,30 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;background:v
 </div>
 <button id="addMediaUrl" class="primary" style="width:100%;margin-top:8px">➕ افزودن این رسانه</button>
 <p id="mediaMsg" class="error"></p>
+</details>
 </section>
 
 <section>
-<h2>👀 پیش‌نمایش زنده</h2>
+<h2>👀 پیش‌نمایش</h2>
 <p class="help" id="formHelp"></p>
 <div class="phone" id="preview"></div>
 </section>
 
 <section>
-<h2>🚀 ذخیره و انتشار</h2>
+<h2>۳. انتشار</h2>
 <p class="savestat" id="saveStat"></p>
-<button id="saveBtn" style="width:100%">💾 ذخیره پیش‌نویس</button>
-<h3>در کدام کانال‌ها منتشر شود؟</h3>
+<button id="saveBtn" class="hidden">ذخیره</button>
+<h3>کجا منتشر شود؟</h3>
 <div id="publishChannels"></div>
-<button id="publishBtn" class="big" style="margin-top:10px">🚀 انتشار در کانال‌های انتخاب‌شده</button>
-<p class="help">اول پیش‌نویس ذخیره می‌شود، بعد در همه کانال‌های انتخاب‌شده منتشر می‌شود.</p>
+<button id="publishBtn" class="big sticky" style="margin-top:10px">🚀 انتشار</button>
+
 <div id="publishResults"></div>
+<details><summary>⭐ ذخیره به‌عنوان قالب</summary>
+<input id="templateName" placeholder="نام قالب">
+<button id="saveTemplateBtn" style="width:100%;margin-top:8px">ذخیره قالب</button>
+<p id="templateMsg" class="error"></p>
+<div id="myTemplates"></div>
+</details>
 </section>
 </div>
 
@@ -187,11 +225,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;background:v
 <div class="tabpage" id="tab-channels">
 <section>
 <h2>📣 کانال‌های من</h2>
-<ol class="guide">
-<li>ربات <span dir="ltr">@erffanhub_post_bot</span> را در کانالت ادمین کن.</li>
-<li>سه اجازه را روشن کن: <b>ارسال پیام</b> (برای انتشار)، <b>ویرایش پیام</b> (برای اعمال ویرایش روی پست منتشرشده) و <b>حذف پیام</b> (برای حذف پست از کانال). اجازه دیگری لازم نیست.</li>
-<li>آیدی کانال را اینجا اضافه کن. فقط در کانال‌هایی می‌توانی منتشر کنی که خودت ادمینشان هستی.</li>
-</ol>
+<p class="help">ربات <span dir="ltr">@erffanhub_post_bot</span> را در کانالت ادمین کن؛ اجازه‌های <b>ارسال، ویرایش و حذف پیام</b> کافی است.</p>
 <label class="flabel" for="channelInput">آیدی کانال</label>
 <input id="channelInput" class="ltr" placeholder="@erffan_hub">
 <button id="addChannelBtn" class="primary" style="width:100%;margin-top:8px">➕ افزودن کانال</button>
@@ -200,45 +234,19 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;background:v
 </section>
 </div>
 
-<!-- ===== قالب‌ها ===== -->
-<div class="tabpage" id="tab-templates">
-<section>
-<h2>🧩 قالب‌های آماده</h2>
-<p class="help">یک قالب را انتخاب کن، متن و دکمه‌هایش در سازنده می‌نشیند؛ بعد ویرایشش کن و منتشر کن.</p>
-<div id="readyTemplates"></div>
-</section>
-<section>
-<h2>⭐ قالب‌های من</h2>
-<label class="flabel" for="templateName">نام قالب برای پست فعلیِ سازنده</label>
-<input id="templateName" placeholder="مثلاً: قالب معرفی ابزار">
-<button id="saveTemplateBtn" class="primary" style="width:100%;margin-top:8px">💾 ذخیره پست فعلی به‌عنوان قالب</button>
-<p id="templateMsg" class="error"></p>
-<div id="myTemplates"></div>
-</section>
-</div>
-
-<!-- ===== پست‌های من ===== -->
-<div class="tabpage" id="tab-posts">
-<section>
-<h2>🗂 پست‌های من</h2>
-<p class="help">پیش‌نویس‌ها و پست‌های منتشرشده‌ات اینجاست. برای هر انتشار می‌توانی ویرایش ذخیره‌شده را روی کانال اعمال کنی یا از کانال حذفش کنی. آمار کلیک دکمه‌های واکنشی هم زیر هر انتشار است.</p>
-<h3>کانال‌های انتخاب‌شده برای انتشار</h3>
-<div id="postsChannels"></div>
-<button id="newPostBtn" class="primary" style="width:100%;margin-top:6px">➕ پست جدید</button>
-<div id="postList"></div>
-</section>
-</div>
+<div id="readyTemplates" class="hidden"></div><div id="postsChannels" class="hidden"></div><button id="newPostBtn" class="hidden"></button>
 </main>
 
 <nav class="tabs" id="tabs">
-<button data-tab="build" class="on"><span class="ic">✏️</span>ساخت پست</button>
+<button data-tab="home" class="on"><span class="ic">🏠</span>خانه</button>
+<button data-tab="build"><span class="ic">✏️</span>ساخت پست</button>
 <button data-tab="channels"><span class="ic">📣</span>کانال‌ها</button>
-<button data-tab="templates"><span class="ic">🧩</span>قالب‌ها</button>
-<button data-tab="posts"><span class="ic">🗂</span>پست‌های من</button>
 </nav>
+<div class="version">نسخه ۳٫۱٫۰</div>
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
+(() => {
 /* ===== Paste-full-post splitter (carried from the old builder) ===== */
 const COLOR_FA={green:'سبز',blue:'آبی',red:'قرمز',grey:'خاکستری',glass:'شیشه‌ای'};
 const COLOR_IN={'سبز':'green','آبی':'blue','قرمز':'red','خاکستری':'grey','شیشه‌ای':'glass',
@@ -387,7 +395,12 @@ function toast(msg,isErr=false){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
 }
-const errText=e=>'⚠️ '+(e&&e.message?e.message:String(e));
+const errText=e=>{
+  const m=e&&e.message?String(e.message):'';
+  // Server Persian messages are user-facing; anything else
+  // (raw JS/network errors) becomes one friendly line.
+  return '⚠️ '+(/[\u0600-\u06FF]/.test(m)?m:'مشکلی پیش آمد؛ دوباره تلاش کن.');
+};
 
 /* ===== Content helpers ===== */
 // Server/template content is untrusted input: rebuild it with
@@ -464,19 +477,17 @@ const channelLabel=c=>esc(c.title||c.channel||'')+(c.title&&c.channel?' <span cl
 function markDirty(){
   dirty=true;renderPreview();renderSaveStat();
   clearTimeout(autosaveTimer);
-  // Autosave only after the first manual save created the draft.
-  if(current.postId&&serverless)
-    autosaveTimer=setTimeout(()=>savePost(false).catch(()=>{}),1200);
+  if(serverless&&hasWork())
+    autosaveTimer=setTimeout(()=>savePost(false).catch(()=>{}),1500);
 }
 function renderSaveStat(){
   const el=$('saveStat');
-  if(!serverless)el.textContent='حالت نمایش: برای ذخیره و انتشار، از داخل ربات @erffanhub_post_bot باز کن.';
-  else if(saving)el.textContent='⏳ در حال ذخیره…';
-  else if(current.postId&&dirty)el.textContent='✏️ تغییر ذخیره‌نشده داری؛ خودکار ذخیره می‌شود.';
-  else if(current.postId)el.textContent='✅ پیش‌نویس ذخیره شده است؛ تغییرات بعدی خودکار ذخیره می‌شوند.';
-  else el.textContent='هنوز ذخیره نشده؛ یک بار «ذخیره پیش‌نویس» را بزن تا بعدش خودکار ذخیره شود.';
+  el.textContent=!serverless?'برای انتشار از داخل ربات باز کن.'
+    :saving?'⏳ در حال ذخیره…'
+    :current.postId&&!dirty?'✅ ذخیره شد'
+    :hasWork()?'خودکار ذخیره می‌شود…':'';
 }
-function head(label,i,total){
+function blockHead(label,i,total){
   return `<div class="block-head"><span>${label}</span><span class="move">
     <button data-a="up" ${i===0?'disabled':''}>⬆️ بالا</button>
     <button data-a="down" ${i===total-1?'disabled':''}>⬇️ پایین</button>
@@ -493,30 +504,31 @@ function renderBlocks(){
   blocks.forEach((block,i)=>{
     const div=document.createElement('div');div.className='block';
     if(block.type==='text'){
-      div.innerHTML=head('📝 بلاک متن',i,blocks.length)
+      div.innerHTML=blockHead('📝 متن',i,blocks.length)
         +`<textarea placeholder="متن این بخش را اینجا بنویس…">${esc(block.text)}</textarea>`;
       div.querySelector('textarea').oninput=e=>{block.text=e.target.value;markDirty();};
     }else{
-      div.innerHTML=head('🔘 ردیف دکمه — '+faNum(block.buttons.length)+' دکمه',i,blocks.length);
+      div.innerHTML=blockHead('🔘 دکمه‌ها',i,blocks.length);
       block.buttons.forEach((b,bi)=>{
         const card=document.createElement('div');card.className='bcard';
         card.innerHTML=`<div class="grid">
           <input data-f="text" placeholder="متن دکمه را بنویس؛ مثلاً کانال من" value="${esc(b.text)}">
+          <details><summary class="help">پیشرفته: نوع دکمه</summary>
           <select data-f="type" aria-label="نوع دکمه">
             <option value="url">🔗 لینک — آدرس باز می‌کند</option>
             <option value="copy">📋 کپی متن — متن را کپی می‌کند</option>
             <option value="disabled">🏷 نشان غیرفعال — فقط نمایش</option>
             <option value="callback">⚡ واکنشی — ربات واکنش نشان می‌دهد و کلیک شمرده می‌شود</option>
           </select>
+          <p class="help type-hint">${TYPE_HINT[b.type]}</p></details>
           <input data-f="value" placeholder="${TYPE_PLACEHOLDER[b.type]}" value="${esc(b.value)}" ${b.type==='disabled'?'disabled':''} style="direction:${b.type==='copy'?'rtl':'ltr'};text-align:${b.type==='copy'?'right':'left'}">
           <div class="bactions">
-            <button data-a="right" ${bi===0?'disabled':''}>➡️ به راست</button>
-            <button data-a="left" ${bi===block.buttons.length-1?'disabled':''}>⬅️ به چپ</button>
-            <button data-a="newrow" ${block.buttons.length<2?'disabled':''}>⬇️ ببر به ردیف جدید</button>
-            <button data-a="dup" ${block.buttons.length>=8?'disabled':''}>⧉ تکثیر</button>
-            <button class="danger" data-a="del">🗑 حذف دکمه</button>
+            <button data-a="right" ${bi===0?'disabled':''}>➡️</button>
+            <button data-a="left" ${bi===block.buttons.length-1?'disabled':''}>⬅️</button>
+            <button data-a="newrow" ${block.buttons.length<2?'disabled':''}>⬇️ ردیف جدا</button>
+            <button data-a="dup" ${block.buttons.length>=8?'disabled':''}>⧉</button>
+            <button class="danger" data-a="del">🗑</button>
           </div></div>
-          <p class="help type-hint">${TYPE_HINT[b.type]}</p>
           <div class="swatches">${Object.keys(COLOR_FA).map(c=>`<button class="sw ${c} ${b.color===c?'on':''}" data-c="${c}">${COLOR_FA[c]}</button>`).join('')}</div>`;
         card.querySelector('[data-f=type]').value=b.type;
         card.querySelectorAll('[data-f]').forEach(inp=>{
@@ -544,19 +556,19 @@ function renderBlocks(){
       });
       const actions=document.createElement('div');actions.className='row-actions';
       const add=document.createElement('button');
-      add.textContent='➕ دکمه کنار این‌ها';
+      add.textContent='➕ دکمه کنار هم';
       add.disabled=block.buttons.length>=8;
       add.onclick=()=>{block.buttons.push({text:'',type:'url',value:'',color:'blue'});renderBlocks();markDirty();focusLastButton();};
       actions.appendChild(add);
       const prev=blocks[i-1];
       if(prev&&prev.type==='row'&&prev.buttons.length+block.buttons.length<=8){
         const merge=document.createElement('button');
-        merge.textContent='↔️ بیار کنار ردیف قبلی';
+        merge.textContent='↔️ کنار ردیف قبلی';
         merge.onclick=()=>{prev.buttons.push(...block.buttons);blocks.splice(i,1);renderBlocks();markDirty();};
         actions.appendChild(merge);
       }
       const below=document.createElement('button');
-      below.textContent='⬇️ ردیف جدید زیر این';
+      below.textContent='⬇️ دکمه زیر این';
       below.onclick=()=>{blocks.splice(i+1,0,{type:'row',buttons:[{text:'',type:'url',value:'',color:'green'}]});renderBlocks();markDirty();focusLastButton();};
       actions.appendChild(below);
       div.appendChild(actions);
@@ -704,22 +716,26 @@ function guessKind(url){
 
 /* ===== Channels ===== */
 function renderChannelChecks(el){
+  if(el.id!=='publishChannels'){el.innerHTML='';return;}
   if(!data.channels.length){
-    el.innerHTML='<p class="help">هنوز کانالی اضافه نکرده‌ای. از تب «کانال‌ها» اول کانالت را اضافه کن.</p>';
+    el.innerHTML='<p class="help">هنوز کانالی نداری. <button class="small" id="goChannels">افزودن کانال</button></p>';
+    const b=$('goChannels');if(b)b.onclick=()=>switchTab('channels');
     return;
   }
-  el.innerHTML='';
+  el.innerHTML='<div class="chips"></div>';
+  const wrap=el.firstChild;
   data.channels.forEach(c=>{
-    const label=document.createElement('label');label.className='check';
-    label.innerHTML=`<input type="checkbox" ${selectedChannels.has(String(c.id))?'checked':''}>
-      <span class="who">${channelLabel(c)}</span>`;
-    label.querySelector('input').onchange=e=>{
-      if(e.target.checked)selectedChannels.add(String(c.id));
-      else selectedChannels.delete(String(c.id));
-      renderChannelChecks($('publishChannels'));
-      renderChannelChecks($('postsChannels'));
+    const b=document.createElement('button');
+    const on=selectedChannels.has(String(c.id));
+    b.className=on?'on':'';b.textContent=(on?'✅ ':'')+(c.title||c.channel);
+    b.onclick=()=>{
+      if(on)selectedChannels.delete(String(c.id));
+      else selectedChannels.add(String(c.id));
+      try{localStorage.setItem('selectedChannels',JSON.stringify(
+        data.channels.filter(x=>selectedChannels.has(String(x.id))).map(x=>x.channel)));}catch(e){}
+      renderChannelChecks(el);
     };
-    el.appendChild(label);
+    wrap.appendChild(b);
   });
 }
 function renderChannels(){
@@ -762,9 +778,20 @@ function useTemplate(t){
   $('postTitle').value=current.title;
   dirty=true;renderBlocks();renderMedia();renderPreview();renderSaveStat();
   switchTab('build');
-  toast('قالب در سازنده نشست؛ ویرایشش کن و ذخیره یا منتشر کن ✅');
+  toast('قالب آماده است؛ ویرایشش کن ✅');
+}
+function renderTemplateChips(){
+  const wrap=$('templateChips');if(!wrap)return;wrap.innerHTML='';
+  const all=[...data.readyTemplates,...data.templates];
+  if(!all.length)return;
+  const label=document.createElement('span');label.className='help';label.textContent='قالب:';wrap.appendChild(label);
+  all.forEach(t=>{
+    const b=document.createElement('button');b.textContent=t.name;
+    b.onclick=()=>useTemplate(t);wrap.appendChild(b);
+  });
 }
 function renderTemplates(){
+  renderTemplateChips();
   const ready=$('readyTemplates');
   if(!data.readyTemplates.length){
     ready.innerHTML='<div class="empty">قالب آماده‌ای از سرور نیامد.</div>';
@@ -821,12 +848,12 @@ function loadPost(post){
   $('postTitle').value=current.title;
   dirty=false;clearTimeout(autosaveTimer);
   renderBlocks();renderMedia();renderPreview();renderSaveStat();
-  switchTab('build');toast('پست در سازنده باز شد ✏️');
+  switchTab('build');
 }
 function renderPosts(){
   const list=$('postList');
   if(!data.posts.length){
-    list.innerHTML='<div class="empty">هنوز پستی نداری؛ از تب «ساخت پست» اولین پستت را بساز و ذخیره کن.</div>';
+    list.innerHTML='<div class="empty">هنوز پستی نداری؛ «ساخت پست جدید» را بزن.</div>';
     return;
   }
   list.innerHTML='';
@@ -915,7 +942,7 @@ async function savePost(manual){
   try{
     const res=await api('savePost',{
       ...(current.postId?{postId:current.postId}:{}),
-      title:current.title.trim(),content:collectContent()});
+      title:(current.title.trim()||(collectContent().blocks.find(b=>b.type==='text'&&b.text.trim())?.text.trim().split('\n')[0]||'پست جدید').slice(0,80)),content:collectContent()});
     if(res.post){current.postId=res.post.id;upsertPost(res.post);}
     dirty=false;
     if(manual)toast('پیش‌نویس ذخیره شد ✅');
@@ -979,8 +1006,6 @@ async function publishPost(post){
       await savePost(false);
     }
     await doPublish(post.id);
-    switchTab('build');
-    $('publishResults').scrollIntoView({behavior:'smooth',block:'center'});
   }catch(e){toast(errText(e),true);}
   finally{btns.forEach(b=>b.disabled=false);}
 }
@@ -1048,21 +1073,9 @@ $('publishBtn').onclick=publishCurrent;
 $('newPostBtn').onclick=()=>{if(resetBuilder(true))switchTab('build');};
 
 $('addChannelBtn').onclick=async()=>{
-  const raw=$('channelInput').value.trim();
-  const channel=raw.replace(/^(?:https?:\/\/)?(?:t\.me\/)?@?/,'@');
-  if(!/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(channel)){
-    $('channelMsg').textContent='⚠️ آیدی کانال را درست بنویس؛ مثلاً @erffan_hub';return;
-  }
-  $('channelMsg').textContent='';
   const btn=$('addChannelBtn');btn.disabled=true;
   try{
-    const res=await api('addChannel',{channel});
-    if(res.channel&&!data.channels.some(x=>String(x.id)===String(res.channel.id))){
-      data.channels.push(res.channel);
-      selectedChannels.add(String(res.channel.id));
-    }
-    $('channelInput').value='';
-    renderChannels();toast('کانال اضافه شد ✅');
+    if(await addChannelFrom($('channelInput'),$('channelMsg')))toast('کانال اضافه شد ✅');
   }catch(e){$('channelMsg').textContent=errText(e);}
   finally{btn.disabled=false;}
 };
@@ -1082,6 +1095,30 @@ $('saveTemplateBtn').onclick=async()=>{
   finally{btn.disabled=false;}
 };
 
+async function addChannelFrom(inputEl,msgEl){
+  const channel=inputEl.value.trim().replace(/^(?:https?:\/\/)?(?:t\.me\/)?@?/,'@');
+  if(!/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(channel)){
+    msgEl.textContent='⚠️ آیدی کانال را درست بنویس؛ مثلاً @erffan_hub';return false;
+  }
+  msgEl.textContent='';
+  const res=await api('addChannel',{channel});
+  if(res.channel&&!data.channels.some(x=>String(x.id)===String(res.channel.id))){
+    data.channels.push(res.channel);selectedChannels.add(String(res.channel.id));
+  }
+  inputEl.value='';renderChannels();return true;
+}
+$('setupAddBtn').onclick=async()=>{
+  const btn=$('setupAddBtn');btn.disabled=true;
+  try{
+    if(await addChannelFrom($('setupChannelInput'),$('setupMsg'))){
+      toast('کانال اضافه شد ✅');switchTab('home');
+    }
+  }catch(e){$('setupMsg').textContent=errText(e);}
+  finally{btn.disabled=false;}
+};
+$('setupSkipBtn').onclick=()=>switchTab('home');
+$('homeNewBtn').onclick=()=>{resetBuilder(hasWork());switchTab('build');};
+
 /* ===== Boot ===== */
 function renderAll(){
   renderBlocks();renderMedia();renderPreview();renderSaveStat();
@@ -1092,9 +1129,9 @@ async function boot(){
   if(!serverless){
     const n=$('notice');
     n.hidden=false;
-    n.innerHTML='<b>⚠️ این برنامه باید از داخل تلگرام باز شود.</b><br>'
-      +'برای ساخت و انتشار پست، ربات <span dir="ltr">@erffanhub_post_bot</span> را باز کن و از آنجا وارد پست‌ساز شو. '
-      +'اینجا فقط شکل برنامه را می‌بینی؛ ذخیره و انتشار کار نمی‌کند.';
+    n.innerHTML='<b>⚠️ از داخل تلگرام باز کن.</b><br>'
+      +'ربات <span dir="ltr">@erffanhub_post_bot</span> را باز کن و «باز کردن پیام‌ساز» را بزن.';
+    switchTab('home');
     return;
   }
   $('loadBox').hidden=false;
@@ -1110,18 +1147,27 @@ async function boot(){
       media:Array.isArray(res.media)?res.media:[],
       stats:Array.isArray(res.stats)?res.stats:[],
     };
-    selectedChannels=new Set(data.channels.map(c=>String(c.id)));
+    let remembered=null;
+    try{remembered=JSON.parse(localStorage.getItem('selectedChannels')||'null');}catch(e){}
+    selectedChannels=new Set(data.channels
+      .filter(c=>!Array.isArray(remembered)||remembered.includes(c.channel))
+      .map(c=>String(c.id)));
+    if(!selectedChannels.size&&data.channels.length)
+      selectedChannels=new Set(data.channels.map(c=>String(c.id)));
     const name=data.user&&(data.user.firstName||data.user.first_name||data.user.name);
-    if(name)$('greeting').textContent='سلام '+name+'! پستت را بساز و هم‌زمان در کانال‌های خودت منتشر کن.';
+    if(name)$('greeting').textContent='سلام '+name+' 👋';
     renderAll();
+    switchTab(data.channels.length?'home':'setup');
   }catch(e){
     const n=$('notice');
     n.hidden=false;
-    n.innerHTML='<b>'+esc(errText(e))+'</b><br>برنامه را ببند و از ربات '
-      +'<span dir="ltr">@erffanhub_post_bot</span> دوباره باز کن.';
+    n.innerHTML='<b>'+esc(errText(e))+'</b><br>'
+      +'<button id="retryBtn" class="primary" style="margin-top:8px">تلاش دوباره</button>';
+    const r=$('retryBtn');if(r)r.onclick=()=>{n.hidden=true;boot();};
   }finally{$('loadBox').hidden=true;}
 }
 boot();
+})();
 </script>
 </body>
 </html>

@@ -20,7 +20,7 @@ publishes only their own channels and posts.
 
 1. Open the bot and tap «🚀 باز کردن پیام‌ساز». The Mini App
    opens inside Telegram and the platform verifies who you are.
-2. Add your channels in the «کانال‌ها» tab. Make the bot an
+2. First open asks for one thing only: add your channel. Make the bot an
    admin in each channel with **post, edit and delete
    messages** permission. The bot verifies that you are the
    channel's creator or an administrator — nobody can publish
@@ -37,7 +37,7 @@ publishes only their own channels and posts.
    on the server.
 4. Pick the channels and publish. The same post goes to every
    selected channel, with a separate result per channel.
-5. Manage everything later in «پست‌های من»: reopen a draft,
+5. Manage everything later from home («خانه»): reopen a draft,
    edit a published post and apply the edit to the channel
    message, delete it from the channel, and see callback
    button click counts.
