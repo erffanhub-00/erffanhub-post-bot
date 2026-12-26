@@ -97,6 +97,8 @@ const STRINGS = {
     titleLong: 'عنوان خیلی بلند است؛ کوتاه‌ترش کن.',
     templateNameRequired: 'اسم قالب را بنویس.',
     templateNameLong: 'اسم قالب خیلی بلند است؛ کوتاه‌ترش کن.',
+    hashtagBad: 'هشتگ «{tag}» درست نیست؛ فقط حرف، عدد و _ بدون فاصله.',
+    hashtagsMany: 'حداکثر {n} هشتگ در یک پست می‌شود.',
   },
   en: {
     unauthorized: 'User not identified; reopen the app.',
@@ -190,6 +192,8 @@ const STRINGS = {
     titleLong: 'The title is too long; shorten it.',
     templateNameRequired: 'Write a template name.',
     templateNameLong: 'The template name is too long; shorten it.',
+    hashtagBad: 'Hashtag “{tag}” is invalid; letters, digits and _ only, no spaces.',
+    hashtagsMany: 'At most {n} hashtags per post.',
   },
 };
 
@@ -236,6 +240,7 @@ const GUIDE_FULL = {
     '',
     '۲) ساخت پست',
     '• «ساخت پست جدید» را بزن. متن را بنویس، یا کل پست را در کادر بالا بچسبان تا متن، هشتگ و دکمه‌ها خودشان جدا شوند.',
+    '• هشتگ‌ها را خودت بنویس، ویرایش یا حذف کن؛ پیشنهادها فقط میان‌برند. با روشن بودن «آیدی کانال به هشتگ بچسبد»، موقع انتشار آیدی همان کانال به هشتگ می‌چسبد تا جستجویش داخل کانالت بماند.',
     '• پیش‌نویس خودکار ذخیره می‌شود؛ در داشبورد «خانه» پیدایش می‌کنی.',
     '',
     '۳) دکمه و رنگ',
@@ -280,6 +285,7 @@ const GUIDE_FULL = {
     '',
     '2) Build a post',
     '• Tap “New post”. Write the text, or paste the whole post in the top box and text, hashtag and buttons split themselves.',
+    '• Write, edit or remove hashtags yourself; suggestions are only shortcuts. With “Append channel id to hashtags” on, publishing appends that channel’s own id so hashtag search stays inside your channel.',
     '• Drafts autosave; find them on the Home dashboard.',
     '',
     '3) Buttons and colors',

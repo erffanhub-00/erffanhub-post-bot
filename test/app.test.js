@@ -9,7 +9,7 @@ const script = html.match(/<script>\n([\s\S]*)\n<\/script>/)[1];
 test('nav is four tabs; settings holds channels, guide and language', () => {
   assert.doesNotMatch(script, /function\s+head\s*\(/);
   assert.match(script, /\(\(\) => \{/); // IIFE: nothing leaks to window
-  assert.match(html, /name="app-version" content="4\.2\.0"/);
+  assert.match(html, /name="app-version" content="4\.3\.0"/);
   const tabs = [...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(tabs, ['home', 'build', 'templates', 'settings']);
   // No duplicate sections left behind.
@@ -82,12 +82,21 @@ test('nav is four tabs; settings holds channels, guide and language', () => {
   for (const id of ['themeDark', 'themeLight', 'themeToggle',
     'viewToggle', 'formatBar', 'charCount', 'hashtagChips',
     'pickTemplateBtn', 'statTotalN', 'postSort', 'newTemplateBtn',
+    'hashtagBox', 'hashtagInput', 'addHashtagBtn', 'hashtagSuggest',
+    'appendChannelToggle', 'appendChannelNote',
     'defaultChannels']) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
   assert.doesNotMatch(html, /<span class="ic">[\u{1F300}-\u{1FAFF}]/u);
   assert.match(html, /nav-logo/);
   // No invented scheduled/analytics stat.
+  // Hashtags: editable chips + custom input + append toggle;
+  // suggestions are shortcuts, never a fixed forced tag.
+  assert.match(script, /HASHTAG_SUGGESTIONS/);
+  assert.match(script, /addTagsFromInput/);
+  assert.match(html, /آیدی کانال به هشتگ بچسبد/);
+  assert.match(html, /Append channel id to hashtags/);
+  assert.doesNotMatch(script, /const HASHTAGS =/);
   assert.doesNotMatch(html, /statScheduled|زمان‌بندی‌شده|Scheduled posts/);
   assert.doesNotMatch(html, /زمان‌بندی|schedule/i);
 });
@@ -252,6 +261,6 @@ test('english language renders LTR with English strings', async () => {
   assert.equal(document.documentElement.lang, 'en');
   assert.equal(document.documentElement.dir, 'ltr');
   assert.match(byId.get('greeting').textContent, /Hi Erfan/);
-  assert.match(byId.get('version').textContent, /Version 4\.2\.0/);
+  assert.match(byId.get('version').textContent, /Version 4\.3\.0/);
   assert.match(byId.get('guideBox').innerHTML, /Add a channel/);
 });

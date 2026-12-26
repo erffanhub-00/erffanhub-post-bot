@@ -6,6 +6,7 @@
 //   { blocks: [ { type: 'text', text, entities? }
 //             | { type: 'row', buttons: [button, …] } ],
 //     caption?: { text, entities? } | null,
+//     hashtags: { tags: ['Tools', …], appendChannel: bool },
 //     media: { mode: 'none'|'single'|'album',
 //              items: [{ kind, fileId?, url?, name?, mediaId? }],
 //              albumButtons: 'followup'|'none' } }
@@ -39,6 +40,8 @@ export const CAPS = {
   copyValue: 256,
   fileId: 512,
   albumItems: 10,
+  hashtags: 20,
+  hashtag: 64,
 };
 
 export class AppError extends Error {
@@ -264,6 +267,132 @@ function validateMedia(raw, lang) {
   return { mode, items, albumButtons };
 }
 
+
+// ---------- hashtags ----------
+// Tags are stored bare ('Tools'), never as a fixed text block:
+// the user adds/edits/removes them freely, and appendChannel
+// sticks the publishing channel's own @username on at render
+// time (#Tools@erffan_hub) so tag search stays in that channel.
+// A tag may also carry an explicit @username the user typed;
+// that one is kept exactly as written.
+const HASHTAG_SHAPE =
+  /^[\p{L}_][\p{L}\p{N}_]*(?:@[A-Za-z][A-Za-z0-9_]{4,31})?$/u;
+const HASHTAG_LINE =
+  /^(?:#[\p{L}_][\p{L}\p{N}_]*(?:@[A-Za-z][A-Za-z0-9_]{4,31})?)(?:[ \t]+#[\p{L}_][\p{L}\p{N}_]*(?:@[A-Za-z][A-Za-z0-9_]{4,31})?)*$/u;
+
+export function normalizeHashtag(raw) {
+  const tag = String(raw ?? '').trim().replace(/^#+/, '');
+  return HASHTAG_SHAPE.test(tag) && tag.length <= CAPS.hashtag
+    ? tag
+    : null;
+}
+
+const hashtagLineTags = (line) =>
+  HASHTAG_LINE.test(String(line ?? '').trim())
+    ? String(line).trim().split(/[ \t]+/).map((tag) => tag.slice(1))
+    : null;
+
+function validateHashtags(raw, lang) {
+  const source = Array.isArray(raw) ? { tags: raw } : isObject(raw) ? raw : {};
+  const rawTags = Array.isArray(source.tags) ? source.tags : [];
+  if (rawTags.length > CAPS.hashtags) {
+    fail(lang, 'hashtagsMany', { n: CAPS.hashtags });
+  }
+  const tags = [];
+  const seen = new Set();
+  for (const rawTag of rawTags) {
+    // One entry may hold several space/comma separated tags.
+    for (const piece of String(rawTag ?? '').split(/[\s,،]+/).filter(Boolean)) {
+      const tag = normalizeHashtag(piece);
+      if (!tag) fail(lang, 'hashtagBad', { tag: piece.slice(0, 32) });
+      const key = tag.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        tags.push(tag);
+      }
+    }
+  }
+  if (tags.length > CAPS.hashtags) {
+    fail(lang, 'hashtagsMany', { n: CAPS.hashtags });
+  }
+  return { tags, appendChannel: source.appendChannel === true };
+}
+
+// Legacy posts/templates/forwards keep hashtags as a trailing
+// text block or a trailing caption line. Lift those into the
+// editable hashtags field so they are never stuck in the text.
+function extractLegacyHashtags(blocks, caption) {
+  const found = [];
+  let appendChannel = false;
+  const take = (tags) => {
+    for (const tag of tags) {
+      const at = tag.indexOf('@');
+      if (at > 0) {
+        appendChannel = true;
+        found.push(tag.slice(0, at));
+      } else found.push(tag);
+    }
+  };
+  // Trailing hashtag-only blocks (after the buttons, or last).
+  while (blocks.length) {
+    const last = blocks[blocks.length - 1];
+    const tags = last.type === 'text' ? hashtagLineTags(last.text) : null;
+    if (!tags) break;
+    take(tags);
+    blocks.pop();
+  }
+  // Trailing hashtag line of the last text block.
+  for (let i = blocks.length - 1; i >= 0; i -= 1) {
+    if (blocks[i].type !== 'text') continue;
+    const lines = blocks[i].text.split('\n');
+    const tags = lines.length > 1
+      ? hashtagLineTags(lines[lines.length - 1])
+      : null;
+    if (tags) {
+      take(tags);
+      const text = lines.slice(0, -1).join('\n').trimEnd();
+      blocks[i] = {
+        type: 'text',
+        text,
+        ...(blocks[i].entities?.length
+          ? { entities: validateEntities(blocks[i].entities, text) }
+          : {}),
+      };
+      if (!blocks[i].entities?.length) delete blocks[i].entities;
+    }
+    break;
+  }
+  // Trailing hashtag line of the caption.
+  if (caption?.text) {
+    const lines = caption.text.split('\n');
+    const tags = hashtagLineTags(lines[lines.length - 1]);
+    if (tags && (lines.length > 1 || caption.text.trim().startsWith('#'))) {
+      take(tags);
+      const text = lines.slice(0, -1).join('\n').trimEnd();
+      caption = text
+        ? {
+            text,
+            entities: validateEntities(caption.entities, text),
+          }
+        : null;
+    }
+  }
+  return { found, appendChannel, caption };
+}
+
+export function hashtagsLine(content, channelUsername = null) {
+  const { tags, appendChannel } = content?.hashtags || {};
+  if (!tags?.length) return '';
+  const username = String(channelUsername ?? '').replace(/^@/, '');
+  return tags
+    .map((tag) =>
+      tag.includes('@') || !appendChannel || !username
+        ? `#${tag}`
+        : `#${tag}@${username}`,
+    )
+    .join(' ');
+}
+
 // Raw Mini App content → canonical content, or AppError with a
 // clear Persian message. Unknown fields are stripped; empty
 // text blocks are dropped.
@@ -326,33 +455,52 @@ export function validateContent(raw, lang = 'fa') {
     });
     caption = null;
   }
+  // Hashtags: the editable field wins; legacy trailing hashtag
+  // blocks/lines (old posts, templates, forwards) merge into it.
+  const legacy = extractLegacyHashtags(blocks, caption);
+  caption = legacy.caption;
+  const hashtags = validateHashtags(
+    raw.hashtags === undefined
+      ? { tags: legacy.found, appendChannel: legacy.appendChannel }
+      : {
+          tags: [
+            ...(Array.isArray(raw.hashtags?.tags)
+              ? raw.hashtags.tags
+              : Array.isArray(raw.hashtags)
+                ? raw.hashtags
+                : []),
+            ...legacy.found,
+          ],
+          appendChannel:
+            raw.hashtags?.appendChannel === true || legacy.appendChannel,
+        },
+    lang,
+  );
+  const tagLine = hashtagsLine({ hashtags });
+  // Worst case at publish: every tag also gains @username (<=33).
+  const tagRoom = tagLine
+    ? tagLine.length + 2 +
+      (hashtags.appendChannel ? hashtags.tags.length * 33 : 0)
+    : 0;
   const text = plainText({ blocks });
-  if (!text && !caption && media.mode === 'none') {
-fail(lang, buttonCount ? 'emptyButtonsOnly' : 'emptyPost');
+  if (!text && !caption && !tagLine && media.mode === 'none') {
+    fail(lang, buttonCount ? 'emptyButtonsOnly' : 'emptyPost');
   }
   if (media.mode !== 'none') {
-    if (caption && text && !onlyHashtags({ blocks })) {
-      fail(lang, 'captionMix');
-    }
-    const captionLength = caption
-      ? caption.text.length + (text ? text.length + 2 : 0)
-      : text.length;
+    if (caption && text) fail(lang, 'captionMix');
+    const captionLength =
+      (caption ? caption.text.length : text.length) + tagRoom;
     if (captionLength > CAPS.captionTotal) {
       fail(lang, 'captionLong', { n: CAPS.captionTotal });
     }
     if (hasMiddleButtons({ blocks })) {
       fail(lang, 'mediaMiddleButtons');
     }
-  } else if (text.length > CAPS.textTotal) {
+  } else if (text.length + tagRoom > CAPS.textTotal) {
     fail(lang, 'textLong');
   }
-  return { blocks, caption, media };
+  return { blocks, caption, hashtags, media };
 }
-
-const onlyHashtags = (content) =>
-  (content?.blocks || [])
-    .filter((block) => block.type === 'text')
-    .every((block) => isHashtagOnly(block));
 
 export function validateTitle(raw, { required = false, lang = 'fa' } = {}) {
   const title = String(raw ?? '').trim();
@@ -369,11 +517,13 @@ export function validateTemplateName(raw, lang = 'fa') {
 }
 
 export function plainText(content) {
-  return (content?.blocks || [])
+  const body = (content?.blocks || [])
     .filter((block) => block.type === 'text')
     .map((block) => block.text)
     .join('\n\n')
     .trim();
+  const tags = hashtagsLine(content);
+  return [body, tags].filter(Boolean).join('\n\n');
 }
 
 // Text blocks joined exactly as published, with each block's
@@ -394,27 +544,34 @@ function joinedText(content) {
   return { text: parts.join('\n\n'), entities };
 }
 
-// What sits under the media: the caption, plus a trailing
-// hashtag block when one is kept separate. Legacy posts with
-// no caption use their text blocks as the caption.
-export function captionOf(content) {
-  if (content?.caption?.text) {
-    const hashtag = joinedText({
-      blocks: (content.blocks || []).filter(
-        (block) => block.type === 'text' && isHashtagOnly(block),
-      ),
-    });
-    return {
-      text: hashtag.text
-        ? `${content.caption.text}\n\n${hashtag.text}`
-        : content.caption.text,
-      entities: content.caption.entities || [],
-    };
-  }
-  return joinedText(content);
+// What sits under the media: the caption, then the hashtag
+// line at the very bottom (own line, never mixed into a
+// Persian line). Legacy posts with no caption use their text
+// blocks as the caption.
+export function captionOf(content, channelUsername = null) {
+  const base = content?.caption?.text
+    ? { text: content.caption.text, entities: content.caption.entities || [] }
+    : joinedText(content);
+  const tags = hashtagsLine(content, channelUsername);
+  return {
+    text: [base.text, tags].filter(Boolean).join('\n\n'),
+    entities: base.entities,
+  };
 }
 
-export const captionText = (content) => captionOf(content).text;
+export const captionText = (content, channelUsername = null) =>
+  captionOf(content, channelUsername).text;
+
+// Post body exactly as published to one channel: text blocks,
+// then the hashtag line with that channel's id when enabled.
+function bodyOf(content, channelUsername = null) {
+  const base = joinedText(content);
+  const tags = hashtagsLine(content, channelUsername);
+  return {
+    text: [base.text, tags].filter(Boolean).join('\n\n'),
+    entities: base.entities,
+  };
+}
 
 const isHashtagOnly = (block) =>
   block?.type === 'text' && /^#[\p{L}\p{N}_@]+$/u.test(block.text.trim());
@@ -490,12 +647,12 @@ function telegramRows(rows, content, publicationId) {
 // Normal form: text (or caption, with media) + end rows as
 // inline keyboard. Returns { text, entities?, reply_markup? }
 // ready for sendMessage / editMessageText / a media caption.
-export function renderNormal(content, publicationId = null) {
+export function renderNormal(content, publicationId = null, channelUsername = null) {
   const rows = endRows(content);
   const body =
     content.media?.mode && content.media.mode !== 'none'
-      ? captionOf(content)
-      : joinedText(content);
+      ? captionOf(content, channelUsername)
+      : bodyOf(content, channelUsername);
   const rendered = { text: body.text };
   if (body.entities.length) rendered.entities = body.entities;
   if (rows.length) {
@@ -574,7 +731,7 @@ export function entitiesHtml(text, entities, start = 0, end = text.length) {
 // order. User text is plain text, never markup — escaped so no
 // HTML injection can smuggle formatting or links into the post.
 // Kept formatting entities become their HTML equivalents.
-export function renderRich(content, publicationId = null) {
+export function renderRich(content, publicationId = null, channelUsername = null) {
   const flat = flattenButtons(content);
   const blocks = [];
   for (const block of content.blocks) {
@@ -632,6 +789,10 @@ export function renderRich(content, publicationId = null) {
       }
     });
   }
+  const tags = hashtagsLine(content, channelUsername);
+  if (tags) {
+    blocks.push({ type: 'paragraph', text: escapeHtml(tags), align: 'right' });
+  }
   return { is_rtl: true, blocks };
 }
 
@@ -659,7 +820,7 @@ const template = (id, name, blocks, icon, description) => ({
   category: name,
   icon,
   description,
-  content: { blocks, media: { mode: 'none', items: [], albumButtons: 'followup' } },
+  content: { blocks, caption: null, hashtags: { tags: [], appendChannel: false }, media: { mode: 'none', items: [], albumButtons: 'followup' } },
 });
 const textBlock = (text) => ({ type: 'text', text });
 const rowBlock = (...buttons) => ({ type: 'row', buttons });

@@ -78,7 +78,14 @@ Settings and it is saved to your account.
 Buttons in the middle of the text publish inside the message;
 buttons only at the end publish as a normal Telegram message
 with colored buttons under it, exactly like a hand-written
-post. A trailing hashtag block stays at the very bottom.
+post. Hashtags are fully yours: write, edit or remove any
+tag as chips under the text (suggestions are only shortcuts),
+and they publish on their own line at the very bottom. Turn
+on “Append channel id to hashtags” and publishing appends
+that channel's own id (`#Tools@erffan_hub`) so hashtag
+search stays inside the channel — each selected channel
+gets its own id, and a private channel without a username
+gets plain hashtags.
 
 ## Media
 

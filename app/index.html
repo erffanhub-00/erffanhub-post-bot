@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>پست‌ساز Erffan Hub</title>
-<meta name="app-version" content="4.2.0">
+<meta name="app-version" content="4.3.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -249,6 +249,18 @@ nav.tabs .ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-wid
 .toolbar button{min-height:38px;min-width:42px;padding:6px 9px;font-weight:700}
 .charcount{text-align:end;color:var(--muted);font-size:12px;margin-top:4px}
 .charcount.near{color:var(--warning);font-weight:700}
+.hashtag-box{margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--panel2)}
+.hashtag-box h3{margin:0 0 4px}
+.tagchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tagchip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--accent);background:var(--accent-bg);border-radius:999px;padding:2px 4px 2px 10px;direction:ltr}
+[dir="ltr"] .tagchip{padding:2px 10px 2px 4px}
+.tagchip button{min-height:32px;border:none;background:transparent;padding:4px 6px;color:var(--accent);font-weight:700}
+.tagchip .tagx{color:var(--error);font-weight:800}
+.suggest{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.suggest button{border-radius:999px;min-height:36px;padding:5px 12px;direction:ltr}
+.suggest button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.append-row{display:flex;gap:10px;align-items:flex-start;margin-top:10px;cursor:pointer}
+.append-row input{width:20px;height:20px;flex:none;margin-top:3px;accent-color:var(--accent)}
 .viewtoggle{display:none}
 .pv-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .pv-avatar{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
@@ -353,7 +365,16 @@ nav.tabs .ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-wid
 </div>
 <div id="textBlocks"></div>
 <div class="charcount" id="charCount"></div>
-<div class="chips" id="hashtagChips"></div>
+<div class="hashtag-box" id="hashtagBox">
+<h3 data-i18n="hashtagsTitle">هشتگ‌ها</h3>
+<p class="help" data-i18n="hashtagsHelp">هر هشتگی را خودت بنویس؛ روی چیپ بزن تا ویرایش شود، × حذفش می‌کند. پیشنهادها فقط میان‌برند.</p>
+<div class="tagchips" id="hashtagChips"></div>
+<div class="row"><input id="hashtagInput" class="ltr" data-i18n-ph="hashtagPh" placeholder="#Tools یا خبر"><button id="addHashtagBtn" class="primary" data-i18n="addHashtag">افزودن</button></div>
+<p id="hashtagMsg" class="error"></p>
+<div class="suggest" id="hashtagSuggest"></div>
+<label class="append-row"><input type="checkbox" id="appendChannelToggle"><span><b data-i18n="appendChannel">آیدی کانال به هشتگ بچسبد</b><br><span class="help" data-i18n="appendChannelHelp">موقع انتشار، آیدی همان کانال به هشتگ می‌چسبد تا جستجوی هشتگ داخل کانالت بماند.</span></span></label>
+<p class="help" id="appendChannelNote"></p>
+</div>
 <details class="subbox" id="pasteBox">
 <summary data-i18n="pasteWhole">📋 چسباندن کل پست</summary>
 <p class="help" data-i18n="pasteHelp">کل پست را بچسبان؛ متن، هشتگ و دکمه‌ها خودشان جدا می‌شوند.</p>
@@ -544,6 +565,14 @@ fa:{
   viewEdit:'ویرایش', viewPreview:'پیش‌نمایش', fromTemplate:'از قالب',
   fmtClear:'پاک کردن قالب', selectTextFirst:'اول بخشی از متن را انتخاب کن.',
   linkUrlPrompt:'آدرس لینک:', charCount:'{n} از ۴۰۰۰ نویسه',
+  hashtagsTitle:'هشتگ‌ها', hashtagsHelp:'هر هشتگی را خودت بنویس؛ روی چیپ بزن تا ویرایش شود، × حذفش می‌کند. پیشنهادها فقط میان‌برند.',
+  hashtagPh:'#Tools یا خبر', addHashtag:'افزودن', hashtagSuggestions:'پیشنهاد:',
+  appendChannel:'آیدی کانال به هشتگ بچسبد',
+  appendChannelHelp:'موقع انتشار، آیدی همان کانال به هشتگ می‌چسبد تا جستجوی هشتگ داخل کانالت بماند.',
+  appendPrivateNote:'کانال «{channel}» آیدی عمومی ندارد؛ هشتگش ساده منتشر می‌شود.',
+  hashtagBad:'هشتگ «{tag}» درست نیست؛ فقط حرف، عدد و _ بدون فاصله.',
+  hashtagsMany:'حداکثر ۲۰ هشتگ در یک پست می‌شود.',
+  editHashtagPrompt:'هشتگ را ویرایش کن:', removeHashtag:'حذف هشتگ',
   appearance:'ظاهر', theme:'تم', themeDark:'تیره', themeLight:'روشن',
   telegramSection:'تلگرام — کانال‌ها', publishSection:'انتشار',
   publishDefaultsHelp:'کانال‌هایی که برای انتشار از قبل انتخاب شده‌اند:',
@@ -695,6 +724,14 @@ en:{
   viewEdit:'Edit', viewPreview:'Preview', fromTemplate:'From template',
   fmtClear:'Clear formatting', selectTextFirst:'Select some text first.',
   linkUrlPrompt:'Link address:', charCount:'{n} of 4000 characters',
+  hashtagsTitle:'Hashtags', hashtagsHelp:'Write any hashtag yourself; tap a chip to edit it, × removes it. Suggestions are only shortcuts.',
+  hashtagPh:'#Tools or news', addHashtag:'Add', hashtagSuggestions:'Suggestions:',
+  appendChannel:'Append channel id to hashtags',
+  appendChannelHelp:'When publishing, that channel’s own id is appended so hashtag search stays inside your channel.',
+  appendPrivateNote:'Channel “{channel}” has no public username; its hashtags publish plain.',
+  hashtagBad:'Hashtag “{tag}” is invalid; letters, digits and _ only, no spaces.',
+  hashtagsMany:'At most 20 hashtags per post.',
+  editHashtagPrompt:'Edit the hashtag:', removeHashtag:'Remove hashtag',
   appearance:'Appearance', theme:'Theme', themeDark:'Dark', themeLight:'Light',
   telegramSection:'Telegram — channels', publishSection:'Publishing',
   publishDefaultsHelp:'Channels pre-selected for publishing:',
@@ -811,6 +848,7 @@ fa:[
   'فقط سازنده یا ادمین کانال می‌تواند در آن منتشر کند؛ قبل از هر انتشار، ویرایش و حذف دوباره بررسی می‌شود.']],
  ['۲. ساخت پست',[
   '«ساخت پست جدید» را بزن و چهار قدم را برو: ۱ متن، ۲ دکمه‌ها، ۳ رسانه و کپشن، ۴ انتشار. کل پست را هم می‌توانی در «چسباندن کل پست» بچسبانی تا خودش جدا شود.',
+  'هشتگ‌ها را خودت بنویس، ویرایش یا حذف کن؛ پیشنهادها فقط میان‌برند. با روشن بودن «آیدی کانال به هشتگ بچسبد»، موقع انتشار آیدی همان کانال به هشتگ می‌چسبد (مثل #Tools@erffan_hub) تا جستجویش داخل کانالت بماند؛ کانال خصوصی بدون آیدی، هشتگ ساده می‌گیرد.',
   'پیش‌نمایش را ببین؛ پیش‌نویس خودکار ذخیره می‌شود و در داشبورد «خانه» پیدایش می‌کنی.']],
  ['۳. دکمه و رنگ',[
   '«افزودن دکمه» را بزن، متن و لینکش را بنویس و رنگش را انتخاب کن: سبز کار اصلی، آبی لینک دوم، خاکستری یا شیشه‌ای خنثی، قرمز فقط هشدار واقعی.',
@@ -846,6 +884,7 @@ en:[
   'Only the channel creator or an admin can publish there; it is re-checked before every publish, edit and delete.']],
  ['2. Build a post',[
   'Tap “New post” and follow four steps: 1 text, 2 buttons, 3 media and caption, 4 publish. You can also paste the whole post under “Paste the whole post” and it splits itself.',
+  'Write, edit or remove hashtags yourself; suggestions are only shortcuts. With “Append channel id to hashtags” on, publishing appends that channel’s own id (like #Tools@erffan_hub) so hashtag search stays inside your channel; a private channel without a username gets plain hashtags.',
   'Check the preview; drafts autosave and live on the Home dashboard.']],
  ['3. Buttons and colors',[
   'Tap “Add button”, write its text and link and pick a color: green for the main action, blue for a second link, grey or glass neutral, red only for a real warning.',
@@ -889,6 +928,37 @@ const t = (key, params = {}) => {
 const num = (n) => lang === 'fa'
   ? String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(n);
 
+
+/* ===== Hashtags: fully editable, suggestions are shortcuts ===== */
+const TAG_SHAPE = /^[\p{L}_][\p{L}\p{N}_]*(?:@[A-Za-z][A-Za-z0-9_]{4,31})?$/u;
+const TAG_LINE = /^(?:#[\p{L}_][\p{L}\p{N}_]*(?:@[A-Za-z][A-Za-z0-9_]{4,31})?)(?:[ \t]+#[\p{L}_][\p{L}\p{N}_]*(?:@[A-Za-z][A-Za-z0-9_]{4,31})?)*$/u;
+const normalizeTag = (raw) => {
+  const tag = String(raw ?? '').trim().replace(/^#+/, '');
+  return TAG_SHAPE.test(tag) && tag.length <= 64 ? tag : null;
+};
+const tagLineTags = (line) => TAG_LINE.test(String(line ?? '').trim())
+  ? String(line).trim().split(/[ \t]+/).map((x) => x.slice(1)) : null;
+function cleanHashtags(raw, legacyTags = [], legacyAppend = false) {
+  const source = Array.isArray(raw) ? { tags: raw } : (raw || {});
+  const tags = []; const seen = new Set();
+  for (const piece of [...(Array.isArray(source.tags) ? source.tags : []), ...legacyTags]) {
+    for (const part of String(piece ?? '').split(/[\s,،]+/).filter(Boolean)) {
+      const tag = normalizeTag(part);
+      if (!tag || seen.has(tag.toLowerCase())) continue;
+      seen.add(tag.toLowerCase()); tags.push(tag);
+    }
+  }
+  return { tags: tags.slice(0, 20),
+    appendChannel: source.appendChannel === true || legacyAppend };
+}
+const hashtagsLine = (content, username = null) => {
+  const h = content?.hashtags || {};
+  if (!h.tags?.length) return '';
+  const user = String(username ?? '').replace(/^@/, '');
+  return h.tags.map((tag) => tag.includes('@') || !h.appendChannel || !user
+    ? '#' + tag : '#' + tag + '@' + user).join(' ');
+};
+
 /* ===== Paste-full-post splitter ===== */
 const COLOR_KEYS = { green:'colorGreen', blue:'colorBlue', red:'colorRed', grey:'colorGrey', glass:'colorGlass' };
 const COLOR_IN = { 'سبز':'green', 'آبی':'blue', 'قرمز':'red', 'خاکستری':'grey', 'شیشه‌ای':'glass',
@@ -903,20 +973,28 @@ const URL_IN = /^(?:https?:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#]\S*)?
 function parseFullPost(input) {
   const lines = String(input ?? '').replace(/\r\n?/g, '\n').split('\n');
   const blocks = []; let paragraph = []; let buttons = 0;
+  const foundTags = []; let foundAppend = false;
+  const takeTags = (tags) => tags.forEach((tag) => {
+    const at = tag.indexOf('@');
+    if (at > 0) { foundAppend = true; foundTags.push(tag.slice(0, at)); }
+    else foundTags.push(tag);
+  });
   const flush = () => {
     const text = paragraph.join('\n').trim(); paragraph = [];
     if (!text) return;
     const ls = text.split('\n');
-    if (ls.length > 1 && /^#[\w@]+$/.test(ls[ls.length - 1].trim())) {
-      const tag = ls.pop().trim(), body = ls.join('\n').trim();
+    const tail = ls.length > 1 ? tagLineTags(ls[ls.length - 1]) : null;
+    if (tail) {
+      ls.pop(); takeTags(tail);
+      const body = ls.join('\n').trim();
       if (body) blocks.push({ type:'text', text:body });
-      blocks.push({ type:'text', text:tag });
     } else blocks.push({ type:'text', text });
   };
   lines.forEach((raw, i) => {
     const line = raw.trim();
     if (!line) { flush(); return; }
-    if (/^#[\w@]+$/.test(line)) { flush(); blocks.push({ type:'text', text:line }); return; }
+    const lineTags = tagLineTags(line);
+    if (lineTags) { flush(); takeTags(lineTags); return; }
     const segments = line.split(' + ').map((x) => x.trim());
     if (segments.every((x) => BUTTON_IN.test(x))) {
       if (segments.length > 8) throw new Error(t('splitRowMax', { n: num(i + 1) }));
@@ -954,11 +1032,11 @@ function parseFullPost(input) {
   if (!blocks.some((b) => b.type === 'text' && b.text.trim()))
     throw new Error(t(buttons ? 'splitNoText' : 'splitEmpty'));
   if (textLen > 4000) throw new Error(t('splitTextLong'));
-  return { blocks };
+  return { blocks, hashtags: cleanHashtags({ tags: foundTags, appendChannel: foundAppend }) };
 }
 function isInterleaved(blocks) {
   const kept = blocks.filter((b) => b.type === 'text' ? b.text.trim() : b.buttons.length);
-  while (kept.length && kept[kept.length - 1].type === 'text' && /^#[\w@]+$/.test(kept[kept.length - 1].text.trim())) kept.pop();
+  while (kept.length && kept[kept.length - 1].type === 'text' && tagLineTags(kept[kept.length - 1].text)) kept.pop();
   const types = kept.map((b) => b.type);
   const lastText = types.lastIndexOf('text');
   return types.some((ty, i) => ty === 'row' && i < lastText);
@@ -969,6 +1047,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const kindLabel = (kind) => t({ photo:'kindPhoto', video:'kindVideo', document:'kindFile', animation:'kindGif' }[kind] || 'mediaWord');
 const emptyContent = () => ({ blocks:[{ type:'text', text:'' }], caption:null,
+  hashtags:{ tags:[], appendChannel:false },
   media:{ mode:'none', items:[], albumButtons:'followup' } });
 
 let data = { user:null, channels:[], posts:[], publications:[], templates:[],
@@ -1079,7 +1158,7 @@ const errText = (e) => {
 /* ===== Content helpers ===== */
 function sanitizeContent(parsed) {
   if (typeof parsed === 'string') {
-    try { return sanitizeContent({ blocks: parseFullPost(parsed).blocks }); }
+    try { const p = parseFullPost(parsed); return sanitizeContent({ blocks: p.blocks, hashtags: p.hashtags }); }
     catch (e) { return sanitizeContent({ blocks:[{ type:'text', text:parsed.slice(0, 4000) }] }); }
   }
   if (!parsed || !Array.isArray(parsed.blocks)) return emptyContent();
@@ -1113,11 +1192,43 @@ function sanitizeContent(parsed) {
     name:String(it?.name || '').slice(0, 120),
     ...(it?.mediaId !== undefined && it?.mediaId !== null ? { mediaId:it.mediaId } : {}),
   })).filter((it) => it.fileId || it.url || it.mediaId !== undefined);
-  const capText = parsed.caption ? String(parsed.caption.text || '').slice(0, 1024) : '';
+  let capText = parsed.caption ? String(parsed.caption.text || '').slice(0, 1024) : '';
+  // Legacy trailing hashtags (old drafts/templates/forwards)
+  // lift into the editable field, exactly like the server.
+  const legacyTags = []; let legacyAppend = false;
+  const takeTags = (tags) => tags.forEach((tag) => {
+    const at = tag.indexOf('@');
+    if (at > 0) { legacyAppend = true; legacyTags.push(tag.slice(0, at)); }
+    else legacyTags.push(tag);
+  });
+  while (blocks.length) {
+    const last = blocks[blocks.length - 1];
+    const tags = last.type === 'text' ? tagLineTags(last.text) : null;
+    if (!tags) break;
+    takeTags(tags); blocks.pop();
+  }
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    if (blocks[i].type !== 'text') continue;
+    const lines = blocks[i].text.split('\n');
+    const tags = lines.length > 1 ? tagLineTags(lines[lines.length - 1]) : null;
+    if (tags) {
+      takeTags(tags);
+      const text = lines.slice(0, -1).join('\n').trimEnd();
+      const entities = cleanEntities(blocks[i].entities, text);
+      blocks[i] = { type:'text', text, ...(entities.length ? { entities } : {}) };
+    }
+    break;
+  }
+  if (capText) {
+    const lines = capText.split('\n');
+    const tags = tagLineTags(lines[lines.length - 1]);
+    if (tags) { takeTags(tags); capText = lines.slice(0, -1).join('\n').trimEnd(); }
+  }
   const capEntities = cleanEntities(parsed.caption?.entities, capText);
   return {
     blocks: blocks.length ? blocks : [{ type:'text', text:'' }],
     caption: capText ? { text:capText, ...(capEntities.length ? { entities:capEntities } : {}) } : null,
+    hashtags: cleanHashtags(parsed.hashtags, legacyTags, legacyAppend),
     media: { mode: items.length === 0 ? 'none' : items.length === 1 ? 'single' : 'album',
       items, albumButtons: m.albumButtons === 'none' ? 'none' : 'followup' },
   };
@@ -1130,7 +1241,8 @@ function collectContent() {
 function hasWork() {
   return current.content.blocks.some((b) => b.type === 'text' ? b.text.trim() : b.buttons.length)
     || current.content.media.items.length > 0 || current.title.trim()
-    || (current.content.caption && current.content.caption.text.trim());
+    || (current.content.caption && current.content.caption.text.trim())
+    || current.content.hashtags?.tags?.length > 0;
 }
 const plainBlocksText = () => current.content.blocks.filter((b) => b.type === 'text')
   .map((b) => b.text.trim()).filter(Boolean).join('\n\n');
@@ -1138,14 +1250,17 @@ const effectiveCaption = () => current.content.caption?.text
   || (current.content.media.items.length ? plainBlocksText() : '');
 function validateForPublish(content) {
   const hasText = content.blocks.some((b) => b.type === 'text' && b.text.trim())
-    || (content.caption && content.caption.text.trim());
+    || (content.caption && content.caption.text.trim())
+    || content.hashtags?.tags?.length > 0;
   if (!hasText && !content.media.items.length) return t('validateEmpty');
   if (content.media.items.length) {
     const cap = (content.caption?.text || '')
       || content.blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n\n');
-    if (cap.length > 1024) return t('validateCaptionLong');
+    const tagRoom = hashtagsLine(content).length
+      + (content.hashtags?.appendChannel ? content.hashtags.tags.length * 33 + 2 : 2);
+    if (cap.length + (hashtagsLine(content) ? tagRoom : 0) > 1024) return t('validateCaptionLong');
     if (content.caption?.text && content.blocks.some((b) => b.type === 'text'
-      && b.text.trim() && !/^#[\w@]+$/.test(b.text.trim()))) return t('validateCaptionMix');
+      && b.text.trim() && !tagLineTags(b.text))) return t('validateCaptionMix');
   }
   for (const block of content.blocks) {
     if (block.type !== 'row') continue;
@@ -1250,29 +1365,87 @@ async function applyFormat(kind) {
 function renderCharCount() {
   const el = $('charCount'); if (!el) return;
   const n = current.content.blocks.filter((b) => b.type === 'text')
-    .reduce((sum, b) => sum + b.text.length, 0);
+    .reduce((sum, b) => sum + b.text.length, 0)
+    + hashtagsLine(current.content).length;
   el.textContent = t('charCount', { n: num(n) });
   el.classList.toggle('near', n > 3600);
 }
-const HASHTAGS = ['#Learn', '#CheatSheet', '#Tools', '#Help', '#Showcase'];
+const HASHTAG_SUGGESTIONS = ['Learn', 'CheatSheet', 'Tools', 'Help', 'Showcase'];
+const tagState = () => {
+  if (!current.content.hashtags) current.content.hashtags = { tags:[], appendChannel:false };
+  return current.content.hashtags;
+};
+function setTags(tags) {
+  tagState().tags = cleanHashtags({ tags }).tags;
+  renderHashtagChips(); markDirty();
+}
+function addTagsFromInput() {
+  const input = $('hashtagInput'); const msg = $('hashtagMsg');
+  const pieces = input.value.split(/[\s,،]+/).filter(Boolean);
+  if (!pieces.length) return;
+  const tags = [...tagState().tags];
+  for (const piece of pieces) {
+    const tag = normalizeTag(piece);
+    if (!tag) { msg.textContent = '⚠️ ' + t('hashtagBad', { tag: piece }); return; }
+    if (!tags.some((x) => x.toLowerCase() === tag.toLowerCase())) tags.push(tag);
+  }
+  if (tags.length > 20) { msg.textContent = '⚠️ ' + t('hashtagsMany'); return; }
+  msg.textContent = ''; input.value = '';
+  setTags(tags); input.focus();
+}
 function renderHashtagChips() {
   const wrap = $('hashtagChips'); if (!wrap) return;
+  const h = tagState();
   wrap.innerHTML = '';
-  const blocks = current.content.blocks;
-  const last = blocks[blocks.length - 1];
-  const active = last?.type === 'text' ? last.text.trim() : '';
-  HASHTAGS.forEach((tag) => {
-    const b = document.createElement('button');
-    b.textContent = tag; b.className = active === tag ? 'on' : '';
-    b.onclick = () => {
-      if (active === tag) blocks.pop();
-      else if (last?.type === 'text' && /^#[\w@]+$/.test(active)) last.text = tag;
-      else blocks.push({ type:'text', text: tag });
-      if (!blocks.length) blocks.push({ type:'text', text:'' });
-      renderBlocks(); markDirty();
+  h.tags.forEach((tag, i) => {
+    const chip = document.createElement('span'); chip.className = 'tagchip';
+    const edit = document.createElement('button');
+    edit.textContent = '#' + tag; edit.title = t('editHashtagPrompt');
+    edit.onclick = async () => {
+      const next = await askPrompt(t('editHashtagPrompt'), '#' + tag);
+      if (next === null) return;
+      const pieces = next.split(/[\s,،]+/).filter(Boolean);
+      if (!pieces.length) { setTags(h.tags.filter((_, j) => j !== i)); return; }
+      const edited = pieces.map(normalizeTag);
+      if (edited.some((x) => !x)) {
+        $('hashtagMsg').textContent = '⚠️ ' + t('hashtagBad', { tag: next.trim() });
+        return;
+      }
+      $('hashtagMsg').textContent = '';
+      const tags = [...h.tags]; tags.splice(i, 1, ...edited);
+      if (cleanHashtags({ tags }).tags.length > 20) {
+        $('hashtagMsg').textContent = '⚠️ ' + t('hashtagsMany'); return;
+      }
+      setTags(tags);
     };
-    wrap.appendChild(b);
+    const x = document.createElement('button');
+    x.className = 'tagx'; x.textContent = '×'; x.title = t('removeHashtag');
+    x.onclick = () => setTags(h.tags.filter((_, j) => j !== i));
+    chip.appendChild(edit); chip.appendChild(x); wrap.appendChild(chip);
   });
+  const suggest = $('hashtagSuggest');
+  if (suggest) {
+    suggest.innerHTML = `<span class="help">${t('hashtagSuggestions')}</span>`;
+    HASHTAG_SUGGESTIONS.forEach((tag) => {
+      const on = h.tags.some((x) => x.toLowerCase() === tag.toLowerCase());
+      const b = document.createElement('button');
+      b.textContent = '#' + tag; b.className = on ? 'on' : '';
+      b.onclick = () => setTags(on
+        ? h.tags.filter((x) => x.toLowerCase() !== tag.toLowerCase())
+        : [...h.tags, tag]);
+      suggest.appendChild(b);
+    });
+  }
+  const toggle = $('appendChannelToggle');
+  if (toggle) toggle.checked = h.appendChannel === true;
+  const note = $('appendChannelNote');
+  if (note) {
+    const privates = h.appendChannel
+      ? data.channels.filter((c) => selectedChannels.has(String(c.id)) && !c.username)
+      : [];
+    note.textContent = privates
+      .map((c) => t('appendPrivateNote', { channel: channelName(c) })).join(' ');
+  }
 }
 function renderBlocks() {
   const textWrap = $('textBlocks'); textWrap.innerHTML = '';
@@ -1390,23 +1563,26 @@ function entitiesHtml(text, entities) {
 function textHtml(block) {
   if (!block.text.trim()) return '';
   if (block.entities?.length) return entitiesHtml(block.text, block.entities);
-  return block.text.trim().split('\n').map((line) => /^#[\w@]+$/.test(line.trim())
+  return block.text.trim().split('\n').map((line) => tagLineTags(line)
     ? `<div class="hashtag">${esc(line.trim())}</div>`
     : esc(line).replace(/(#[\w@]+)/g, '<span style="color:#6ab3f3">$1</span>')).join('\n');
 }
-function captionHtml(content = current.content) {
+function captionHtml(content = current.content, username = null) {
   const cap = content.caption?.text
     || (content.media.items.length
       ? content.blocks.filter((b) => b.type === 'text')
         .map((b) => b.text.trim()).filter(Boolean).join('\n\n') : '');
-  if (!cap) return '';
-  return content.caption?.entities?.length
-    ? entitiesHtml(content.caption.text, content.caption.entities)
-    : esc(cap);
+  const tags = hashtagsLine(content, username);
+  const body = !cap ? ''
+    : content.caption?.entities?.length
+      ? entitiesHtml(content.caption.text, content.caption.entities)
+      : esc(cap);
+  return [body, tags ? `<div class="hashtag">${esc(tags)}</div>` : '']
+    .filter(Boolean).join('\n\n');
 }
 // Real preview of any content (builder + template cards):
 // text bubble, media, caption and colored buttons as published.
-function contentPreviewHtml(content) {
+function contentPreviewHtml(content, username = null) {
   const c = sanitizeContent(content);
   const rows = c.blocks.filter((b) => b.type === 'row' && b.buttons.length)
     .map((b) => `<div class="tgrow">${b.buttons.map(btnHtml).join('')}</div>`);
@@ -1414,21 +1590,25 @@ function contentPreviewHtml(content) {
   const grid = c.media.items.length
     ? `<div class="media-grid">${c.media.items.map(mediaCell).join('')}</div>` : '';
   if (c.media.items.length > 1) {
-    let html = `<div class="bubble">${grid}${captionHtml(c)}</div>`;
+    let html = `<div class="bubble">${grid}${captionHtml(c, username)}</div>`;
     if (c.media.albumButtons === 'followup' && rows.length)
       html += `<div class="bubble">${rows.join('')}</div>`;
     return html;
   }
   if (c.media.items.length === 1) {
-    return `<div class="bubble">${grid}${captionHtml(c)}</div>`
+    return `<div class="bubble">${grid}${captionHtml(c, username)}</div>`
       + (rows.length ? `<div class="under">${rows.join('')}</div>` : '');
   }
+  const tags = hashtagsLine(c, username);
+  const tagHtml = tags ? `<div class="hashtag">${esc(tags)}</div>` : '';
   if (isInterleaved(c.blocks)) {
     const parts = c.blocks.map((b) => b.type === 'text' ? textHtml(b)
       : (b.buttons.length ? `<div class="tgrow">${b.buttons.map(btnHtml).join('')}</div>` : '')).filter(Boolean);
+    if (tagHtml) parts.push(tagHtml);
     return `<div class="bubble">${parts.join('\n')}</div>`;
   }
-  return `<div class="bubble">${texts.join('\n\n') || `<span style="color:#8a9ba8">${t('previewTextPh')}</span>`}</div>`
+  const body = [texts.join('\n\n'), tagHtml].filter(Boolean).join('\n\n');
+  return `<div class="bubble">${body || `<span style="color:#8a9ba8">${t('previewTextPh')}</span>`}</div>`
     + (rows.length ? `<div class="under">${rows.join('')}</div>` : '');
 }
 function mediaCell(it) {
@@ -1446,16 +1626,20 @@ function renderPreview() {
   else if (media.items.length === 1) help = t('helpSingleMedia');
   else if (isInterleaved(blocks)) help = t('helpMiddle');
   else help = t('helpNormal');
-  const chan = data.channels.find((c) => selectedChannels.has(String(c.id)))
-    || data.channels[0];
-  const name = chan ? channelName(chan) : t('channelPreview');
+  // Exactly what each selected channel will get — with the
+  // append toggle on, every channel preview carries its own id.
+  const selected = data.channels.filter((c) => selectedChannels.has(String(c.id)));
+  const shown = selected.length ? selected : [data.channels[0] || null];
   const time = new Date().toLocaleTimeString(
     lang === 'fa' ? 'fa-IR' : 'en-GB', { hour:'2-digit', minute:'2-digit' });
-  $('preview').innerHTML = `<div class="pv-head">
+  $('preview').innerHTML = shown.map((chan) => {
+    const name = chan ? channelName(chan) : t('channelPreview');
+    return `<div class="pv-head">
       <span class="pv-avatar">${esc(name.trim().charAt(0).toUpperCase() || 'E')}</span>
       <span><div class="pv-name">${esc(name)}</div>
       <div class="pv-sub">${t('subscribers')} · ${esc(time)}</div></span></div>`
-    + contentPreviewHtml(current.content);
+      + contentPreviewHtml(current.content, chan?.username || null);
+  }).join('');
   $('formHelp').textContent = help;
 }
 
@@ -1493,7 +1677,7 @@ function renderCaptionBox() {
   area.oninput = () => {
     current.content.caption = { text: area.value };
     current.content.blocks = current.content.blocks.filter((b) =>
-      b.type !== 'text' || /^#[\w@]+$/.test(b.text.trim()));
+      b.type !== 'text' || tagLineTags(b.text));
     if (!current.content.blocks.length)
       current.content.blocks = [{ type:'text', text:'' }];
     box.querySelector('#captionCount').textContent = num(area.value.length);
@@ -1689,7 +1873,7 @@ function renderPublishChannels() {
       else selectedChannels.add(String(c.id));
       try { localStorage.setItem('selectedChannels', JSON.stringify(
         data.channels.filter((x) => selectedChannels.has(String(x.id))).map((x) => x.username))); } catch (e) {}
-      renderPublishChannels();
+      renderPublishChannels(); renderPreview(); renderHashtagChips();
     };
     wrap.appendChild(b);
   });
@@ -1712,7 +1896,7 @@ function renderChannels() {
           else selectedChannels.add(String(c.id));
           try { localStorage.setItem('selectedChannels', JSON.stringify(
             data.channels.filter((x) => selectedChannels.has(String(x.id))).map((x) => x.username))); } catch (e) {}
-          renderChannels();
+          renderChannels(); renderPreview(); renderHashtagChips();
         };
         wrap.appendChild(b);
       });
@@ -2140,8 +2324,8 @@ function applyLang() {
   $('fullText').placeholder = t('fullTextPh');
   document.querySelectorAll('.step-num').forEach((el, i) => { el.textContent = num(i + 1); });
   $('channelHelp').innerHTML = t('channelHelp');
-  $('aboutText').textContent = t('aboutText', { v: num('4.2.0') });
-  $('version').textContent = t('version', { v: num('4.2.0') });
+  $('aboutText').textContent = t('aboutText', { v: num('4.3.0') });
+  $('version').textContent = t('version', { v: num('4.3.0') });
   $('langFa').classList.toggle('on', lang === 'fa');
   $('langEn').classList.toggle('on', lang === 'en');
   const name = data.user && (data.user.firstName || data.user.first_name);
@@ -2225,12 +2409,21 @@ $('statDrafts').onclick = () => { postFilter = 'draft'; renderDashboard(); };
 $('statPublished').onclick = () => { postFilter = 'published'; renderDashboard(); };
 $('homeNewBtn').onclick = async () => { if (await resetBuilder(hasWork())) switchTab('build'); };
 
+$('addHashtagBtn').onclick = () => addTagsFromInput();
+$('hashtagInput').onkeydown = (e) => {
+  if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTagsFromInput(); }
+};
+$('appendChannelToggle').onchange = (e) => {
+  tagState().appendChannel = e.target.checked;
+  renderHashtagChips(); markDirty();
+};
 $('splitBtn').onclick = async () => {
   let parsed;
   try { parsed = parseFullPost($('fullText').value); }
   catch (e) { $('splitMsg').textContent = '⚠️ ' + e.message; return; }
   if (hasWork() && !(await askConfirm(t('confirmSplit')))) return;
   current.content.blocks = parsed.blocks;
+  current.content.hashtags = parsed.hashtags;
   $('splitMsg').textContent = '';
   renderBlocks(); markDirty(); toast(t('splitDone'));
   $('pasteBox').open = false; $('textBlocks').scrollIntoView({ behavior:'smooth', block:'start' });

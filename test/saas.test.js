@@ -626,7 +626,9 @@ test('caption/text mixing is rejected; legacy caption still renders', () => {
     media: { mode: 'single', albumButtons: 'followup',
       items: [{ kind: 'photo', fileId: 'f' }] },
   });
-  assert.equal(captionText(withTag), 'کپشن\n\n#Tools@erffan_hub');
+  assert.deepEqual(withTag.hashtags, { tags: ['Tools'], appendChannel: true });
+  assert.equal(captionText(withTag, '@erffan_hub'), 'کپشن\n\n#Tools@erffan_hub');
+  assert.equal(captionText(withTag), 'کپشن\n\n#Tools');
 });
 
 test('guide covers every job; /help and guide button send it', async () => {
@@ -777,4 +779,115 @@ test('batch delete removes album and free media in one call', async () => {
   );
   const after = await service.dispatch('bootstrap', {}, user);
   assert.deepEqual(after.media.map((m) => m.id), [keep.id]);
+});
+
+
+test('hashtags are editable, append per channel, private stays plain', async () => {
+  const { api, service, store, user } = await setup();
+  // Custom tags: # optional, dedupe, spaces split, bad rejected.
+  const custom = validateContent({
+    blocks: [{ type: 'text', text: 'متن' }],
+    hashtags: { tags: ['#Mine', 'mine', 'خبر تازه', 'Tools@other_chan'], appendChannel: true },
+    media: { mode: 'none', items: [] },
+  });
+  assert.deepEqual(custom.hashtags.tags, ['Mine', 'خبر', 'تازه', 'Tools@other_chan']);
+  assert.throws(() => validateContent({
+    blocks: [{ type: 'text', text: 'متن' }],
+    hashtags: { tags: ['bad-tag!'], appendChannel: false },
+    media: { mode: 'none', items: [] },
+  }), /هشتگ/);
+  // Toggle off renders plain; on renders that channel's id.
+  const off = validateContent({ ...custom, hashtags: { tags: ['Mine'], appendChannel: false } });
+  assert.equal(renderNormal(off, null, '@alpha').text, 'متن\n\n#Mine');
+  assert.equal(renderNormal(custom, null, '@alpha').text,
+    'متن\n\n#Mine@alpha #خبر@alpha #تازه@alpha #Tools@other_chan');
+  assert.equal(renderNormal(custom, null, null).text,
+    'متن\n\n#Mine #خبر #تازه #Tools@other_chan');
+
+  // Multi-channel publish: each copy gets its own channel id;
+  // a private channel without username gets plain tags.
+  const a = await service.dispatch('addChannel', { channel: '@alpha' }, user);
+  const b = await service.dispatch('addChannel', { channel: '@betaaa' }, user);
+  const priv = await store.insertChannel({
+    userId: 1, chatId: -1009, username: null, title: 'خصوصی', createdAt: 1,
+  });
+  api.admins.set('-1009:1', 'creator');
+  api.admins.set('-1009:999', 'administrator');
+  const { post } = await service.dispatch('savePost', {
+    title: 'تگ',
+    content: {
+      blocks: [{ type: 'text', text: 'پست تگ‌دار' }],
+      hashtags: { tags: ['Custom'], appendChannel: true },
+      media: { mode: 'none', items: [] },
+    },
+  }, user);
+  const published = await service.dispatch('publish', {
+    postId: post.id,
+    channelIds: [a.channel.id, b.channel.id, priv.id],
+  }, user);
+  assert.ok(published.results.every((r) => r.ok));
+  const texts = api.calls.filter((c) => c.method === 'sendMessage')
+    .map((c) => c.params.text);
+  assert.deepEqual(texts, [
+    'پست تگ‌دار\n\n#Custom@alpha',
+    'پست تگ‌دار\n\n#Custom@betaaa',
+    'پست تگ‌دار\n\n#Custom',
+  ]);
+
+  // Edit tags + toggle off applies plain tags to every channel.
+  await service.dispatch('applyEdits', {
+    postId: post.id,
+    title: 'تگ',
+    content: {
+      blocks: [{ type: 'text', text: 'پست تگ‌دار' }],
+      hashtags: { tags: ['Edited'], appendChannel: false },
+      media: { mode: 'none', items: [] },
+    },
+    publicationIds: published.publications.map((pub) => pub.id),
+  }, user);
+  const edits = api.calls.filter((c) => c.method === 'editMessageText')
+    .map((c) => c.params.text);
+  assert.deepEqual(edits, Array(3).fill('پست تگ‌دار\n\n#Edited'));
+
+  // Caption hashtags follow the same rule on media posts.
+  const mediaPost = await service.dispatch('savePost', {
+    title: 'عکس',
+    content: {
+      blocks: [],
+      caption: { text: 'کپشن عکس' },
+      hashtags: { tags: ['Photo'], appendChannel: true },
+      media: { mode: 'single', albumButtons: 'followup',
+        items: [{ kind: 'photo', fileId: 'ph1' }] },
+    },
+  }, user);
+  await service.dispatch('publish', {
+    postId: mediaPost.post.id, channelIds: [a.channel.id],
+  }, user);
+  assert.equal(api.calls.at(-1).method, 'sendPhoto');
+  assert.equal(api.calls.at(-1).params.caption, 'کپشن عکس\n\n#Photo@alpha');
+
+  // Template roundtrip keeps tags and the toggle.
+  const { template } = await service.dispatch('saveTemplate', {
+    name: 'قالب تگ‌دار',
+    content: {
+      blocks: [{ type: 'text', text: 'قالب' }],
+      hashtags: { tags: ['Mine'], appendChannel: true },
+      media: { mode: 'none', items: [] },
+    },
+  }, user);
+  assert.deepEqual(template.content.hashtags,
+    { tags: ['Mine'], appendChannel: true });
+
+  // Forwarded hashtags lift into the editable field.
+  const draft = messageToDraft({
+    text: 'پست دیگران\n\n#Old@src_chan #خبر',
+    forward_origin: {
+      type: 'channel',
+      chat: { id: -1001, username: 'src_chan', title: 'S' },
+      message_id: 7,
+    },
+  });
+  assert.deepEqual(draft.content.hashtags,
+    { tags: ['Old', 'خبر'], appendChannel: true });
+  assert.equal(draft.content.blocks[0].text, 'پست دیگران');
 });

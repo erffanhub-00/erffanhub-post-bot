@@ -225,9 +225,9 @@ export function createService({ api, store, now = Date.now }) {
   // followupMessageId, mediaMessageIds, warning? }.
   // Callback buttons encode the publication id, so the
   // publication row exists before this is called.
-  async function sendContent(chatId, content, publicationId, lang) {
+  async function sendContent(chatId, content, publicationId, lang, channelUsername = null) {
     const form = contentForm(content);
-    const { text, entities, reply_markup } = renderNormal(content, publicationId);
+    const { text, entities, reply_markup } = renderNormal(content, publicationId, channelUsername);
 
     if (form === 'text') {
       const sent = await api.sendMessage({
@@ -242,7 +242,7 @@ export function createService({ api, store, now = Date.now }) {
     if (form === 'rich') {
       const sent = await api.sendRichMessage({
         chat_id: chatId,
-        rich_message: renderRich(content, publicationId),
+        rich_message: renderRich(content, publicationId, channelUsername),
       });
       return { messageId: sent.message_id, followupMessageId: null, mediaMessageIds: [] };
     }
@@ -301,7 +301,7 @@ export function createService({ api, store, now = Date.now }) {
   // Persian error, never a silent half-edit.
   async function editContent(pub, content, lang) {
     const form = contentForm(content);
-    const { text, entities, reply_markup } = renderNormal(content, pub.id);
+    const { text, entities, reply_markup } = renderNormal(content, pub.id, pub.channelUsername);
     const chatId = pub.chatId;
     const messageId = pub.messageId;
     const formChanged = () => {
@@ -315,7 +315,7 @@ export function createService({ api, store, now = Date.now }) {
           await api.editMessageText({
             chat_id: chatId,
             message_id: messageId,
-            rich_message: renderRich(content, pub.id),
+            rich_message: renderRich(content, pub.id, pub.channelUsername),
           });
         } else {
           await api.editMessageText({
@@ -650,7 +650,7 @@ export function createService({ api, store, now = Date.now }) {
           publishedAt: now(),
           updatedAt: now(),
         });
-        const sent = await sendContent(channel.chatId, content, pub.id, lang);
+        const sent = await sendContent(channel.chatId, content, pub.id, lang, channel.username);
         pub = await store.updatePublication(me.id, pub.id, {
           messageId: sent.messageId,
           followupMessageId: sent.followupMessageId,
@@ -979,6 +979,9 @@ export function createService({ api, store, now = Date.now }) {
       content.media.items.length === 1 ? 'single' : 'album';
     if (!content.caption?.text && draft.content.caption?.text) {
       content.caption = draft.content.caption;
+    }
+    if (!content.hashtags?.tags?.length && draft.content.hashtags?.tags?.length) {
+      content.hashtags = draft.content.hashtags;
     }
     // Button rows can ride on any album item; keep the first set.
     if (
