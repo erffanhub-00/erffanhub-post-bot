@@ -3,6 +3,11 @@ import test from 'node:test';
 import { createService } from '../tgcloud/lib/service.js';
 import {
   READY_TEMPLATES,
+  captionText,
+  fullGuideText,
+  guideText,
+  messageToDraft,
+  renderNormal,
   renderRich,
   validateContent,
 } from '../tgcloud/lib/model.js';
@@ -72,12 +77,28 @@ function fakeStore() {
     insertTemplate: insert('templates'), updateTemplate: update('templates'),
     deleteTemplate: remove('templates'),
     listMedia: list('media'), getMedia: get('media'),
-    insertMedia: insert('media'),
+    insertMedia: insert('media'), updateMedia: update('media'),
+    deleteMedia: remove('media'),
     async findMediaByGroup(userId, groupId) {
       const row = tables.media.find(
         (r) => r.userId === userId && r.mediaGroupId === groupId,
       );
       return row ? clone(row) : null;
+    },
+    async listMediaByGroup(userId, groupId) {
+      return clone(tables.media.filter(
+        (r) => r.userId === userId && r.mediaGroupId === groupId,
+      ));
+    },
+    async listMediaByPost(userId, postId) {
+      return clone(tables.media.filter(
+        (r) => r.userId === userId && r.postId === postId,
+      ));
+    },
+    async listPostsByImportKey(userId, importKey) {
+      return clone(tables.posts.filter(
+        (r) => r.userId === userId && r.importKey === importKey,
+      ));
     },
   };
 }
@@ -313,4 +334,307 @@ test('personal templates and start guide web app button', async () => {
     guide.params.reply_markup.inline_keyboard[0][0].web_app.url,
     /tgcloud\.ai/,
   );
+});
+
+const fwdChannel = (messageId) => ({
+  forward_origin: {
+    type: 'channel',
+    chat: { id: -100777, type: 'channel', title: 'مبدأ', username: 'source_chan' },
+    message_id: messageId,
+    date: 1_700_000_000,
+  },
+});
+const priv = (user, extra) => ({
+  chat: { id: user.id, type: 'private' }, from: user, ...extra,
+});
+
+test('forwarded text keeps entities and buttons, drops attribution', async () => {
+  const { api, service, user } = await setup();
+  const text = 'عنوان مهم\n\nمتن با لینک و کد';
+  const result = await service.handleMessage(priv(user, {
+    ...fwdChannel(42),
+    text,
+    entities: [
+      { type: 'bold', offset: 0, length: 5 },
+      { type: 'text_link', offset: 17, length: 4, url: 'https://example.com' },
+      { type: 'code', offset: 24, length: 2 },
+      { type: 'hashtag', offset: 0, length: 5 },
+    ],
+    reply_markup: { inline_keyboard: [
+      [
+        { text: 'خرید', url: 'https://example.com/buy', style: 'success' },
+        { text: 'کانال', url: 'http://t.me/source_chan', style: 'primary' },
+      ],
+      [
+        { text: 'ثبت‌نام', callback_data: 'join:1', style: 'danger' },
+        { text: 'کپی کد', copy_text: { text: 'OFF10' } },
+        { text: 'برنامه', web_app: { url: 'https://example.com/app' } },
+      ],
+    ] },
+  }));
+  assert.equal(result.ok, true);
+  assert.equal(result.post.source, 'فوروارد از @source_chan');
+  assert.match(result.post.note, /نشان غیرفعال/);
+  assert.match(result.post.note, /قابل استفاده نبود/);
+  const blocks = result.post.content.blocks;
+  assert.equal(blocks[0].text, text);
+  assert.deepEqual(
+    blocks[0].entities.map((e) => e.type),
+    ['bold', 'text_link', 'code'],
+  );
+  assert.deepEqual(
+    blocks[1].buttons.map((b) => [b.type, b.color]),
+    [['url', 'green'], ['url', 'blue']],
+  );
+  assert.equal(blocks[1].buttons[1].value, 'https://t.me/source_chan');
+  assert.deepEqual(
+    blocks[2].buttons.map((b) => b.type),
+    ['disabled', 'copy'],
+  );
+  const reply = api.calls.at(-1);
+  assert.match(reply.params.text, /پیش‌نویس ساخته شد/);
+  // Publishing sends a fresh message: no forward attribution.
+  const { channel } = await service.dispatch(
+    'addChannel', { channel: '@alpha' }, user,
+  );
+  const published = await service.dispatch('publish', {
+    postId: result.post.id, channelIds: [channel.id],
+  }, user);
+  assert.equal(published.results[0].ok, true);
+  const send = api.calls.filter((c) => c.method === 'sendMessage').at(-1);
+  assert.equal(send.params.text, text);
+  assert.equal(send.params.entities.length, 3);
+  assert.equal('forward_origin' in send.params, false);
+});
+
+test('forwarded photo/video/document keep caption separate from text', async () => {
+  const { api, service, user } = await setup();
+  const photo = await service.handleMessage(priv(user, {
+    ...fwdChannel(7),
+    photo: [{ file_id: 'p-small' }, { file_id: 'p-big', file_unique_id: 'pu' }],
+    caption: 'کپشن عکس',
+    caption_entities: [{ type: 'italic', offset: 0, length: 4 }],
+    reply_markup: { inline_keyboard: [[
+      { text: 'دیدن', url: 'https://example.com', style: 'primary' },
+    ]] },
+  }));
+  assert.equal(photo.post.content.caption.text, 'کپشن عکس');
+  assert.equal(photo.post.content.caption.entities[0].type, 'italic');
+  assert.equal(
+    photo.post.content.blocks.some((b) => b.type === 'text'), false,
+  );
+  assert.equal(photo.post.content.media.items[0].fileId, 'p-big');
+  assert.ok(photo.post.content.media.items[0].mediaId);
+
+  const video = await service.handleMessage(priv(user, {
+    ...fwdChannel(8),
+    video: { file_id: 'v1', file_unique_id: 'vu', file_name: 'clip.mp4' },
+    caption: 'کپشن ویدیو',
+  }));
+  assert.equal(video.post.content.media.items[0].kind, 'video');
+  assert.equal(captionText(video.post.content), 'کپشن ویدیو');
+
+  const doc = await service.handleMessage(priv(user, {
+    document: { file_id: 'd1', file_unique_id: 'du', file_name: 'file.pdf' },
+  }));
+  assert.equal(doc.post.content.media.items[0].kind, 'document');
+  assert.equal(doc.post.title, 'file.pdf');
+
+  const { channel } = await service.dispatch(
+    'addChannel', { channel: '@alpha' }, user,
+  );
+  await service.dispatch('publish', {
+    postId: photo.post.id, channelIds: [channel.id],
+  }, user);
+  const send = api.calls.find((c) => c.method === 'sendPhoto');
+  assert.equal(send.params.caption, 'کپشن عکس');
+  assert.equal(send.params.caption_entities[0].type, 'italic');
+  assert.equal(send.params.reply_markup.inline_keyboard[0][0].style, 'primary');
+});
+
+test('album forwards collect into one draft, caption from any item', async () => {
+  const { api, service, user } = await setup();
+  const item = (n, extra = {}) => priv(user, {
+    ...fwdChannel(100 + n),
+    media_group_id: 'album-1',
+    photo: [{ file_id: `a${n}`, file_unique_id: `au${n}` }],
+    ...extra,
+  });
+  const first = await service.handleMessage(item(1));
+  const second = await service.handleMessage(item(2, {
+    caption: 'کپشن آلبوم',
+    caption_entities: [{ type: 'bold', offset: 0, length: 4 }],
+  }));
+  const third = await service.handleMessage(item(3));
+  assert.equal(second.appended, true);
+  assert.equal(third.appended, true);
+  assert.equal(second.post.id, first.post.id);
+  const boot = await service.dispatch('bootstrap', {}, user);
+  assert.equal(boot.posts.length, 1);
+  const post = boot.posts[0];
+  assert.equal(post.content.media.mode, 'album');
+  assert.deepEqual(
+    post.content.media.items.map((i) => i.fileId),
+    ['a1', 'a2', 'a3'],
+  );
+  assert.equal(post.content.caption.text, 'کپشن آلبوم');
+  assert.equal(boot.media.length, 3);
+  assert.ok(boot.media.every((m) => m.postId === post.id));
+  // One confirmation only.
+  const replies = api.calls.filter(
+    (c) => c.method === 'sendMessage' && /پیش‌نویس/.test(c.params.text),
+  );
+  assert.equal(replies.length, 1);
+});
+
+test('duplicate forward makes a separate draft; users stay isolated', async () => {
+  const { service, user } = await setup();
+  const albumItem = (who, n) => priv(who, {
+    ...fwdChannel(200 + n),
+    media_group_id: 'album-dup',
+    photo: [{ file_id: `d${n}`, file_unique_id: `du${n}` }],
+    ...(n === 1 ? { caption: 'آلبوم' } : {}),
+  });
+  await service.handleMessage(albumItem(user, 1));
+  await service.handleMessage(albumItem(user, 2));
+  // Same album forwarded again: same group id and origin ids.
+  await service.handleMessage(albumItem(user, 1));
+  await service.handleMessage(albumItem(user, 2));
+  let boot = await service.dispatch('bootstrap', {}, user);
+  assert.equal(boot.posts.length, 2);
+  assert.ok(boot.posts.every(
+    (p) => p.content.media.items.length === 2,
+  ));
+  assert.notEqual(boot.posts[0].id, boot.posts[1].id);
+
+  const other = { id: 2, username: 'other' };
+  await service.handleMessage(priv(other, {
+    ...fwdChannel(300), text: 'پست کاربر دوم',
+  }));
+  boot = await service.dispatch('bootstrap', {}, user);
+  assert.equal(boot.posts.length, 2);
+  const otherBoot = await service.dispatch('bootstrap', {}, other);
+  assert.equal(otherBoot.posts.length, 1);
+  assert.equal(otherBoot.media.length, 0);
+  await assert.rejects(service.dispatch(
+    'deleteMedia', { mediaId: boot.media[0].id }, other,
+  ));
+});
+
+test('plain text/media become drafts; unsupported kinds get a clear reply', async () => {
+  const { api, service, user } = await setup();
+  const text = await service.handleMessage(priv(user, {
+    text: 'متن خودم\n\nبدنه',
+  }));
+  assert.equal(text.post.title, 'متن خودم');
+  assert.equal(text.post.source, null);
+  const gif = await service.handleMessage(priv(user, {
+    animation: { file_id: 'g1', file_unique_id: 'gu', file_name: 'x.gif' },
+    caption: 'گیف',
+  }));
+  assert.equal(gif.post.content.media.items[0].kind, 'animation');
+  const sticker = await service.handleMessage(priv(user, {
+    sticker: { file_id: 's1' },
+  }));
+  assert.equal(sticker.ok, false);
+  assert.match(api.calls.at(-1).params.text, /نمی‌توانم به پست تبدیل کنم/);
+  assert.equal(messageToDraft({ poll: { question: '؟' } }), null);
+});
+
+test('media delete/detach and draft delete do not break other posts', async () => {
+  const { service, user } = await setup();
+  const imported = await service.handleMessage(priv(user, {
+    ...fwdChannel(55),
+    photo: [{ file_id: 'keep', file_unique_id: 'ku' }],
+    caption: 'کپشن مهم',
+  }));
+  const mediaId = imported.media.id;
+  // Another post attaches the same inbox item.
+  const other = await service.dispatch('savePost', {
+    title: 'دومی',
+    content: {
+      blocks: [{ type: 'row', buttons: [
+        { text: 'لینک', type: 'url', value: 'https://example.com', color: 'green' },
+      ] }],
+      caption: { text: 'کپشن دومی' },
+      media: { mode: 'single', albumButtons: 'followup',
+        items: [{ kind: 'photo', mediaId }] },
+    },
+  }, user);
+  await service.dispatch('deleteMedia', { mediaId }, user);
+  const boot = await service.dispatch('bootstrap', {}, user);
+  assert.equal(boot.media.length, 0);
+  const own = boot.posts.find((p) => p.id === imported.post.id);
+  assert.equal(own.content.media.items.length, 0);
+  // Caption survived as plain text instead of vanishing.
+  assert.match(JSON.stringify(own.content.blocks), /کپشن مهم/);
+  const kept = boot.posts.find((p) => p.id === other.post.id);
+  assert.equal(kept.content.media.items[0].fileId, 'keep');
+  assert.equal(kept.content.media.items[0].mediaId, null);
+
+  // Deleting a draft removes its imported media from the inbox.
+  const again = await service.handleMessage(priv(user, {
+    photo: [{ file_id: 'gone', file_unique_id: 'gu2' }],
+  }));
+  await service.dispatch('deleteDraft', { postId: again.post.id }, user);
+  const after = await service.dispatch('bootstrap', {}, user);
+  assert.equal(after.media.length, 0);
+  assert.equal(after.posts.some((p) => p.id === again.post.id), false);
+});
+
+test('caption/text mixing is rejected; legacy caption still renders', () => {
+  assert.throws(() => validateContent({
+    blocks: [{ type: 'text', text: 'متن جدا' }],
+    caption: { text: 'کپشن' },
+    media: { mode: 'single', albumButtons: 'followup',
+      items: [{ kind: 'photo', fileId: 'f' }] },
+  }), /قاطی/);
+  const legacy = validateContent({
+    blocks: [
+      { type: 'text', text: 'کپشن قدیمی', entities: [
+        { type: 'bold', offset: 0, length: 4 }] },
+      { type: 'row', buttons: [
+        { text: 'لینک', type: 'url', value: 'https://example.com', color: 'green' }] },
+    ],
+    media: { mode: 'single', albumButtons: 'followup',
+      items: [{ kind: 'photo', fileId: 'f' }] },
+  });
+  const rendered = renderNormal(legacy);
+  assert.equal(rendered.text, 'کپشن قدیمی');
+  assert.equal(rendered.entities[0].type, 'bold');
+  // Hashtag block may stay separate under a caption.
+  const withTag = validateContent({
+    blocks: [{ type: 'text', text: '#Tools@erffan_hub' }],
+    caption: { text: 'کپشن' },
+    media: { mode: 'single', albumButtons: 'followup',
+      items: [{ kind: 'photo', fileId: 'f' }] },
+  });
+  assert.equal(captionText(withTag), 'کپشن\n\n#Tools@erffan_hub');
+});
+
+test('guide covers every job; /help and guide button send it', async () => {
+  const { api, service, user } = await setup();
+  for (const phrase of [
+    'افزودن کانال', 'ساخت پست', 'دکمه و رنگ', 'فوروارد',
+    'محتوای محافظت‌شده', 'رسانه، آلبوم و کپشن', 'قالب‌ها',
+    'انتشار در چند کانال', 'ویرایش یا حذف پست منتشرشده',
+  ]) {
+    assert.match(fullGuideText(), new RegExp(phrase));
+  }
+  assert.match(guideText(), /فورواردش کن/);
+  assert.ok(fullGuideText().length < 4096);
+  await service.handleMessage(priv(user, { text: '/help' }));
+  assert.match(api.calls.at(-1).params.text, /راهنمای پیام‌ساز/);
+  await service.handleMessage(priv(user, { text: '/start' }));
+  const start = api.calls.at(-1);
+  assert.match(start.params.text, /سلام/);
+  assert.equal(
+    start.params.reply_markup.inline_keyboard[1][0].callback_data,
+    'guide',
+  );
+  const viaButton = await service.handleCallback({
+    id: 'q9', data: 'guide', from: user,
+  });
+  assert.equal(viaButton.ok, true);
+  assert.match(api.calls.at(-1).params.text, /راهنمای پیام‌ساز/);
 });

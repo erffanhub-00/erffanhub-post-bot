@@ -19,7 +19,9 @@ import {
   contentForm,
   endRows,
   flattenButtons,
+  fullGuideText,
   guideText,
+  messageToDraft,
   normalizeChannelInput,
   parseCallbackData,
   plainText,
@@ -36,6 +38,7 @@ const RATE_LIMITS = {
   addChannel: { limit: 20, windowMs: 3_600_000 },
   save: { limit: 120, windowMs: 3_600_000 },
   media: { limit: 60, windowMs: 3_600_000 },
+  import: { limit: 60, windowMs: 3_600_000 },
   guide: { limit: 10, windowMs: 60_000 },
 };
 
@@ -154,6 +157,8 @@ export function createService({ api, store, now = Date.now }) {
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
     publishedAt: post.publishedAt || null,
+    source: post.source || null,
+    note: post.note || null,
   });
 
   const publicPublication = (pub) => ({
@@ -189,6 +194,7 @@ export function createService({ api, store, now = Date.now }) {
     fileId: item.fileId,
     name: item.name || null,
     mediaGroupId: item.mediaGroupId || null,
+    postId: item.postId || null,
     createdAt: item.createdAt,
   });
 
@@ -201,6 +207,12 @@ export function createService({ api, store, now = Date.now }) {
       if (!item.mediaId) continue;
       const stored = await store.getMedia(userId, item.mediaId);
       if (!stored) {
+        // Inbox row deleted after this post was built: the
+        // fileId snapshot in the post still publishes fine.
+        if (item.fileId) {
+          item.mediaId = null;
+          continue;
+        }
         throw new AppError(
           'یک رسانه پیدا نشد؛ شاید حذف شده باشد. دوباره برای ربات بفرستش و انتخابش کن.',
           'MEDIA_NOT_FOUND',
@@ -224,12 +236,13 @@ export function createService({ api, store, now = Date.now }) {
   // publication row exists before this is called.
   async function sendContent(chatId, content, publicationId) {
     const form = contentForm(content);
-    const { text, reply_markup } = renderNormal(content, publicationId);
+    const { text, entities, reply_markup } = renderNormal(content, publicationId);
 
     if (form === 'text') {
       const sent = await api.sendMessage({
         chat_id: chatId,
         text,
+        ...(entities ? { entities } : {}),
         ...(reply_markup ? { reply_markup } : {}),
         link_preview_options: { is_disabled: true },
       });
@@ -250,6 +263,9 @@ export function createService({ api, store, now = Date.now }) {
           type: item.kind,
           media: item.fileId || item.url,
           ...(i === 0 && text ? { caption: text } : {}),
+          ...(i === 0 && text && entities
+            ? { caption_entities: entities }
+            : {}),
         })),
       });
       const ids = (Array.isArray(sent) ? sent : [sent])
@@ -277,6 +293,7 @@ export function createService({ api, store, now = Date.now }) {
       chat_id: chatId,
       [form]: item.fileId || item.url,
       ...(text ? { caption: text } : {}),
+      ...(text && entities ? { caption_entities: entities } : {}),
       ...(reply_markup ? { reply_markup } : {}),
     });
     return { messageId: sent.message_id, followupMessageId: null, mediaMessageIds: [] };
@@ -293,7 +310,7 @@ export function createService({ api, store, now = Date.now }) {
   // Persian error, never a silent half-edit.
   async function editContent(pub, content) {
     const form = contentForm(content);
-    const { text, reply_markup } = renderNormal(content, pub.id);
+    const { text, entities, reply_markup } = renderNormal(content, pub.id);
     const chatId = pub.chatId;
     const messageId = pub.messageId;
     const formChanged = () => {
@@ -317,6 +334,7 @@ export function createService({ api, store, now = Date.now }) {
             chat_id: chatId,
             message_id: messageId,
             text,
+            ...(entities ? { entities } : {}),
             ...(reply_markup ? { reply_markup } : {}),
             link_preview_options: { is_disabled: true },
           });
@@ -335,6 +353,7 @@ export function createService({ api, store, now = Date.now }) {
           chat_id: chatId,
           message_id: messageId,
           caption: text,
+          ...(entities ? { caption_entities: entities } : {}),
         });
         // Follow-up buttons message: create / update / remove.
         let followupMessageId = pub.followupMessageId || null;
@@ -370,6 +389,7 @@ export function createService({ api, store, now = Date.now }) {
           type: form,
           media: item.fileId || item.url,
           ...(text ? { caption: text } : {}),
+          ...(text && entities ? { caption_entities: entities } : {}),
         },
         ...(reply_markup ? { reply_markup } : {}),
       });
@@ -514,7 +534,83 @@ export function createService({ api, store, now = Date.now }) {
     const post = await store.getPost(me.id, postId);
     if (!post) throw new AppError('این پیش‌نویس پیدا نشد.', 'NOT_FOUND');
     await store.deletePost(me.id, postId);
+    // Media imported into this draft leaves the inbox with it,
+    // so nothing orphaned mixes into later posts. Copies other
+    // posts attached keep their fileId snapshot and still work.
+    if (typeof store.listMediaByPost === 'function') {
+      const linked = await store.listMediaByPost(me.id, postId);
+      for (const item of linked) await store.deleteMedia(me.id, item.id);
+    }
     return { ok: true, postId };
+  }
+
+  // Remove one inbox item. Its own imported draft loses the
+  // item; other posts/templates that attached it keep the
+  // fileId snapshot (only the inbox reference is cleared), so
+  // deleting media never breaks an unrelated post.
+  async function deleteMedia(user, input) {
+    const me = await ensureUser(user);
+    const mediaId = Number(input?.mediaId);
+    const item = await store.getMedia(me.id, mediaId);
+    if (!item) throw new AppError('این رسانه پیدا نشد.', 'NOT_FOUND');
+    const sweep = async (rows, update) => {
+      for (const row of rows) {
+        const items = row.content?.media?.items || [];
+        if (!items.some((entry) => Number(entry.mediaId) === mediaId)) {
+          continue;
+        }
+        const content = cloneContent(row.content);
+        content.media.items = content.media.items
+          .filter(
+            (entry) =>
+              !(
+                Number(entry.mediaId) === mediaId &&
+                item.postId &&
+                Number(row.id) === Number(item.postId)
+              ),
+          )
+          .map((entry) =>
+            Number(entry.mediaId) === mediaId
+              ? { ...entry, mediaId: null }
+              : entry,
+          );
+        content.media.mode =
+          content.media.items.length === 0
+            ? 'none'
+            : content.media.items.length === 1
+              ? 'single'
+              : 'album';
+        // Last media gone: the caption becomes plain post text
+        // again instead of vanishing with the media.
+        if (content.media.mode === 'none' && content.caption?.text) {
+          content.blocks.unshift({
+            type: 'text',
+            text: content.caption.text,
+            ...(content.caption.entities?.length
+              ? { entities: content.caption.entities }
+              : {}),
+          });
+          content.caption = null;
+        }
+        try {
+          await update(row.id, {
+            content: validateContent(content),
+            updatedAt: now(),
+          });
+        } catch {
+          // A row that no longer validates (e.g. buttons only)
+          // keeps its old content; the inbox delete still stands.
+        }
+      }
+    };
+    await sweep(await store.listPosts(me.id), (id, patch) =>
+      store.updatePost(me.id, id, patch),
+    );
+    await sweep(await store.listTemplates(me.id), (id, patch) =>
+      store.updateTemplate(me.id, id, patch),
+    );
+    await store.deleteMedia(me.id, mediaId);
+    return { ok: true, mediaId };
   }
 
   // Sequential per channel: one channel failing never blocks
@@ -798,6 +894,7 @@ export function createService({ api, store, now = Date.now }) {
     removeChannel,
     savePost,
     deleteDraft,
+    deleteMedia,
     publish,
     applyEdit,
     applyEdits,
@@ -821,14 +918,15 @@ export function createService({ api, store, now = Date.now }) {
   const appKeyboard = {
     inline_keyboard: [
       [{ text: '🚀 باز کردن پیام‌ساز', web_app: { url: MINI_APP_URL } }],
+      [{ text: '📖 راهنما', callback_data: 'guide' }],
     ],
   };
 
-  async function sendGuide(chatId) {
+  async function reply(chatId, text) {
     try {
       await api.sendMessage({
         chat_id: chatId,
-        text: guideText(),
+        text,
         reply_markup: appKeyboard,
         link_preview_options: { is_disabled: true },
       });
@@ -837,82 +935,185 @@ export function createService({ api, store, now = Date.now }) {
     }
   }
 
-  function messageMedia(message) {
-    if (Array.isArray(message.photo) && message.photo.length) {
-      const largest = message.photo[message.photo.length - 1];
-      return { kind: 'photo', fileId: largest.file_id, fileUniqueId: largest.file_unique_id, name: null };
+  const sendGuide = (chatId) => reply(chatId, guideText());
+  const sendFullGuide = (chatId) => reply(chatId, fullGuideText());
+
+  // Album items arrive as separate messages with one
+  // media_group_id. They collect into ONE draft: the first item
+  // creates it (and gets the only reply), later items append in
+  // arrival order and fill the caption if theirs carries it. A
+  // duplicate forward of the same album (same original messages)
+  // is a new draft, never merged into the first.
+  async function importAlbumItem(user, draft) {
+    const groupId = String(draft.mediaGroupId);
+    const siblings = await store.listMediaByGroup(user.id, groupId);
+    const candidates = await store.listPostsByImportKey(user.id, groupId);
+    const target = candidates.find(
+      (post) =>
+        !siblings.some(
+          (item) =>
+            Number(item.postId) === Number(post.id) &&
+            draft.originKey &&
+            item.originKey === draft.originKey,
+        ) &&
+        (post.content?.media?.items || []).length < 10,
+    );
+    if (!target) return null;
+    const saved = await store.insertMedia({
+      userId: user.id,
+      kind: draft.media.kind,
+      fileId: draft.media.fileId,
+      fileUniqueId: draft.media.fileUniqueId,
+      name: draft.media.name,
+      mediaGroupId: groupId,
+      postId: target.id,
+      originKey: draft.originKey,
+      createdAt: now(),
+    });
+    const content = cloneContent(target.content);
+    content.media.items.push({
+      kind: draft.media.kind,
+      fileId: draft.media.fileId,
+      url: null,
+      name: draft.media.name,
+      mediaId: saved.id,
+    });
+    content.media.mode =
+      content.media.items.length === 1 ? 'single' : 'album';
+    if (!content.caption?.text && draft.content.caption?.text) {
+      content.caption = draft.content.caption;
     }
-    if (message.video) {
-      return { kind: 'video', fileId: message.video.file_id, fileUniqueId: message.video.file_unique_id, name: message.video.file_name || null };
+    // Button rows can ride on any album item; keep the first set.
+    if (
+      !content.blocks.some((block) => block.type === 'row') &&
+      draft.content.blocks.some((block) => block.type === 'row')
+    ) {
+      content.blocks = draft.content.blocks;
     }
-    if (message.animation) {
-      return { kind: 'animation', fileId: message.animation.file_id, fileUniqueId: message.animation.file_unique_id, name: message.animation.file_name || null };
+    const title =
+      target.title && target.title !== 'پست رسانه‌ای'
+        ? target.title
+        : draft.title;
+    const updated = await store.updatePost(user.id, target.id, {
+      title,
+      content: validateContent(content),
+      updatedAt: now(),
+    });
+    return { post: updated || target, media: saved, appended: true };
+  }
+
+  async function importDraft(user, draft) {
+    if (draft.mediaGroupId) {
+      const appended = await importAlbumItem(user, draft);
+      if (appended) return appended;
     }
-    if (message.document) {
-      return { kind: 'document', fileId: message.document.file_id, fileUniqueId: message.document.file_unique_id, name: message.document.file_name || null };
+    const post = await store.insertPost({
+      userId: user.id,
+      title: draft.title,
+      content: draft.content,
+      status: 'draft',
+      source: draft.source,
+      note: draft.note,
+      importKey: draft.mediaGroupId ? String(draft.mediaGroupId) : null,
+      createdAt: now(),
+      updatedAt: now(),
+      publishedAt: null,
+    });
+    let savedMedia = null;
+    if (draft.media) {
+      savedMedia = await store.insertMedia({
+        userId: user.id,
+        kind: draft.media.kind,
+        fileId: draft.media.fileId,
+        fileUniqueId: draft.media.fileUniqueId,
+        name: draft.media.name,
+        mediaGroupId: draft.mediaGroupId
+          ? String(draft.mediaGroupId)
+          : null,
+        postId: post.id,
+        originKey: draft.originKey,
+        createdAt: now(),
+      });
+      const content = cloneContent(post.content);
+      content.media.items[0].mediaId = savedMedia.id;
+      await store.updatePost(user.id, post.id, {
+        content,
+        updatedAt: now(),
+      });
+      post.content = content;
     }
-    return null;
+    return { post, media: savedMedia, appended: false };
   }
 
   async function handleMessage(message) {
-    if (message?.chat?.type !== 'private') return { ok: false, ignored: true };
+    if (message?.chat?.type !== 'private') {
+      return { ok: false, ignored: true };
+    }
     const user = message.from;
     if (!user?.id) return { ok: false, ignored: true };
     const chatId = message.chat.id;
     await ensureUser(user);
 
     const text = typeof message.text === 'string' ? message.text.trim() : '';
-    if (/^\/(start|help)(@\S+)?(\s|$)/.test(text)) {
+    if (/^\/help(@\S+)?(\s|$)/.test(text)) {
+      await sendFullGuide(chatId);
+      return { ok: true, action: 'help' };
+    }
+    if (/^\/(start|guide)(@\S+)?(\s|$)/.test(text) || /^\/\S+$/.test(text)) {
       await sendGuide(chatId);
       return { ok: true, action: 'guide' };
     }
 
-    const media = messageMedia(message);
-    if (media?.fileId) {
-      if (await rateLimited(user.id, 'media')) {
-        try {
-          await api.sendMessage({
-            chat_id: chatId,
-            text: 'رسانه‌های زیادی پشت سر هم فرستادی؛ کمی صبر کن و دوباره بفرست.',
-            reply_markup: appKeyboard,
-          });
-        } catch { /* blocked */ }
-        return { ok: false, action: 'media', rateLimited: true };
+    // Anything else — forwarded or sent directly — becomes an
+    // editable draft: text, photo/video/file with its caption,
+    // or a whole album as one draft.
+    let draft = null;
+    try {
+      draft = messageToDraft(message);
+    } catch {
+      draft = null;
+    }
+    if (!draft) {
+      if (!(await rateLimited(user.id, 'guide'))) {
+        await reply(
+          chatId,
+          'این نوع پیام را نمی‌توانم به پست تبدیل کنم 🙏\nمتن، عکس، ویدیو، فایل، آلبوم یا یک پست فورواردی بفرست تا پیش‌نویسش را بسازم.',
+        );
       }
-      const mediaGroupId = message.media_group_id || null;
-      // Album: every item is stored, only the first confirms.
-      const groupSeen = mediaGroupId
-        ? await store.findMediaByGroup(user.id, mediaGroupId)
+      return { ok: false, action: 'unsupported' };
+    }
+    if (await rateLimited(user.id, draft.media ? 'media' : 'import')) {
+      // Album items after the first stay silent either way.
+      const groupSeen = draft.mediaGroupId
+        ? await store.findMediaByGroup(user.id, String(draft.mediaGroupId))
         : null;
-      const saved = await store.insertMedia({
-        userId: user.id,
-        kind: media.kind,
-        fileId: media.fileId,
-        fileUniqueId: media.fileUniqueId || null,
-        name: media.name,
-        mediaGroupId,
-        createdAt: now(),
-      });
       if (!groupSeen) {
-        try {
-          await api.sendMessage({
-            chat_id: chatId,
-            text: mediaGroupId
-              ? 'آلبوم ذخیره شد ✅\nداخل پیام‌ساز، در بخش رسانه پیدایش می‌کنی.'
-              : 'رسانه ذخیره شد ✅\nداخل پیام‌ساز، در بخش رسانه پیدایش می‌کنی.',
-            reply_markup: appKeyboard,
-          });
-        } catch { /* blocked */ }
+        await reply(
+          chatId,
+          'پست‌های زیادی پشت سر هم فرستادی؛ کمی صبر کن و دوباره بفرست.',
+        );
       }
-      return { ok: true, action: 'media', media: publicMedia(saved) };
+      return { ok: false, action: 'import', rateLimited: true };
     }
-
-    // Anything else: the short guide, rate-limited so a chatty
-    // user (or a loop) cannot spam themselves.
-    if (!(await rateLimited(user.id, 'guide'))) {
-      await sendGuide(chatId);
+    const { post, media, appended } = await importDraft(user, draft);
+    if (!appended) {
+      const lines = [
+        draft.mediaGroupId
+          ? 'آلبوم رسید و پیش‌نویسش ساخته شد ✅'
+          : 'پیش‌نویس ساخته شد ✅',
+      ];
+      if (draft.source) lines.push(draft.source);
+      if (draft.note) lines.push(draft.note);
+      lines.push('داخل پیام‌ساز بازش کن، تغییرش بده و منتشرش کن.');
+      await reply(chatId, lines.join('\n'));
     }
-    return { ok: true, action: 'guide' };
+    return {
+      ok: true,
+      action: 'import',
+      appended,
+      post: publicPost(post),
+      ...(media ? { media: publicMedia(media) } : {}),
+    };
   }
 
   // Callbacks on published posts: answer with a toast. Anything that is
@@ -928,6 +1129,11 @@ export function createService({ api, store, now = Date.now }) {
         // Toast is best-effort.
       }
     };
+    if (query?.data === 'guide' && query?.from?.id) {
+      await answer(null);
+      await sendFullGuide(query.from.id);
+      return { ok: true, action: 'guide' };
+    }
     const parsed = parseCallbackData(query?.data);
     if (!parsed || !query?.from?.id) {
       if (query?.id) await answer(null);
@@ -950,6 +1156,7 @@ export function createService({ api, store, now = Date.now }) {
     removeChannel,
     savePost,
     deleteDraft,
+    deleteMedia,
     publish,
     applyEdit,
     applyEdits,

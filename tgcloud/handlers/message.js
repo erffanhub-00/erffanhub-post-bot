@@ -1,6 +1,7 @@
-// Message handler: /start + /help guide with the Mini App
-// button, and the media inbox (photo/video/document/animation
-// sent in private chat is stored for the builder).
+// Message handler: /start short guide, /help full guide, and
+// import — anything forwarded or sent in private chat (text,
+// photo/video/file with caption, album) becomes an editable
+// draft in the Mini App.
 
 import { api } from 'sdk';
 import * as store from '../lib/store.js';

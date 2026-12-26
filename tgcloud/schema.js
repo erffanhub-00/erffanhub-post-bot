@@ -38,12 +38,16 @@ export const posts = table(
     title: text('title').notNull(),
     content: json('content').notNull(),
     status: text('status').notNull().default('draft'),
+    source: text('source'), // e.g. «فوروارد از @channel»
+    note: text('note'), // import notes (dropped/converted buttons)
+    importKey: text('import_key'), // album group being collected
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
     publishedAt: integer('published_at'),
   },
   (t) => ({
     userUpdatedIdx: index('idx_posts_user_updated').on(t.userId, t.updatedAt),
+    importIdx: index('idx_posts_import').on(t.userId, t.importKey),
   }),
 );
 
@@ -112,11 +116,14 @@ export const media = table(
     fileUniqueId: text('file_unique_id'),
     name: text('name'),
     mediaGroupId: text('media_group_id'),
+    postId: integer('post_id'), // draft this item was imported into
+    originKey: text('origin_key'), // original message, duplicate check
     createdAt: integer('created_at').notNull(),
   },
   (t) => ({
     userCreatedIdx: index('idx_media_user_created').on(t.userId, t.createdAt),
     groupIdx: index('idx_media_group').on(t.userId, t.mediaGroupId),
+    postIdx: index('idx_media_post').on(t.userId, t.postId),
   }),
 );
 

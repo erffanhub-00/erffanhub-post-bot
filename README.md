@@ -39,7 +39,19 @@ publishes only their own channels and posts.
    selected channel, with a separate result per channel.
 5. Manage everything later from home («خانه»): reopen a draft,
    edit a published post and apply the edit to the channel
-   message, delete it from the channel, and see callback
+   message, or delete it from the channel.
+6. Forward any post to the bot and it becomes an editable
+   draft: text with its formatting (bold, links, code, …),
+   photo/video/file or a whole album as one draft, its caption
+   and its link buttons with their colors. Republishing sends
+   a fresh message, so no «forwarded from» label appears.
+   Callback buttons belong to the original bot, so they become
+   a disabled badge you can edit or delete — never a fake
+   working button. Text or media you send the bot directly
+   becomes a draft too. (A channel with protected content
+   cannot be forwarded at all; Telegram blocks it.)
+7. Not sure how a job works? «/help» in the bot and the
+   «راهنما» tab in the Mini App explain every job step by step.
 
 Buttons in the middle of the text publish inside the message;
 buttons only at the end publish as a normal Telegram message
@@ -48,12 +60,18 @@ post. A trailing hashtag block stays at the very bottom.
 
 ## Media and templates
 
-- **Media:** send a photo, video, file or album to the bot and
-  it lands in your media inbox inside the Mini App, or add
-  media by URL. A single media item carries the caption and
-  buttons under it. An album cannot carry buttons in
-  Telegram, so you choose: buttons in a follow-up message
-  under the album, or no buttons.
+- **Media:** send or forward a photo, video, file or album to
+  the bot; it becomes its own draft and also lands in your
+  media inbox inside the Mini App, grouped per album in
+  arrival order. From the inbox you attach, detach, replace
+  or delete items; deleting media or a draft never breaks
+  other posts. Media can also be added by URL.
+- **Caption:** kept separate from the post text, edited in its
+  own box under the media (max 1024 characters), so a photo's
+  caption never mixes with a post body. A single media item
+  carries the caption and buttons under it. An album cannot
+  carry buttons in Telegram, so you choose: buttons in a
+  follow-up message under the album, or no buttons.
 - **Templates:** a dedicated templates screen with ready
   templates for sales, news, crypto, downloads and
   announcements (preview + one-tap use), plus personal
@@ -72,7 +90,8 @@ post. A trailing hashtag block stays at the very bottom.
   again before publish, edit and delete.
 - Button and media URLs must be https (or tg:// for buttons);
   user text is never treated as markup, so no hidden links or
-  formatting can be injected. Size caps and per-user rate
+  formatting can be injected. Forwarded formatting is kept as
+  validated Telegram entities only. Size caps and per-user rate
   limits keep abuse down. No token or secret lives in the
   Mini App or this repo.
 
@@ -97,8 +116,9 @@ post. A trailing hashtag block stays at the very bottom.
   build step), hosted by Telegram Serverless.
 - `tgcloud/endpoints/app.js` — the Mini App's server endpoint;
   the platform verifies the caller before it runs.
-- `tgcloud/handlers/` — bot chat: `/start` guide with the
-  Mini App button, media inbox, callback button answers.
+- `tgcloud/handlers/` — bot chat: `/start` short guide,
+  `/help` full guide, forward/send-to-bot draft import,
+  callback button answers.
 - `tgcloud/lib/service.js` — all business logic: channels,
   posts, publishing, editing and templates.
 - `tgcloud/lib/model.js` — pure validation, rendering and

@@ -3,11 +3,15 @@
 // import, so it runs (and is tested) under plain Node.
 //
 // Content shape (the contract with the Mini App):
-//   { blocks: [ { type: 'text', text }
+//   { blocks: [ { type: 'text', text, entities? }
 //             | { type: 'row', buttons: [button, …] } ],
+//     caption?: { text, entities? } | null,
 //     media: { mode: 'none'|'single'|'album',
-//              items: [{ kind, fileId?, url?, name? }],
+//              items: [{ kind, fileId?, url?, name?, mediaId? }],
 //              albumButtons: 'followup'|'none' } }
+// Caption is separate from post text: with media, the caption
+// (not the text blocks) is what sits under the media. Legacy
+// posts without a caption fall back to their text blocks.
 //   button = { text, type: 'url'|'callback'|'copy'|'disabled',
 //              value, color: 'green'|'blue'|'red'|'grey'|'glass' }
 //
@@ -88,6 +92,67 @@ export function normalizeChannelInput(input) {
     /^(?:https?:\/\/)?(?:t\.me\/)?@?([A-Za-z][A-Za-z0-9_]{4,31})$/,
   );
   return match ? { username: `@${match[1]}`, chatId: null } : null;
+}
+
+// Formatting entities we keep (forwarded posts carry them).
+// Auto-detected kinds (hashtag, mention, url, …) are dropped:
+// Telegram re-detects them from the plain text on publish.
+export const ENTITY_TYPES = new Set([
+  'bold', 'italic', 'underline', 'strikethrough', 'spoiler',
+  'code', 'pre', 'text_link', 'blockquote',
+  'expandable_blockquote', 'custom_emoji',
+]);
+
+// Raw entities → canonical list clipped to the text, or [].
+// Invalid entries are dropped, never fatal: formatting must
+// not block importing or publishing the words themselves.
+export function validateEntities(raw, text) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const entity of raw.slice(0, 200)) {
+    if (!isObject(entity) || !ENTITY_TYPES.has(entity.type)) continue;
+    const offset = Number(entity.offset);
+    const length = Number(entity.length);
+    if (!Number.isInteger(offset) || !Number.isInteger(length)) continue;
+    if (offset < 0 || length <= 0 || offset >= text.length) continue;
+    const clipped = Math.min(length, text.length - offset);
+    const clean = { type: entity.type, offset, length: clipped };
+    if (entity.type === 'text_link') {
+      const url = typeof entity.url === 'string' ? entity.url.trim() : '';
+      if (!isValidButtonUrl(url)) continue;
+      clean.url = url;
+    }
+    if (entity.type === 'pre' && typeof entity.language === 'string') {
+      clean.language = entity.language.slice(0, 32);
+    }
+    if (entity.type === 'custom_emoji') {
+      const id = String(entity.custom_emoji_id ?? entity.customEmojiId ?? '');
+      if (!/^\d{1,32}$/.test(id)) continue;
+      clean.custom_emoji_id = id;
+    }
+    out.push(clean);
+  }
+  out.sort((a, b) => a.offset - b.offset || b.length - a.length);
+  return out.filter(
+    (entity, i) =>
+      i === 0 || JSON.stringify(entity) !== JSON.stringify(out[i - 1]),
+  );
+}
+
+// Trim text and shift entity offsets to match.
+function trimWithEntities(rawText, rawEntities) {
+  const full = String(rawText ?? '').replace(/\r\n?/g, '\n');
+  const lead = full.length - full.trimStart().length;
+  const text = full.trim();
+  const entities = validateEntities(
+    (Array.isArray(rawEntities) ? rawEntities : []).map((entity) =>
+      isObject(entity)
+        ? { ...entity, offset: Number(entity.offset) - lead }
+        : entity,
+    ),
+    text,
+  );
+  return { text, entities };
 }
 
 const BUTTON_TYPES = new Set(['url', 'callback', 'copy', 'disabled']);
@@ -211,8 +276,17 @@ export function validateContent(raw) {
   for (const rawBlock of rawBlocks) {
     if (!isObject(rawBlock)) fail('یک بلاک پست درست نیست؛ دوباره بسازش.');
     if (rawBlock.type === 'text' || rawBlock.type === 'paragraph') {
-      const text = String(rawBlock.text ?? '').replace(/\r\n?/g, '\n').trim();
-      if (text) blocks.push({ type: 'text', text });
+      const { text, entities } = trimWithEntities(
+        rawBlock.text,
+        rawBlock.entities,
+      );
+      if (text) {
+        blocks.push({
+          type: 'text',
+          text,
+          ...(entities.length ? { entities } : {}),
+        });
+      }
     } else if (rawBlock.type === 'row' || rawBlock.type === 'buttons') {
       const rawButtons = Array.isArray(rawBlock.buttons)
         ? rawBlock.buttons
@@ -231,8 +305,27 @@ export function validateContent(raw) {
   if (buttonCount > CAPS.buttonsTotal) fail('دکمه‌ها خیلی زیادند؛ کمترشان کن.');
 
   const media = validateMedia(raw.media);
+  // Caption: { text, entities } or a plain string. Kept apart
+  // from text blocks so a photo's caption never mixes with a
+  // post body. Without media it folds back into a text block.
+  let caption = null;
+  if (raw.caption !== undefined && raw.caption !== null) {
+    const rawCaption = isObject(raw.caption)
+      ? raw.caption
+      : { text: raw.caption };
+    const trimmed = trimWithEntities(rawCaption.text, rawCaption.entities);
+    if (trimmed.text) caption = trimmed;
+  }
+  if (media.mode === 'none' && caption) {
+    blocks.unshift({
+      type: 'text',
+      text: caption.text,
+      ...(caption.entities.length ? { entities: caption.entities } : {}),
+    });
+    caption = null;
+  }
   const text = plainText({ blocks });
-  if (!text && media.mode === 'none') {
+  if (!text && !caption && media.mode === 'none') {
     fail(
       buttonCount
         ? 'متن پیام نیست؛ پست فقط با دکمه نمی‌شود. متن را هم بنویس.'
@@ -240,8 +333,14 @@ export function validateContent(raw) {
     );
   }
   if (media.mode !== 'none') {
-    if (text.length > CAPS.captionTotal) {
-      fail(`کپشن رسانه حداکثر ${CAPS.captionTotal} نویسه می‌شود؛ متن را کوتاه‌تر کن.`);
+    if (caption && text && !onlyHashtags({ blocks })) {
+      fail('با رسانه، نوشته پست همان کپشن است؛ متن جدا را به کپشن ببر یا حذفش کن تا قاطی نشوند.');
+    }
+    const captionLength = caption
+      ? caption.text.length + (text ? text.length + 2 : 0)
+      : text.length;
+    if (captionLength > CAPS.captionTotal) {
+      fail(`کپشن رسانه حداکثر ${CAPS.captionTotal} نویسه می‌شود؛ کپشن را کوتاه‌تر کن.`);
     }
     if (hasMiddleButtons({ blocks })) {
       fail('با رسانه، دکمه فقط آخر پست می‌شود؛ دکمه وسط متن را به آخر ببر.');
@@ -249,8 +348,13 @@ export function validateContent(raw) {
   } else if (text.length > CAPS.textTotal) {
     fail('متن پیام خیلی بلند است؛ کوتاه‌ترش کن.');
   }
-  return { blocks, media };
+  return { blocks, caption, media };
 }
+
+const onlyHashtags = (content) =>
+  (content?.blocks || [])
+    .filter((block) => block.type === 'text')
+    .every((block) => isHashtagOnly(block));
 
 export function validateTitle(raw, { required = false } = {}) {
   const title = String(raw ?? '').trim();
@@ -273,6 +377,46 @@ export function plainText(content) {
     .join('\n\n')
     .trim();
 }
+
+// Text blocks joined exactly as published, with each block's
+// entities shifted to their place in the joined text.
+function joinedText(content) {
+  const parts = [];
+  const entities = [];
+  let offset = 0;
+  for (const block of content?.blocks || []) {
+    if (block.type !== 'text' || !block.text) continue;
+    if (parts.length) offset += 2; // the '\n\n' joiner
+    parts.push(block.text);
+    for (const entity of block.entities || []) {
+      entities.push({ ...entity, offset: entity.offset + offset });
+    }
+    offset += block.text.length;
+  }
+  return { text: parts.join('\n\n'), entities };
+}
+
+// What sits under the media: the caption, plus a trailing
+// hashtag block when one is kept separate. Legacy posts with
+// no caption use their text blocks as the caption.
+export function captionOf(content) {
+  if (content?.caption?.text) {
+    const hashtag = joinedText({
+      blocks: (content.blocks || []).filter(
+        (block) => block.type === 'text' && isHashtagOnly(block),
+      ),
+    });
+    return {
+      text: hashtag.text
+        ? `${content.caption.text}\n\n${hashtag.text}`
+        : content.caption.text,
+      entities: content.caption.entities || [],
+    };
+  }
+  return joinedText(content);
+}
+
+export const captionText = (content) => captionOf(content).text;
 
 const isHashtagOnly = (block) =>
   block?.type === 'text' && /^#[\p{L}\p{N}_@]+$/u.test(block.text.trim());
@@ -345,12 +489,17 @@ function telegramRows(rows, content, publicationId) {
   );
 }
 
-// Normal form: plain text + end rows as inline keyboard.
-// Returns { text, reply_markup? } ready for sendMessage /
-// editMessageText / a media caption.
+// Normal form: text (or caption, with media) + end rows as
+// inline keyboard. Returns { text, entities?, reply_markup? }
+// ready for sendMessage / editMessageText / a media caption.
 export function renderNormal(content, publicationId = null) {
   const rows = endRows(content);
-  const rendered = { text: plainText(content) };
+  const body =
+    content.media?.mode && content.media.mode !== 'none'
+      ? captionOf(content)
+      : joinedText(content);
+  const rendered = { text: body.text };
+  if (body.entities.length) rendered.entities = body.entities;
   if (rows.length) {
     rendered.reply_markup = {
       inline_keyboard: telegramRows(rows, content, publicationId),
@@ -365,9 +514,68 @@ export const escapeHtml = (text) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+// Entity → rich-message HTML tag pair. Text is always escaped
+// first; only our own validated entities become markup.
+function entityTags(entity) {
+  switch (entity.type) {
+    case 'bold': return ['<b>', '</b>'];
+    case 'italic': return ['<i>', '</i>'];
+    case 'underline': return ['<u>', '</u>'];
+    case 'strikethrough': return ['<s>', '</s>'];
+    case 'spoiler': return ['<tg-spoiler>', '</tg-spoiler>'];
+    case 'code': return ['<code>', '</code>'];
+    case 'pre': return ['<pre>', '</pre>'];
+    case 'blockquote': return ['<blockquote>', '</blockquote>'];
+    case 'expandable_blockquote':
+      return ['<blockquote expandable>', '</blockquote>'];
+    case 'text_link':
+      return [`<a href="${escapeHtml(entity.url)}">`, '</a>'];
+    case 'custom_emoji':
+      return [
+        `<tg-emoji emoji-id="${escapeHtml(entity.custom_emoji_id)}">`,
+        '</tg-emoji>',
+      ];
+    default: return null;
+  }
+}
+
+// HTML for text[start:end] with the block's entities applied.
+// Overlapping entities are segmented at every boundary, so the
+// output is always well-nested.
+export function entitiesHtml(text, entities, start = 0, end = text.length) {
+  const active = (entities || [])
+    .map((entity) => ({
+      ...entity,
+      from: Math.max(entity.offset, start),
+      to: Math.min(entity.offset + entity.length, end),
+    }))
+    .filter((entity) => entity.to > entity.from && entityTags(entity));
+  if (!active.length) return escapeHtml(text.slice(start, end));
+  const points = [...new Set([
+    start, end,
+    ...active.flatMap((entity) => [entity.from, entity.to]),
+  ])].sort((a, b) => a - b);
+  let html = '';
+  for (let i = 0; i + 1 < points.length; i += 1) {
+    const [from, to] = [points[i], points[i + 1]];
+    if (to <= from) continue;
+    const covering = active
+      .filter((entity) => entity.from <= from && entity.to >= to)
+      .sort((a, b) => (b.to - b.from) - (a.to - a.from));
+    const opens = covering.map((entity) => entityTags(entity)[0]).join('');
+    const closes = covering
+      .map((entity) => entityTags(entity)[1])
+      .reverse()
+      .join('');
+    html += opens + escapeHtml(text.slice(from, to)) + closes;
+  }
+  return html;
+}
+
 // Rich form, only for middle buttons: blocks keep their exact
 // order. User text is plain text, never markup — escaped so no
 // HTML injection can smuggle formatting or links into the post.
+// Kept formatting entities become their HTML equivalents.
 export function renderRich(content, publicationId = null) {
   const flat = flattenButtons(content);
   const blocks = [];
@@ -388,21 +596,41 @@ export function renderRich(content, publicationId = null) {
     // Blank line = new paragraph; a trailing hashtag line gets
     // its own paragraph at the visual bottom-left (in RTL rich
     // messages align:'right' renders on the left).
-    const paragraphs = block.text.split(/\n{2,}/).filter((p) => p.trim());
-    paragraphs.forEach((paragraph, i) => {
+    const paragraphs = [];
+    const splitter = /\n{2,}/g;
+    let match;
+    let lastIndex = 0;
+    while ((match = splitter.exec(block.text))) {
+      paragraphs.push([lastIndex, match.index]);
+      lastIndex = match.index + match[0].length;
+    }
+    paragraphs.push([lastIndex, block.text.length]);
+    const kept = paragraphs.filter(
+      ([from, to]) => block.text.slice(from, to).trim(),
+    );
+    kept.forEach(([from, to], i) => {
+      const paragraph = block.text.slice(from, to);
       const lines = paragraph.split('\n');
       const last = lines[lines.length - 1].trim();
-      const isLast = i === paragraphs.length - 1;
+      const isLast = i === kept.length - 1;
       if (isLast && /^#[\p{L}\p{N}_@]+$/u.test(last)) {
-        const body = lines.slice(0, -1).join('\n').trim();
-        if (body) blocks.push({ type: 'paragraph', text: escapeHtml(body) });
+        const bodyEnd = from + paragraph.slice(0, paragraph.lastIndexOf(last)).trimEnd().length;
+        if (bodyEnd > from) {
+          blocks.push({
+            type: 'paragraph',
+            text: entitiesHtml(block.text, block.entities, from, bodyEnd),
+          });
+        }
         blocks.push({
           type: 'paragraph',
           text: escapeHtml(last),
           align: 'right',
         });
       } else {
-        blocks.push({ type: 'paragraph', text: escapeHtml(paragraph) });
+        blocks.push({
+          type: 'paragraph',
+          text: entitiesHtml(block.text, block.entities, from, to),
+        });
       }
     });
   }
@@ -475,20 +703,283 @@ export const READY_TEMPLATES = [
   ], '📢', 'اطلاعیه کوتاه و روشن'),
 ];
 
+// ---------- forward / send-to-bot import ----------
+
+const STYLE_COLORS = { success: 'green', primary: 'blue', danger: 'red' };
+
+// One Telegram inline button → model button, or null (dropped,
+// with a note). Callback buttons belong to the original bot and
+// cannot work here, so they become a disabled badge the user
+// can edit or delete — never a fake working button.
+function importButton(raw, notes) {
+  const text = String(raw?.text ?? '').trim().slice(0, CAPS.buttonText);
+  if (!text) return null;
+  const color = STYLE_COLORS[raw.style] || 'grey';
+  const url = raw.url || raw.login_url?.url;
+  if (url) {
+    const fixed = String(url).replace(/^http:\/\/(t\.me\/)/, 'https://$1');
+    if (isValidButtonUrl(fixed)) {
+      return { text, type: 'url', value: fixed, color };
+    }
+    notes.push(`لینک دکمه «${text}» امن نبود و حذف شد.`);
+    return null;
+  }
+  if (raw.copy_text?.text) {
+    const value = String(raw.copy_text.text);
+    if (value.length <= CAPS.copyValue) {
+      return { text, type: 'copy', value, color };
+    }
+    notes.push(`متن کپی دکمه «${text}» خیلی بلند بود و حذف شد.`);
+    return null;
+  }
+  if (raw.callback_data !== undefined || raw.disabled !== undefined) {
+    if (raw.callback_data !== undefined) {
+      notes.push(
+        `دکمه «${text}» مال ربات مبدأ بود؛ اینجا به نشان غیرفعال تبدیل شد تا خودت عوضش کنی.`,
+      );
+    }
+    return { text, type: 'disabled', value: '', color };
+  }
+  notes.push(`دکمه «${text}» اینجا قابل استفاده نبود و حذف شد.`);
+  return null;
+}
+
+function importRows(message, notes) {
+  const keyboard = message.reply_markup?.inline_keyboard;
+  if (!Array.isArray(keyboard)) return [];
+  const rows = [];
+  let total = 0;
+  for (const rawRow of keyboard.slice(0, CAPS.blocks)) {
+    if (!Array.isArray(rawRow)) continue;
+    const buttons = [];
+    for (const raw of rawRow) {
+      if (buttons.length >= CAPS.buttonsPerRow || total >= CAPS.buttonsTotal) {
+        notes.push('بعضی دکمه‌های اضافه حذف شدند؛ سقف دکمه پر بود.');
+        break;
+      }
+      const button = importButton(raw, notes);
+      if (button) {
+        buttons.push(button);
+        total += 1;
+      }
+    }
+    if (buttons.length) rows.push({ type: 'row', buttons });
+  }
+  return rows;
+}
+
+export function messageMedia(message) {
+  if (Array.isArray(message?.photo) && message.photo.length) {
+    const largest = message.photo[message.photo.length - 1];
+    return {
+      kind: 'photo', fileId: largest.file_id,
+      fileUniqueId: largest.file_unique_id || null, name: null,
+    };
+  }
+  const kinds = [
+    ['video', 'video'], ['animation', 'animation'],
+    ['document', 'document'], ['audio', 'document'],
+  ];
+  for (const [field, kind] of kinds) {
+    const file = message?.[field];
+    if (file?.file_id) {
+      return {
+        kind, fileId: file.file_id,
+        fileUniqueId: file.file_unique_id || null,
+        name: file.file_name || file.title || null,
+      };
+    }
+  }
+  return null;
+}
+
+const isForwarded = (message) =>
+  Boolean(
+    message?.forward_origin ||
+      message?.forward_from ||
+      message?.forward_from_chat ||
+      message?.forward_date,
+  );
+
+// Where a forward came from, for the draft label, plus a stable
+// key of the original message (duplicate-forward detection).
+function forwardSource(message) {
+  const origin = message.forward_origin;
+  if (origin?.type === 'channel' && origin.chat) {
+    const chat = origin.chat;
+    return {
+      label: chat.username ? `@${chat.username}` : chat.title || 'کانال',
+      originKey: `c:${chat.id}:${origin.message_id}`,
+    };
+  }
+  if (origin?.type === 'chat' && origin.sender_chat) {
+    const chat = origin.sender_chat;
+    return {
+      label: chat.username ? `@${chat.username}` : chat.title || 'گروه',
+      originKey: `c:${chat.id}:${message.message_id}`,
+    };
+  }
+  if (origin?.type === 'user' && origin.sender_user) {
+    const user = origin.sender_user;
+    return {
+      label: user.username
+        ? `@${user.username}`
+        : user.first_name || 'کاربر',
+      originKey: `u:${user.id}:${origin.date || ''}:${message.message_id}`,
+    };
+  }
+  if (origin?.type === 'hidden_user') {
+    return {
+      label: origin.sender_user_name || 'کاربر',
+      originKey: `h:${origin.sender_user_name || ''}:${origin.date || ''}:${message.message_id}`,
+    };
+  }
+  if (message.forward_from_chat) {
+    const chat = message.forward_from_chat;
+    return {
+      label: chat.username ? `@${chat.username}` : chat.title || 'کانال',
+      originKey: `c:${chat.id}:${message.forward_from_message_id}`,
+    };
+  }
+  if (message.forward_from) {
+    const user = message.forward_from;
+    return {
+      label: user.username ? `@${user.username}` : user.first_name || 'کاربر',
+      originKey: `u:${user.id}:${message.forward_date || ''}:${message.message_id}`,
+    };
+  }
+  return { label: null, originKey: null };
+}
+
+const titleFrom = (text, fallback) => {
+  const line = String(text || '')
+    .split('\n')
+    .map((part) => part.trim())
+    .find(Boolean);
+  return (line || fallback).slice(0, CAPS.title);
+};
+
+// A message sent or forwarded to the bot → editable draft.
+// Returns null for kinds we cannot turn into a post (sticker,
+// voice, poll, …). Album items return one media item each; the
+// service groups them into a single draft by media_group_id.
+export function messageToDraft(message) {
+  if (!isObject(message)) return null;
+  const notes = [];
+  const media = messageMedia(message);
+  const rawText = media
+    ? message.caption || ''
+    : typeof message.text === 'string'
+      ? message.text
+      : '';
+  const rawEntities = media ? message.caption_entities : message.entities;
+  const { text, entities } = trimWithEntities(rawText, rawEntities);
+  if (!media && !text) return null;
+  if (media && (!media.fileId || media.fileId.length > CAPS.fileId)) {
+    return null;
+  }
+  const rows = importRows(message, notes);
+  const forwarded = isForwarded(message);
+  const { label, originKey } = forwarded
+    ? forwardSource(message)
+    : { label: null, originKey: null };
+  const blocks = media
+    ? rows
+    : [
+        {
+          type: 'text',
+          text,
+          ...(entities.length ? { entities } : {}),
+        },
+        ...rows,
+      ];
+  const content = validateContent({
+    blocks,
+    caption: media && text ? { text, entities } : null,
+    media: media
+      ? {
+          mode: 'single',
+          albumButtons: 'followup',
+          items: [{
+            kind: media.kind, fileId: media.fileId,
+            name: media.name, mediaId: null,
+          }],
+        }
+      : { mode: 'none', items: [], albumButtons: 'followup' },
+  });
+  return {
+    content,
+    title: titleFrom(
+      text,
+      media ? media.name || 'پست رسانه‌ای' : 'پست فورواردی',
+    ),
+    media,
+    mediaGroupId: message.media_group_id || null,
+    forwarded,
+    source: forwarded
+      ? `فوروارد از ${label || 'جای دیگر'}`
+      : null,
+    originKey,
+    note: [...new Set(notes)].join('\n') || null,
+  };
+}
+
+// ---------- guide ----------
+
+// Short /start text. The full guide is /help and the in-app
+// «راهنما» tab; /start stays one screen.
 export function guideText() {
   return [
-    'سلام 👋',
-    'من پیام‌ساز کانالم: پیامت را داخل برنامه می‌سازی، من در کانال‌های خودت منتشرش می‌کنم.',
+    'سلام 👋 من پیام‌ساز کانالم.',
+    'پستت را داخل برنامه می‌سازی و من در کانال‌های خودت منتشرش می‌کنم؛ با دکمه رنگی، عکس، آلبوم و قالب آماده.',
     '',
-    '📖 چطور کار می‌کند؟',
-    '۱. «باز کردن پیام‌ساز» را بزن.',
-    '۲. کانالت را اضافه کن؛ ربات را در کانالت ادمین کن، فقط با اجازه «ارسال پیام».',
-    '۳. پیام را بساز: متن، دکمه رنگی، عکس یا آلبوم؛ بعد «انتشار» را بزن.',
-    '۴. پست منتشرشده را از همان‌جا می‌توانی ویرایش یا حذف کنی.',
+    '📩 پستی از کانال دیگری خوشت آمد؟ همین‌جا برایم فورواردش کن؛ پیش‌نویس قابل ویرایشش را می‌سازم تا تغییرش بدهی و در کانال خودت منتشر کنی.',
     '',
-    '📎 رسانه: عکس، ویدیو یا فایل را همین‌جا برایم بفرست تا داخل پیام‌ساز پیدایش کنی.',
+    'از «باز کردن پیام‌ساز» شروع کن؛ راهنمای کامل هر کار در دکمه «راهنما» و داخل برنامه هست.',
+  ].join('\n');
+}
+
+export function fullGuideText() {
+  return [
+    '📖 راهنمای پیام‌ساز کانال',
     '',
-    'امنیت: فقط سازنده یا ادمین کانال می‌تواند در آن منتشر کند؛ قبل از هر انتشار بررسی می‌کنم.',
+    'من چه کار می‌کنم؟ پست کانالت را اینجا می‌سازی (متن، دکمه رنگی، عکس، ویدیو، فایل، آلبوم) و من در یک یا چند کانال خودت منتشرش می‌کنم. بعداً هم از همین‌جا ویرایش یا حذفش می‌کنی.',
+    '',
+    '۱) افزودن کانال',
+    '• در کانالت: تنظیمات ← ادمین‌ها ← افزودن ادمین ← @erffanhub_post_bot را اضافه کن و اجازه‌های «ارسال، ویرایش و حذف پیام» را روشن کن.',
+    '• در برنامه، تب «کانال‌ها» آیدی کانال را بنویس و «افزودن کانال» را بزن.',
+    '• فقط سازنده یا ادمین کانال می‌تواند در آن منتشر کند؛ قبل از هر انتشار، ویرایش و حذف دوباره بررسی می‌کنم.',
+    '',
+    '۲) ساخت پست',
+    '• «ساخت پست جدید» را بزن. متن را بنویس، یا کل پست را در کادر بالا بچسبان تا متن، هشتگ و دکمه‌ها خودشان جدا شوند.',
+    '• پیش‌نویس خودکار ذخیره می‌شود؛ در «خانه» پیدایش می‌کنی.',
+    '',
+    '۳) دکمه و رنگ',
+    '• «افزودن دکمه» را بزن، متن و لینکش را بنویس و رنگش را انتخاب کن: سبز کار اصلی، آبی لینک دوم، خاکستری یا شیشه‌ای خنثی، قرمز فقط هشدار واقعی.',
+    '• دکمه می‌تواند لینک، کپی متن، نشان غیرفعال یا واکنشی باشد؛ هرکدام همان‌جا توضیح داده شده. دکمه وسط متن هم می‌شود؛ آن‌وقت داخل خود پیام می‌نشیند.',
+    '',
+    '۴) فوروارد و ویرایش پست دیگران',
+    '• هر پستی را همین‌جا برایم فوروارد کن؛ متن و قالب‌بندی‌اش (بولد، لینک و…)، عکس یا آلبوم، کپشن و دکمه‌های لینک‌دارش پیش‌نویس می‌شود. اسم «فوروارد شده از» در انتشار تازه نمی‌آید.',
+    '• دکمه واکنشی مال ربات مبدأ کار نمی‌کند؛ به نشان غیرفعال تبدیل می‌شود تا خودت عوضش کنی.',
+    '• اگر کانال مبدأ محتوای محافظت‌شده داشته باشد، خود تلگرام اجازه فوروارد نمی‌دهد و چیزی به دستم نمی‌رسد.',
+    '• متن یا رسانه‌ای را هم که خودت همین‌جا بفرستی، پیش‌نویس می‌کنم.',
+    '',
+    '۵) رسانه، آلبوم و کپشن',
+    '• عکس، ویدیو، فایل یا آلبوم را برای ربات بفرست؛ پیش‌نویسش ساخته می‌شود و خودش هم در «صندوق ورودی رسانه» می‌ماند تا به پست دیگری بچسبانی، برداری، جایگزین یا حذفش کنی.',
+    '• کپشن از متن پست جداست و زیر رسانه می‌آید (حداکثر ۱۰۲۴ نویسه). ترتیب آلبوم با بالا/پایین عوض می‌شود.',
+    '• روی آلبوم تلگرام دکمه نمی‌گذارد؛ انتخاب می‌کنی دکمه‌ها در پیام جدا زیر آلبوم بیایند یا اصلاً نباشند.',
+    '',
+    '۶) قالب‌ها',
+    '• تب «قالب‌ها»: قالب آماده فروش، خبر، کریپتو، دانلود و اطلاعیه با پیش‌نمایش و استفاده با یک لمس.',
+    '• پست فعلی سازنده را با یک نام ذخیره کن تا قالب شخصی‌ات شود؛ تغییر نام، کپی و حذف هم دارد.',
+    '',
+    '۷) انتشار در چند کانال',
+    '• در قدم «انتشار» کانال‌ها را انتخاب کن و «انتشار» را بزن؛ نتیجه هر کانال جدا نشان داده می‌شود و خرابی یکی، بقیه را نگه نمی‌دارد.',
+    '',
+    '۸) ویرایش یا حذف پست منتشرشده',
+    '• در «خانه» روی پست «ویرایش» را بزن، تغییر بده و «ذخیره و اعمال روی پست» را بزن؛ برای تغییر فقط متن، «ویرایش سریع متن» هم هست. حذف از کانال هم همان‌جاست.',
+    '',
+    'امنیت: هرکس فقط کانال‌ها، پست‌ها و رسانه‌های خودش را می‌بیند.',
   ].join('\n');
 }
 

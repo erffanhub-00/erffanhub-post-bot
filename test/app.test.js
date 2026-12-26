@@ -13,13 +13,21 @@ test('mini app script has no window-colliding globals and hides raw errors', () 
   assert.doesNotMatch(script, /function\s+head\s*\(/);
   assert.match(script, /\(\(\) => \{/); // IIFE: nothing leaks to window
   assert.doesNotMatch(script, /errText.*e\.message\?e\.message/);
-  assert.match(html, /name="app-version" content="3\.2\.0"/);
+  assert.match(html, /name="app-version" content="3\.3\.0"/);
   // Simple path: setup -> home -> build -> channels, no tab maze.
   for (const id of ['tab-setup', 'tab-home', 'tab-build', 'tab-channels',
-    'homeNewBtn', 'templateChips', 'publishBtn', 'tab-templates', 'templateSearch', 'editBar', 'applyEditBtn']) {
+    'homeNewBtn', 'templateChips', 'publishBtn', 'tab-templates', 'templateSearch', 'editBar', 'applyEditBtn',
+    'tab-guide', 'captionBox', 'importNote']) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
   assert.match(html, /data-tab="templates"/);
+  assert.match(html, /data-tab="guide"/);
+  // Guide teaches every job; forward import is explained.
+  for (const phrase of ['افزودن کانال', 'فوروارد و ویرایش پست دیگران',
+    'محتوای محافظت‌شده', 'رسانه، آلبوم و کپشن', 'انتشار در چند کانال',
+    'ویرایش یا حذف پست منتشرشده', 'کپشن رسانه', 'جایگزینی']) {
+    assert.match(html, new RegExp(phrase));
+  }
   assert.doesNotMatch(html, /آمار کلیک|data\.stats|stats:/);
 });
 
@@ -59,12 +67,12 @@ class El {
 
 function runApp(bootstrap) {
   const byId = new Map();
-  const tabs = ['home', 'build', 'templates', 'channels'].map((name) => {
+  const tabs = ['home', 'build', 'templates', 'channels', 'guide'].map((name) => {
     const el = new El('button');
     el.dataset.tab = name;
     return el;
   });
-  const pages = ['setup', 'home', 'build', 'templates', 'channels'].map((name) => {
+  const pages = ['setup', 'home', 'build', 'templates', 'channels', 'guide'].map((name) => {
     const el = new El();
     el.id = `tab-${name}`;
     byId.set(el.id, el);

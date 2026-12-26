@@ -255,3 +255,44 @@ export const findMediaByGroup = (userId, mediaGroupId) =>
     .where(and(eq(media.userId, userId), eq(media.mediaGroupId, mediaGroupId)))
     .get();
 
+export const listMediaByGroup = (userId, mediaGroupId) =>
+  db
+    .select()
+    .from(media)
+    .where(and(eq(media.userId, userId), eq(media.mediaGroupId, mediaGroupId)))
+    .all();
+
+export const listMediaByPost = (userId, postId) =>
+  db
+    .select()
+    .from(media)
+    .where(and(eq(media.userId, userId), eq(media.postId, postId)))
+    .all();
+
+export async function updateMedia(userId, mediaId, patch) {
+  return first(
+    await db
+      .update(media)
+      .set(patch)
+      .where(and(eq(media.userId, userId), eq(media.id, mediaId)))
+      .returning()
+      .run(),
+  );
+}
+
+export async function deleteMedia(userId, mediaId) {
+  await db
+    .delete(media)
+    .where(and(eq(media.userId, userId), eq(media.id, mediaId)))
+    .run();
+}
+
+// Drafts collecting one forwarded album (usually one row; a
+// duplicate forward of the same album gets its own draft).
+export const listPostsByImportKey = (userId, importKey) =>
+  db
+    .select()
+    .from(posts)
+    .where(and(eq(posts.userId, userId), eq(posts.importKey, importKey)))
+    .all();
+
