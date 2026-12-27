@@ -1,6 +1,8 @@
+![Post Bot](assets/banner-jellykit.svg)
+
 # Erffan Hub Post Bot
 
-[فارسی](README_fa.md)
+> [فارسی](README_fa.md)
 
 [![Telegram Bot](https://img.shields.io/badge/Telegram-%40erffanhub__post__bot-2CA5E0?style=for-the-badge&logo=telegram)](https://t.me/erffanhub_post_bot)
 [![Mini App](https://img.shields.io/badge/Telegram-Mini%20App-2ea6ff?style=for-the-badge&logo=telegram)](https://app9129146372.tgcloud.ai/)
@@ -170,6 +172,7 @@ npm run check
 [MIT](LICENSE)
 
 ---
+
 ## Me
 [![Telegram](https://img.shields.io/badge/Telegram-erffan__hub-blue?style=for-the-badge&logo=telegram)](https://t.me/erffan_hub)
 [![Twitter](https://img.shields.io/badge/Twitter-@Erffanhub__00-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/Erffanhub_00)
