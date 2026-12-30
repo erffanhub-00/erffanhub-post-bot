@@ -1,7 +1,7 @@
 {
   "description": "SaaS Telegram channel post builder: bilingual Mini App on Telegram Serverless, dashboard, multi-channel publish with colored or glass buttons, media, templates, forward import and post editing.",
   "devDependencies": {
-    "@tgcloud/cli": "^0.2.0"
+    "@tgcloud/cli": "^0.3.0"
   },
   "engines": {
     "node": ">=18"
